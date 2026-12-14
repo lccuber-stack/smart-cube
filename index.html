@@ -1139,7 +1139,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.0.2</span>
+        <span class="version-tag" id="header-version">v1.0.4</span>
       </div>
 
       <div class="header-actions">
@@ -1635,7 +1635,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.0.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.0.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1680,7 +1680,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.0.2';
+    const APP_VERSION = 'v1.0.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -1976,6 +1976,35 @@
        ========================================================================= */
     let audioCtx = null;
     let speechUnlocked = false;
+    let cachedEnglishVoice = null;
+    let activeUtterance = null;
+    let pendingSpeechTimer = null;
+
+    function loadEnglishVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        cachedEnglishVoice =
+          voices.find(v => /^en[-_]US$/i.test(v.lang) && v.localService) ||
+          voices.find(v => /^en[-_]US$/i.test(v.lang)) ||
+          voices.find(v => /^en[-_]GB$/i.test(v.lang)) ||
+          voices.find(v => /^en/i.test(v.lang)) ||
+          null;
+        return cachedEnglishVoice;
+      } catch {
+        return null;
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      loadEnglishVoice();
+      if (typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', loadEnglishVoice);
+      } else {
+        window.speechSynthesis.onvoiceschanged = loadEnglishVoice;
+      }
+    }
 
     function unlockAudioAndSpeech() {
       try {
@@ -1988,12 +2017,21 @@
         }
       } catch {}
 
-      if (!speechUnlocked && 'speechSynthesis' in window) {
+      if ('speechSynthesis' in window) {
         try {
-          const u = new SpeechSynthesisUtterance('');
-          u.volume = 0;
-          window.speechSynthesis.speak(u);
-          speechUnlocked = true;
+          loadEnglishVoice();
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          if (!speechUnlocked) {
+            const u = new SpeechSynthesisUtterance(' ');
+            u.lang = 'en-US';
+            u.volume = 0;
+            u.rate = 2;
+            activeUtterance = u;
+            window.speechSynthesis.speak(u);
+            speechUnlocked = true;
+          }
         } catch {}
       }
     }
@@ -2047,19 +2085,57 @@
     function speakInspection(text) {
       if (!('speechSynthesis' in window)) return;
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'en-US';
-        utter.rate = 1.05;
-        utter.pitch = 1.0;
-        utter.volume = 1.0;
-        window.speechSynthesis.speak(utter);
+        const synth = window.speechSynthesis;
+        if (pendingSpeechTimer) {
+          clearTimeout(pendingSpeechTimer);
+          pendingSpeechTimer = null;
+        }
+
+        const voice = cachedEnglishVoice || loadEnglishVoice();
+        const doSpeak = () => {
+          try {
+            if (synth.paused) synth.resume();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = voice ? voice.lang : 'en-US';
+            if (voice) utter.voice = voice;
+            utter.rate = 1.05;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
+            utter.onend = () => {
+              if (activeUtterance === utter) activeUtterance = null;
+            };
+            utter.onerror = () => {
+              if (activeUtterance === utter) activeUtterance = null;
+            };
+            // Retain strong reference so Safari/Chrome cannot GC mid-utterance
+            activeUtterance = utter;
+            synth.speak(utter);
+          } catch {}
+        };
+
+        // Avoid Safari/Chrome bug where synchronous cancel() drops the next speak()
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+          pendingSpeechTimer = setTimeout(() => {
+            pendingSpeechTimer = null;
+            doSpeak();
+          }, 60);
+        } else {
+          doSpeak();
+        }
       } catch {}
     }
 
     function cancelSpeech() {
+      if (pendingSpeechTimer) {
+        clearTimeout(pendingSpeechTimer);
+        pendingSpeechTimer = null;
+      }
       if ('speechSynthesis' in window) {
-        try { window.speechSynthesis.cancel(); } catch {}
+        try {
+          window.speechSynthesis.cancel();
+          activeUtterance = null;
+        } catch {}
       }
     }
 
@@ -2312,6 +2388,8 @@
       return qPitch.multiply(qYaw);
     }
 
+    const DEFAULT_CAMERA_DIST = 8.6;
+
     class Cube3D {
       constructor(container) {
         this.container = container;
@@ -2319,7 +2397,7 @@
         this.scene = new THREE.Scene();
 
         this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-        this.cameraDist = 7.4;
+        this.cameraDist = DEFAULT_CAMERA_DIST;
         this.camera.position.set(0, 0, this.cameraDist);
 
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -2585,7 +2663,7 @@
 
       recenter(topFace = 'white') {
         this.setOrientation(topFace, false);
-        this.cameraDist = 7.4;
+        this.cameraDist = DEFAULT_CAMERA_DIST;
       }
 
       setGyroQuaternion(q) {
@@ -2689,7 +2767,7 @@
             const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
             if (lastPinchDist !== null) {
               const delta = lastPinchDist - dist;
-              this.cameraDist = Math.min(11.5, Math.max(4.5, this.cameraDist + delta * 0.015));
+              this.cameraDist = Math.min(12.5, Math.max(4.5, this.cameraDist + delta * 0.015));
             }
             lastPinchDist = dist;
           }
@@ -2711,7 +2789,7 @@
 
         el.addEventListener('wheel', (e) => {
           e.preventDefault();
-          this.cameraDist = Math.min(11.5, Math.max(4.5, this.cameraDist + e.deltaY * 0.004));
+          this.cameraDist = Math.min(12.5, Math.max(4.5, this.cameraDist + e.deltaY * 0.004));
         }, { passive: false });
       }
 
@@ -4228,6 +4306,7 @@
 
     // Timer & Cube card actions
     document.getElementById('btn-arm-timer').onclick = () => {
+      unlockAudioAndSpeech();
       if (replayState.active) exitReplay();
       if (timerState.phase === 'INSPECTING') {
         cancelInspection(true);
