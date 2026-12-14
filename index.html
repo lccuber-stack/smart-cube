@@ -357,6 +357,22 @@
       border-color: rgba(245, 158, 11, 0.65);
       box-shadow: 0 0 36px rgba(245, 158, 11, 0.16);
     }
+    .timer-card.state-inspect {
+      border-color: rgba(16, 185, 129, 0.65);
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.16);
+    }
+    .timer-card.state-inspect-warn {
+      border-color: rgba(245, 158, 11, 0.72);
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.18);
+    }
+    .timer-card.state-inspect-danger {
+      border-color: rgba(239, 68, 68, 0.78);
+      box-shadow: 0 0 40px rgba(239, 68, 68, 0.22);
+    }
+    .timer-card.state-replay {
+      border-color: rgba(129, 140, 248, 0.65);
+      box-shadow: 0 0 38px rgba(99, 102, 241, 0.16);
+    }
 
     .status-line {
       font-size: 11.5px;
@@ -367,11 +383,17 @@
       margin-bottom: 2px;
       display: flex;
       align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
-    .timer-card.state-ready .status-line { color: #34d399; }
+    .timer-card.state-ready .status-line,
+    .timer-card.state-inspect .status-line { color: #34d399; }
     .timer-card.state-solving .status-line { color: var(--accent); }
-    .timer-card.state-pb .status-line { color: #fbbf24; }
+    .timer-card.state-pb .status-line,
+    .timer-card.state-inspect-warn .status-line { color: #fbbf24; }
+    .timer-card.state-inspect-danger .status-line { color: #f87171; }
+    .timer-card.state-replay .status-line { color: #a5b4fc; }
 
     .timer-value {
       font-family: var(--font-mono);
@@ -382,9 +404,364 @@
       line-height: 1.05;
       color: var(--text);
     }
-    .timer-card.state-ready .timer-value { color: #34d399; }
-    .timer-card.state-pb .timer-value { color: #fbbf24; }
+    .timer-card.state-ready .timer-value,
+    .timer-card.state-inspect .timer-value { color: #34d399; }
+    .timer-card.state-pb .timer-value,
+    .timer-card.state-inspect-warn .timer-value { color: #fbbf24; }
+    .timer-card.state-inspect-danger .timer-value { color: #f87171; }
+    .timer-card.state-replay .timer-value { color: #c7d2fe; }
 
+    /* Inspection Progress Bar & Toggle Switch */
+    .inspect-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      border-bottom-left-radius: var(--radius);
+      border-bottom-right-radius: var(--radius);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .timer-card.state-inspect .inspect-progress-track,
+    .timer-card.state-inspect-warn .inspect-progress-track,
+    .timer-card.state-inspect-danger .inspect-progress-track {
+      opacity: 1;
+    }
+    .inspect-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--green);
+      transition: background 0.2s;
+    }
+    .timer-card.state-inspect-warn .inspect-progress-fill { background: var(--amber); }
+    .timer-card.state-inspect-danger .inspect-progress-fill { background: var(--red); }
+
+    .inspect-switch-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .inspect-switch-wrap:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-strong);
+    }
+    .inspect-switch-wrap.enabled {
+      color: var(--text);
+      border-color: rgba(56, 189, 248, 0.36);
+      background: var(--accent-soft);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 34px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      transition: background 0.2s;
+    }
+    .switch-slider::before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+    }
+    .switch input:checked + .switch-slider {
+      background: var(--accent);
+    }
+    .switch input:checked + .switch-slider::before {
+      transform: translateX(14px);
+    }
+
+    /* Top 100 Leaderboard Modal Styles */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: rgba(8, 11, 18, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .segmented.segmented-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.32);
+    }
+
+    /* User Profile Pill & Settings Styles */
+    .user-pill {
+      padding: 4px 10px 4px 5px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      max-width: 150px;
+    }
+    .user-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+    .user-pill-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+    .settings-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    }
+    .settings-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .settings-row:first-of-type { padding-top: 2px; }
+    .settings-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .settings-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .update-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      display: none;
+    }
+    .has-update .update-dot { display: block; }
+
+    .btn-install-header {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+      display: none;
+    }
+    .btn-install-header:hover {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .top100-user-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18);
+      border: 1px solid rgba(129, 140, 248, 0.34);
+      color: #c7d2fe;
+      text-transform: none;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top100-right {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .top100-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .top100-stat-box {
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .top100-stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .top100-stat-val {
+      font-family: var(--font-mono);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .top100-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 48dvh;
+      overflow-y: auto;
+    }
+    .top100-item {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .top100-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+    .top100-item.podium-1 {
+      background: rgba(250, 204, 21, 0.08);
+      border-color: rgba(250, 204, 21, 0.34);
+    }
+    .top100-item.podium-2 {
+      background: rgba(148, 163, 184, 0.08);
+      border-color: rgba(148, 163, 184, 0.32);
+    }
+    .top100-item.podium-3 {
+      background: rgba(249, 115, 22, 0.08);
+      border-color: rgba(249, 115, 22, 0.32);
+    }
+    .rank-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+    }
+    .rank-badge.rank-1 {
+      background: rgba(250, 204, 21, 0.22);
+      color: #fde047;
+    }
+    .rank-badge.rank-2 {
+      background: rgba(203, 213, 225, 0.2);
+      color: #e2e8f0;
+    }
+    .rank-badge.rank-3 {
+      background: rgba(251, 146, 60, 0.2);
+      color: #fdba74;
+    }
+    .top100-main {
+      min-width: 0;
+    }
+    .top100-time-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .top100-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .top100-sub {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    #modal-solve { z-index: 120; }
+    #modal-dialog { z-index: 130; }
+    #modal-mac { z-index: 130; }
     .timer-sub {
       margin-top: 8px;
       display: flex;
@@ -402,7 +779,7 @@
       font-family: var(--font-mono);
       font-size: 11.5px;
       color: var(--text-muted);
-      margin-top: 10px;
+      margin-top: 8px;
       padding-top: 8px;
       border-top: 1px solid var(--border);
       width: 100%;
@@ -410,13 +787,203 @@
     }
     .mobile-mini-stats b { color: var(--text); }
 
-    /* ==================== 3D & 2D VISUALS ==================== */
+    /* ==================== REPLAY CONTROL BAR ==================== */
+    .replay-bar {
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+      background: linear-gradient(135deg, rgba(24, 30, 52, 0.94), rgba(16, 21, 36, 0.94));
+      border: 1px solid rgba(129, 140, 248, 0.36);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      flex-shrink: 0;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+    }
+    .replay-bar.active { display: flex; }
+
+    .replay-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .replay-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .replay-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.22);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .replay-info-text {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .replay-scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .replay-range {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      outline: none;
+      cursor: pointer;
+    }
+    .replay-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #818cf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+    .replay-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #818cf8;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .replay-time-label {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      min-width: 82px;
+      text-align: right;
+    }
+
+    .replay-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .replay-transport {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .replay-speeds {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .speed-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .speed-btn:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); }
+    .speed-btn.active {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: rgba(129, 140, 248, 0.55);
+      color: #e0e7ff;
+    }
+
+    .replay-move-tape {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 4px 8px;
+      border-radius: 9px;
+      background: rgba(8, 11, 18, 0.65);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      min-height: 28px;
+    }
+    .rp-move {
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .rp-move.done { color: #34d399; opacity: 0.72; }
+    .rp-move.current {
+      color: #ffffff;
+      background: rgba(99, 102, 241, 0.35);
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.65);
+      font-weight: 700;
+    }
+
+    .btn-replay-mini {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid rgba(129, 140, 248, 0.32);
+      background: rgba(99, 102, 241, 0.14);
+      color: #c7d2fe;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s, transform 0.1s;
+    }
+    .btn-replay-mini:hover { background: rgba(99, 102, 241, 0.28); }
+    .btn-replay-mini:active { transform: scale(0.94); }
+
+    /* ==================== VISUALS GRID (3D + 2D) ==================== */
     .visuals-grid {
       flex: 1;
       min-height: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(225px, 0.85fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
       gap: 12px;
+    }
+    .visuals-grid.hide-2d {
+      grid-template-columns: 1fr;
+    }
+    .visuals-grid.hide-2d #card-2d-scramble {
+      display: none;
     }
 
     .card {
@@ -430,7 +997,7 @@
     }
 
     .card-header {
-      padding: 9px 13px;
+      padding: 10px 14px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -440,7 +1007,7 @@
     }
 
     .card-title {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
@@ -457,7 +1024,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.08), transparent 65%);
+      background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.07), transparent 65%);
       overflow: hidden;
     }
 
@@ -489,16 +1056,15 @@
       color: var(--text-muted);
       background: rgba(8, 11, 18, 0.76);
       border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 9px;
-      max-width: 66%;
+      padding: 4px 9px;
+      border-radius: 8px;
+      max-width: 65%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      backdrop-filter: blur(8px);
     }
 
-    /* 2D Scramble Preview */
+    /* ==================== 2D SCRAMBLE PREVIEW ==================== */
     .preview-2d-wrap {
       flex: 1;
       min-height: 0;
@@ -512,10 +1078,10 @@
 
     #scramble2d {
       width: 100%;
-      max-width: 300px;
+      max-width: 290px;
+      max-height: 100%;
       height: auto;
       display: block;
-      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
     }
 
     .orientation-note {
@@ -524,18 +1090,19 @@
       text-align: center;
     }
 
-    /* Virtual Cube Controls */
+    /* ==================== VIRTUAL TEST TOOLBAR ==================== */
     .virtual-bar {
       display: none;
       padding: 8px 10px;
       border-top: 1px solid var(--border);
-      background: rgba(8, 11, 18, 0.7);
+      background: rgba(8, 11, 18, 0.65);
       gap: 5px;
       flex-wrap: wrap;
       justify-content: center;
       flex-shrink: 0;
     }
     .virtual-bar.open { display: flex; }
+
     .v-btn {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -545,22 +1112,25 @@
       padding: 0 8px;
       border-radius: 7px;
       border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.055);
+      background: rgba(255, 255, 255, 0.05);
       color: var(--text);
       cursor: pointer;
-      transition: background 0.1s, transform 0.08s;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
     }
-    .v-btn:hover { background: rgba(255, 255, 255, 0.12); }
-    .v-btn:active { background: var(--accent-soft); color: var(--accent); transform: scale(0.95); }
+    .v-btn:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--border-strong); }
+    .v-btn:active { background: var(--accent-soft); color: var(--accent); }
     .v-btn.v-action {
       font-family: var(--font-sans);
-      font-size: 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 10px;
       background: var(--accent-soft);
       color: var(--accent);
-      border-color: rgba(56, 189, 248, 0.35);
+      border-color: rgba(56, 189, 248, 0.32);
     }
+    .v-btn.v-action:hover { background: rgba(56, 189, 248, 0.24); }
 
-    /* ==================== SIDEBAR ==================== */
+    /* ==================== SIDEBAR (SESSIONS, STATS, SOLVES) ==================== */
     .sidebar {
       display: flex;
       flex-direction: column;
@@ -593,9 +1163,7 @@
       padding: 8px 30px 8px 11px;
       border-radius: var(--radius-sm);
       cursor: pointer;
-      outline: none;
     }
-    select.session-select:focus { border-color: var(--accent); }
 
     .stats-table {
       width: 100%;
@@ -620,7 +1188,7 @@
     }
     .stats-table td {
       padding: 6px 6px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.035);
     }
     .stats-table tr:last-child td { border-bottom: none; }
     .stats-table td:first-child { color: var(--text-muted); font-weight: 600; }
@@ -651,7 +1219,7 @@
 
     .solve-item {
       display: grid;
-      grid-template-columns: 38px 1fr auto;
+      grid-template-columns: 34px 1fr auto auto;
       align-items: center;
       gap: 8px;
       padding: 9px 10px;
@@ -922,37 +1490,60 @@
     @media (max-width: 640px) {
       header { padding: 8px 12px; }
       .brand-ver { display: none; }
+      .btn-top100-label { display: none; }
+      .user-pill { max-width: 104px; padding: 3px 8px 3px 4px; }
+      .bt-pill { padding: 6px 9px; font-size: 12px; }
       .scramble-bar { padding: 8px 12px; flex-direction: column; align-items: stretch; gap: 8px; }
       .scramble-controls { justify-content: flex-end; }
+      .replay-bar { padding: 9px 11px; gap: 7px; }
       .visuals-grid {
         grid-template-columns: 1fr;
         grid-template-rows: minmax(195px, 1.35fr) minmax(135px, 0.85fr);
         gap: 10px;
       }
+      .visuals-grid.hide-2d {
+        grid-template-rows: 1fr;
+      }
       .timer-card { padding: 10px 14px; }
       .timer-value { font-size: clamp(38px, 11vw, 52px); }
       .preview-2d-wrap { padding: 6px 10px; gap: 4px; }
-      #scramble2d { max-width: 210px; }
+      #scramble2d { max-width: 215px; }
       .card-header { padding: 7px 11px; }
     }
   </style>
 </head>
 <body>
   <div id="app">
-    <!-- Top Header -->
+    <!-- Top Navigation Header -->
     <header>
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <span class="brand-title">Smart Cube</span>
-        <span class="brand-ver">v1.0</span>
+        <span id="app-version-badge" class="brand-ver">v1.2.1</span>
       </div>
       <div class="header-actions">
+        <button id="btn-user-profile" class="btn user-pill" title="Switch or Manage User Profile">
+          <span id="header-user-avatar" class="user-avatar">G</span>
+          <span id="header-user-name" class="user-pill-name">Guest</span>
+        </button>
+        <button id="btn-top100" class="btn" title="Overall Top 100 Highscores" style="color:#fbbf24; border-color:rgba(245,158,11,0.32);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span class="btn-top100-label">Top 100</span>
+        </button>
         <button id="btn-bt" class="btn bt-pill" title="Manage GAN Smart Cube">
           <span class="bt-dot"></span>
           <span id="bt-label">Connect Cube</span>
         </button>
+        <button id="btn-install-app" class="btn btn-install-header" title="Install Smart Cube to Taskbar / Desktop">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-top100-label">Install</span>
+        </button>
         <button id="btn-virtual-toggle" class="btn btn-icon" title="Toggle Virtual Cube Test Bar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h4m-2-2v4m7-2h.01M18 12h.01"/></svg>
+        </button>
+        <button id="btn-settings" class="btn btn-icon" style="position:relative;" title="Settings & Updates">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span class="update-dot" aria-hidden="true"></span>
         </button>
       </div>
     </header>
@@ -986,22 +1577,82 @@
         <div id="timer-card" class="timer-card">
           <div class="status-line">
             <span id="timer-status">Scramble Cube or Arm Timer</span>
+            <span id="inspect-penalty-pill" class="badge wrong" style="display:none;"></span>
           </div>
           <div id="timer-display" class="timer-value">0.00</div>
           <div class="timer-sub">
             <button id="btn-arm" class="btn btn-green">Arm Timer (Ready)</button>
+            <button id="btn-replay-last" class="btn" style="display:none; color:#c7d2fe; border-color:rgba(129,140,248,0.4); background:rgba(99,102,241,0.16);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              Replay Solve
+            </button>
             <button id="btn-cancel-solve" class="btn btn-danger" style="display:none;">Cancel Solve</button>
             <span id="live-solve-meta" style="font-family:var(--font-mono); display:none;">0 moves · 0.00 TPS</span>
+            <label id="inspect-switch-wrap" class="inspect-switch-wrap" title="Enable 15-second WCA inspection with 8s and 12s voice alerts">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              <span>15s Inspection</span>
+              <span class="switch">
+                <input type="checkbox" id="toggle-inspection" />
+                <span class="switch-slider"></span>
+              </span>
+            </label>
           </div>
           <div class="mobile-mini-stats">
             <span>Ao5: <b id="m-ao5">-</b></span>
             <span>Ao12: <b id="m-ao12">-</b></span>
             <span>PB: <b id="m-pb">-</b></span>
           </div>
+          <div class="inspect-progress-track" aria-hidden="true">
+            <div id="inspect-progress-fill" class="inspect-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Solve Replay Control Bar (shown only during active 3D solve replay) -->
+        <div id="replay-bar" class="replay-bar" aria-label="Solve Replay Controls">
+          <div class="replay-top-row">
+            <div class="replay-title-wrap">
+              <span class="replay-badge">3D Replay</span>
+              <span id="replay-info-text" class="replay-info-text">Solve Replay</span>
+            </div>
+            <button id="btn-replay-exit" class="btn btn-danger" style="padding:4px 10px; font-size:11.5px;">Exit Replay</button>
+          </div>
+
+          <div class="replay-scrubber-row">
+            <input id="replay-scrubber" class="replay-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Replay Timeline" />
+            <span id="replay-time-label" class="replay-time-label">0.00 / 0.00</span>
+          </div>
+
+          <div class="replay-controls-row">
+            <div class="replay-transport">
+              <button id="btn-replay-restart" class="btn btn-icon" style="width:32px; height:32px;" title="Restart Replay">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              </button>
+              <button id="btn-replay-prev" class="btn btn-icon" style="width:32px; height:32px;" title="Previous Move">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button id="btn-replay-playpause" class="btn btn-primary" style="padding:5px 14px; height:32px;">
+                Pause
+              </button>
+              <button id="btn-replay-next" class="btn btn-icon" style="width:32px; height:32px;" title="Next Move">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+            </div>
+
+            <div class="replay-speeds" role="group" aria-label="Replay Playback Speed">
+              <button class="speed-btn" data-replay-speed="0.25">0.25×</button>
+              <button class="speed-btn" data-replay-speed="0.5">0.5×</button>
+              <button class="speed-btn active" data-replay-speed="1">1×</button>
+              <button class="speed-btn" data-replay-speed="1.5">1.5×</button>
+              <button class="speed-btn" data-replay-speed="2">2×</button>
+              <button class="speed-btn" data-replay-speed="4">4×</button>
+            </div>
+          </div>
+
+          <div id="replay-move-tape" class="replay-move-tape" aria-label="Move Sequence"></div>
         </div>
 
         <!-- Visuals Grid -->
-        <div class="visuals-grid">
+        <div id="visuals-grid" class="visuals-grid">
           <!-- Real-Time 3D Cube -->
           <div class="card">
             <div class="card-header">
@@ -1025,7 +1676,7 @@
           </div>
 
           <!-- 2D Scramble Verification -->
-          <div class="card">
+          <div id="card-2d-scramble" class="card">
             <div class="card-header">
               <div class="card-title">2D Scramble Verification</div>
               <span id="match-2d-badge" class="badge">Target</span>
@@ -1080,7 +1731,10 @@
         <div class="card solves-card">
           <div class="card-header">
             <div class="card-title">Session Solves</div>
-            <button id="btn-clear-solves" class="btn" style="padding:3px 9px; font-size:11px;">Clear</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button id="btn-sidebar-top100" class="btn" style="padding:3px 9px; font-size:11px; color:#fbbf24; border-color:rgba(245,158,11,0.32);">Top 100</button>
+              <button id="btn-clear-solves" class="btn" style="padding:3px 9px; font-size:11px;">Clear</button>
+            </div>
           </div>
           <div id="solves-list" class="solves-list"></div>
         </div>
@@ -1206,10 +1860,15 @@
         <button class="btn btn-icon" data-close-modal="modal-solve">✕</button>
       </div>
       <div class="modal-body">
-        <div style="text-align:center; padding:6px 0;">
+        <div id="solve-modal-badges" style="display:flex; justify-content:center; flex-wrap:wrap; gap:6px;"></div>
+        <div style="text-align:center; padding:4px 0;">
           <div id="solve-modal-time" style="font-family:var(--font-mono); font-size:40px; font-weight:700;">0.00</div>
           <div id="solve-modal-stats" style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted); margin-top:4px;"></div>
         </div>
+        <button id="btn-solve-replay" class="btn btn-primary" style="width:100%; padding:10px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          Watch 3D Solve Replay
+        </button>
         <div class="input-group">
           <div class="input-label">Penalty</div>
           <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;">
@@ -1226,6 +1885,178 @@
       <div class="modal-footer" style="justify-content:space-between;">
         <button id="btn-solve-delete" class="btn btn-danger">Delete Solve</button>
         <button class="btn" data-close-modal="modal-solve">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top 100 Highscore Leaderboard Modal -->
+  <div id="modal-top100" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-top100-title">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-header">
+        <span id="modal-top100-title" class="modal-title" style="display:flex; align-items:center; gap:8px;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          Top 100 Highscores
+        </span>
+        <button class="btn btn-icon" data-close-modal="modal-top100">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="segmented segmented-3" role="tablist" aria-label="Leaderboard Scope">
+          <button id="top100-scope-all-users" class="seg-btn active" role="tab" aria-selected="true">All Users</button>
+          <button id="top100-scope-my" class="seg-btn" role="tab" aria-selected="false">My Solves</button>
+          <button id="top100-scope-session" class="seg-btn" role="tab" aria-selected="false">Session</button>
+        </div>
+
+        <div class="top100-summary">
+          <div class="top100-stat-box">
+            <div class="top100-stat-label">Ranked</div>
+            <div id="top100-stat-count" class="top100-stat-val">0 / 100</div>
+          </div>
+          <div class="top100-stat-box">
+            <div class="top100-stat-label">#1 Best</div>
+            <div id="top100-stat-best" class="top100-stat-val" style="color:#fde047;">-</div>
+          </div>
+          <div class="top100-stat-box">
+            <div class="top100-stat-label">Top Mean</div>
+            <div id="top100-stat-avg" class="top100-stat-val">-</div>
+          </div>
+        </div>
+
+        <div id="top100-list" class="top100-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-header">
+        <span id="modal-settings-title" class="modal-title">Settings</span>
+        <button class="btn btn-icon" data-close-modal="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- Active User Quick Card -->
+        <div class="settings-section">
+          <div class="settings-section-title">Active Profile</div>
+          <div class="settings-row">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <span id="settings-user-avatar" class="user-avatar" style="width:32px; height:32px; font-size:13px;">G</span>
+              <div style="min-width:0;">
+                <div id="settings-user-name" class="settings-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Guest</div>
+                <div id="settings-user-meta" class="settings-sub">All sessions & settings saved locally</div>
+              </div>
+            </div>
+            <button id="btn-settings-manage-users" class="btn" style="padding:6px 10px; font-size:12px;">Switch / Edit</button>
+          </div>
+        </div>
+
+        <!-- Cube & Display Settings -->
+        <div class="settings-section">
+          <div class="settings-section-title">Cube & Display</div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">3D Cube Style</div>
+              <div class="settings-sub">Classic stickered or GAN UV stickerless speedcube</div>
+            </div>
+            <div class="segmented" style="width:205px; flex-shrink:0;">
+              <button id="btn-style-classic" class="seg-btn active" type="button">Classic</button>
+              <button id="btn-style-stickerless" class="seg-btn" type="button">GAN Stickerless</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">3D Gyroscope Tracking</div>
+              <div class="settings-sub">Mirror physical cube rotation in 3D view</div>
+            </div>
+            <label class="switch" aria-label="Toggle 3D Gyroscope Tracking">
+              <input type="checkbox" id="setting-gyro" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">2D Scramble Verification</div>
+              <div class="settings-sub">Show 2D unfolded cube net next to 3D cube</div>
+            </div>
+            <label class="switch" aria-label="Toggle 2D Scramble Verification">
+              <input type="checkbox" id="setting-show-2d" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">15s WCA Inspection</div>
+              <div class="settings-sub">Auto-start countdown with 8s & 12s voice alerts</div>
+            </div>
+            <label class="switch" aria-label="Toggle 15s WCA Inspection">
+              <input type="checkbox" id="setting-inspection" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Chrome Taskbar / App Installation -->
+        <div class="settings-section">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div class="settings-section-title" style="margin-bottom:0;">App Installation (Chrome)</div>
+            <span id="install-status-badge" class="badge">Web App</span>
+          </div>
+          <div id="install-desc" class="settings-sub" style="margin-top:0;">
+            Install Smart Cube directly to your taskbar or dock for instant standalone access.
+          </div>
+          <button id="btn-settings-install" class="btn btn-primary" style="width:100%; padding:9px;">
+            Install to Taskbar / Desktop
+          </button>
+          <div id="install-guide-box" class="info-box" style="display:none; font-size:12px;">
+            <strong>Chrome Desktop:</strong> Click the <strong>Install</strong> icon in the right side of the address bar (or Menu ⋮ → <em>Cast, save, and share</em> → <em>Install Smart Cube</em>), then right-click the taskbar icon → <strong>Pin to taskbar</strong>.<br/>
+            <strong>iPhone / iPad:</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.
+          </div>
+        </div>
+
+        <!-- Version & GitHub Auto-Update -->
+        <div class="settings-section">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <div class="settings-section-title" style="margin-bottom:0;">Version & Updates</div>
+            <span id="settings-ver-badge" class="badge wca">v1.2.1</span>
+          </div>
+          <div id="update-status-text" class="settings-sub" style="margin-top:0;">
+            Automatically checks GitHub on launch. All profiles, solves, highscores & settings stay saved locally.
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button id="btn-check-update" class="btn" style="flex:1;">Check & Update from GitHub</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Profiles Modal -->
+  <div id="modal-users" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-users-title">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-header">
+        <span id="modal-users-title" class="modal-title">User Profiles</span>
+        <button class="btn btn-icon" data-close-modal="modal-users">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          Each profile keeps its own sessions, solves, and settings locally on this device. The <strong>Top 100 Highscores</strong> leaderboard combines solves from all users.
+        </div>
+
+        <div class="input-group">
+          <label class="input-label" for="input-new-user">Create New Profile</label>
+          <div style="display:flex; gap:8px;">
+            <input id="input-new-user" class="input" type="text" placeholder="Enter your name..." maxlength="28" autocomplete="off" />
+            <button id="btn-create-user" class="btn btn-primary" style="flex-shrink:0;">Add</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div class="input-label">Profiles on This Device</div>
+          <div id="users-list" class="cube-list"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1247,6 +2078,321 @@
 
     (function () {
       'use strict';
+
+      // ==================== 0. SEMANTIC VERSIONING & PWA INSTALL / GITHUB UPDATER ====================
+      // SemVer policy: vMAJOR.MINOR.PATCH (e.g., v1.0.0, v1.1.0 for features, v1.0.1 for bug fixes)
+      const APP_VERSION = 'v1.2.1';
+
+      function parseSemver(verStr) {
+        const m = String(verStr || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
+        if (!m) return null;
+        return [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)];
+      }
+
+      // Returns > 0 if a > b, < 0 if a < b, 0 if equal
+      function compareSemver(a, b) {
+        const pa = parseSemver(a);
+        const pb = parseSemver(b);
+        if (!pa || !pb) return 0;
+        for (let i = 0; i < 3; i++) {
+          if (pa[i] !== pb[i]) return pa[i] - pb[i];
+        }
+        return 0;
+      }
+
+      // Generate crisp text-free PNG icons & dynamic Web App Manifest for Chrome taskbar install
+      let deferredInstallPrompt = null;
+
+      function createAppIconDataUrl(size) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const r = Math.round(size * 0.21);
+
+        ctx.fillStyle = '#0d111a';
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(size, 0, size, size, r);
+        ctx.arcTo(size, size, 0, size, r);
+        ctx.arcTo(0, size, 0, 0, r);
+        ctx.arcTo(0, 0, size, 0, r);
+        ctx.closePath();
+        ctx.fill();
+
+        const grad = ctx.createRadialGradient(size * 0.5, size * 0.42, size * 0.04, size * 0.5, size * 0.5, size * 0.55);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+        grad.addColorStop(1, 'rgba(13, 17, 26, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        const cx = size / 2;
+        const cy = size / 2 + size * 0.015;
+        const step = size * 0.102;
+        const dx = step * Math.cos(Math.PI / 6);
+        const dy = step * Math.sin(Math.PI / 6);
+
+        const drawQuad = (pts, color) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.strokeStyle = '#0b0e14';
+          ctx.lineWidth = Math.max(2, size * 0.015);
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+
+        const topColors = ['#ffffff', '#ffffff', '#38bdf8', '#ffffff', '#ffffff', '#ffffff', '#facc15', '#ffffff', '#ffffff'];
+        const leftColors = ['#22c55e', '#22c55e', '#22c55e', '#22c55e', '#22c55e', '#f97316', '#22c55e', '#22c55e', '#22c55e'];
+        const rightColors = ['#e11d48', '#e11d48', '#e11d48', '#e11d48', '#2563eb', '#e11d48', '#e11d48', '#e11d48', '#e11d48'];
+
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            const x = cx + (j - i) * dx;
+            const y = cy - 3 * step + (i + j) * dy;
+            drawQuad([[x, y], [x + dx, y + dy], [x, y + 2 * dy], [x - dx, y + dy]], topColors[i * 3 + j]);
+          }
+        }
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 3; col++) {
+            const x = cx - 3 * dx + col * dx;
+            const y = cy - 1.5 * step + col * dy + row * step;
+            drawQuad([[x, y], [x + dx, y + dy], [x + dx, y + dy + step], [x, y + step]], leftColors[row * 3 + col]);
+          }
+        }
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 3; col++) {
+            const x = cx + col * dx;
+            const y = cy - col * dy + row * step;
+            drawQuad([[x, y], [x + dx, y - dy], [x + dx, y - dy + step], [x, y + step]], rightColors[row * 3 + col]);
+          }
+        }
+        return c.toDataURL('image/png');
+      }
+
+      function initPwaSupport() {
+        try {
+          const icon192 = createAppIconDataUrl(192);
+          const icon512 = createAppIconDataUrl(512);
+
+          const addLink = (rel, href) => {
+            const el = document.createElement('link');
+            el.rel = rel;
+            el.href = href;
+            document.head.appendChild(el);
+          };
+          addLink('icon', icon192);
+          addLink('apple-touch-icon', icon192);
+
+          if (location.protocol === 'http:' || location.protocol === 'https:') {
+            const baseUrl = location.origin + location.pathname;
+            const scopeUrl = baseUrl.substring(0, baseUrl.lastIndexOf('/') + 1);
+            const manifest = {
+              name: 'Smart Cube',
+              short_name: 'Smart Cube',
+              description: 'GAN Smart Cube Timer, Real-Time 3D Visualizer & WCA Trainer',
+              start_url: baseUrl,
+              scope: scopeUrl,
+              display: 'standalone',
+              background_color: '#080b12',
+              theme_color: '#090B10',
+              icons: [
+                { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+              ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const manifestUrl = URL.createObjectURL(blob);
+            addLink('manifest', manifestUrl);
+          }
+        } catch (_) {}
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          updateInstallUI();
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredInstallPrompt = null;
+          updateInstallUI();
+          showToast('Smart Cube installed! Pin it to your taskbar.');
+        });
+
+        updateInstallUI();
+      }
+
+      function isStandaloneApp() {
+        return (
+          window.matchMedia('(display-mode: standalone)').matches ||
+          window.navigator.standalone === true
+        );
+      }
+
+      function updateInstallUI() {
+        const headerBtn = document.getElementById('btn-install-app');
+        const settingsBtn = document.getElementById('btn-settings-install');
+        const badge = document.getElementById('install-status-badge');
+        const desc = document.getElementById('install-desc');
+        const guide = document.getElementById('install-guide-box');
+        if (!headerBtn || !settingsBtn) return;
+
+        if (isStandaloneApp()) {
+          headerBtn.style.display = 'none';
+          badge.textContent = 'Installed';
+          badge.className = 'badge verified';
+          desc.textContent = 'Smart Cube is running as an installed standalone app. Right-click its taskbar icon to keep it pinned.';
+          settingsBtn.style.display = 'none';
+          guide.style.display = 'none';
+        } else if (deferredInstallPrompt) {
+          headerBtn.style.display = 'inline-flex';
+          badge.textContent = 'Ready to Install';
+          badge.className = 'badge wca';
+          desc.textContent = 'One-click Chrome installation available! Add Smart Cube to your desktop & taskbar.';
+          settingsBtn.style.display = 'inline-flex';
+          settingsBtn.textContent = 'Install to Taskbar / Desktop';
+          guide.style.display = 'none';
+        } else {
+          headerBtn.style.display = 'none';
+          badge.textContent = 'Browser Mode';
+          badge.className = 'badge';
+          desc.textContent = 'Install Smart Cube to your taskbar (Chrome) or Home Screen (iOS/iPadOS) for a native app experience.';
+          settingsBtn.style.display = 'inline-flex';
+          settingsBtn.textContent = 'Show Install Instructions';
+        }
+      }
+
+      async function triggerInstallApp() {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('Installing Smart Cube...');
+            }
+            deferredInstallPrompt = null;
+            updateInstallUI();
+          } catch (_) {
+            showToast('Could not open install prompt');
+          }
+        } else {
+          const guide = document.getElementById('install-guide-box');
+          if (guide) {
+            guide.style.display = guide.style.display === 'none' ? 'block' : 'none';
+          }
+        }
+      }
+
+      // GitHub Pages Automatic & Manual Cache-Busting Updater (100% preserves localStorage)
+      const AppUpdater = (function () {
+        let remoteVersionFound = null;
+
+        async function clearBrowserCaches() {
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+          } catch (_) {}
+          try {
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map((r) => r.unregister()));
+            }
+          } catch (_) {}
+        }
+
+        async function performCacheBustReload(targetVer) {
+          await clearBrowserCaches();
+          const url = new URL(window.location.href);
+          url.searchParams.set('v', targetVer || APP_VERSION);
+          url.searchParams.set('t', String(Date.now()));
+          window.location.replace(url.toString());
+        }
+
+        function cleanUpdateQueryParams() {
+          try {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('t') || url.searchParams.has('v')) {
+              url.searchParams.delete('t');
+              url.searchParams.delete('v');
+              window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+            }
+          } catch (_) {}
+        }
+
+        async function checkForUpdate({ autoReload = false, manual = false } = {}) {
+          const statusEl = document.getElementById('update-status-text');
+          const settingsBtn = document.getElementById('btn-settings');
+
+          if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+            if (statusEl) {
+              statusEl.textContent = `Running locally (${APP_VERSION}). Host on GitHub Pages to enable automatic cloud updates.`;
+            }
+            if (manual) showToast(`Local preview — running ${APP_VERSION}`);
+            return;
+          }
+
+          if (manual && statusEl) {
+            statusEl.textContent = 'Checking GitHub for the latest version...';
+          }
+
+          try {
+            const checkUrl = location.origin + location.pathname + '?_vcheck=' + Date.now();
+            const res = await fetch(checkUrl, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const text = await res.text();
+            const match = text.match(/const\s+APP_VERSION\s*=\s*['"](v?\d+\.\d+\.\d+)['"]/);
+            if (!match) {
+              if (manual) {
+                if (statusEl) statusEl.textContent = `Current version: ${APP_VERSION}. Could not verify remote version.`;
+                showToast(`Running ${APP_VERSION}`);
+              }
+              return;
+            }
+
+            const remoteVer = match[1].startsWith('v') ? match[1] : 'v' + match[1];
+            const cmp = compareSemver(remoteVer, APP_VERSION);
+
+            if (cmp > 0) {
+              remoteVersionFound = remoteVer;
+              if (settingsBtn) settingsBtn.classList.add('has-update');
+              if (statusEl) {
+                statusEl.textContent = `Update available: ${remoteVer} (current: ${APP_VERSION}). All local data is preserved.`;
+              }
+
+              // Prevent infinite reload loop if CDN is still propagating
+              const lastAttempted = sessionStorage.getItem('smartcube_auto_reloaded_ver');
+              if (manual || (autoReload && lastAttempted !== remoteVer)) {
+                sessionStorage.setItem('smartcube_auto_reloaded_ver', remoteVer);
+                showToast(`Updating Smart Cube to ${remoteVer}...`);
+                setTimeout(() => performCacheBustReload(remoteVer), 450);
+              }
+            } else {
+              remoteVersionFound = null;
+              if (settingsBtn) settingsBtn.classList.remove('has-update');
+              if (statusEl) {
+                statusEl.textContent = `Up to date (${APP_VERSION}). All profiles, solves, highscores & settings are saved locally.`;
+              }
+              if (manual) {
+                showToast(`Smart Cube is up to date (${APP_VERSION})`);
+              }
+            }
+          } catch (_) {
+            if (statusEl) {
+              statusEl.textContent = `Current version: ${APP_VERSION} (offline or preview mode).`;
+            }
+            if (manual) {
+              showToast('Could not reach GitHub — check internet connection');
+            }
+          }
+        }
+
+        return { checkForUpdate, cleanUpdateQueryParams, performCacheBustReload };
+      })();
 
       // ==================== 1. CUBE MATH ENGINE ====================
       // Kociemba 54-facelet order: U(0..8) R(9..17) F(18..26) D(27..35) L(36..44) B(45..53)
@@ -1464,11 +2610,20 @@
 
       // ==================== 4. REAL-TIME 3D CUBE ENGINE (THREE.JS) ====================
       const Cube3D = (function () {
-        let scene, camera, renderer, cubeRoot, gyroGroup, pivotGroup;
+        let scene, camera, renderer, cubeRoot, gyroGroup, pivotGroup, containerEl;
+        let coreSphereMesh = null;
         const cubies = [];
-        const stickerMeshes = [];
+        const faceletMaterials = new Array(54);
+        const classicStickers = [];
+        const ganVisualParts = [];
         const moveQueue = [];
         let activeAnim = null;
+        let bodyGeoClassic = null;
+        let bodyGeoGan = null;
+        let bodyMatClassic = null;
+        let bodyMatGanPrimary = null;
+        let cubeStyle = 'classic'; // 'classic' | 'stickerless'
+        let replayMode = false;
 
         // Orbit controls state (default isometric-like angle showing U, F, R)
         let rotX = 0.46;
@@ -1494,9 +2649,19 @@
           B: 0x2563eb
         };
 
-        function createRoundedStickerGeo(size, radius) {
+        // Vibrant UV-coated GAN speedcube stickerless shades
+        const ganColorsHex = {
+          U: 0xffffff,
+          R: 0xee1d36,
+          F: 0x00c250,
+          D: 0xffe11a,
+          L: 0xff6b00,
+          B: 0x0066ff
+        };
+
+        function createRoundedRectShape(size, radius) {
           const s = size / 2;
-          const r = radius;
+          const r = Math.min(radius, s * 0.9);
           const shape = new THREE.Shape();
           shape.moveTo(-s + r, -s);
           shape.lineTo(s - r, -s);
@@ -1507,13 +2672,71 @@
           shape.quadraticCurveTo(-s, s, -s, s - r);
           shape.lineTo(-s, -s + r);
           shape.quadraticCurveTo(-s, -s, -s + r, -s);
-          return new THREE.ShapeGeometry(shape, 4);
+          return shape;
+        }
+
+        function createRoundedStickerGeo(size, radius) {
+          return new THREE.ShapeGeometry(createRoundedRectShape(size, radius), 5);
+        }
+
+        // Sculpted beveled GAN speedcube tile with Florian-mod corner rounding
+        function createGanTileGeo() {
+          const shape = createRoundedRectShape(0.82, 0.16);
+          const geo = new THREE.ExtrudeGeometry(shape, {
+            depth: 0.055,
+            bevelEnabled: true,
+            bevelThickness: 0.042,
+            bevelSize: 0.044,
+            bevelSegments: 4,
+            curveSegments: 8
+          });
+          // Back sits at -0.042, glossy front face sits at +0.097
+          return geo;
+        }
+
+        // Crisp procedural transparent GAN center-cap emblem (White U center)
+        function createGanLogoTexture() {
+          const size = 256;
+          const c = document.createElement('canvas');
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, size, size);
+
+          const cx = size / 2;
+          const cy = size / 2;
+
+          // Subtle geometric hexagon emblem
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          const rad = 64;
+          for (let i = 0; i < 6; i++) {
+            const a = (Math.PI / 3) * i - Math.PI / 6;
+            const px = cx + rad * Math.cos(a);
+            const py = cy + rad * Math.sin(a);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+
+          // Clean GAN typography
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+          ctx.font = '800 40px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('GAN', cx, cy + 2);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.anisotropy = 4;
+          return tex;
         }
 
         function init() {
           const canvas = document.getElementById('cube3d');
-          const container = document.getElementById('cube3d-container');
-          if (!canvas || typeof THREE === 'undefined') return;
+          containerEl = document.getElementById('cube3d-container');
+          if (!canvas || !containerEl || typeof THREE === 'undefined') return;
 
           scene = new THREE.Scene();
 
@@ -1524,20 +2747,20 @@
           renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-          // Studio lighting
-          const ambient = new THREE.AmbientLight(0xffffff, 0.72);
+          // Studio lighting tuned for both matte classic plastic and UV-coated GAN glossy finish
+          const ambient = new THREE.AmbientLight(0xffffff, 0.78);
           scene.add(ambient);
 
-          const keyLight = new THREE.DirectionalLight(0xffffff, 0.65);
+          const keyLight = new THREE.DirectionalLight(0xffffff, 0.72);
           keyLight.position.set(6, 10, 9);
           scene.add(keyLight);
 
-          const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+          const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.34);
           fillLight.position.set(-7, -4, 5);
           scene.add(fillLight);
 
-          const rimLight = new THREE.DirectionalLight(0xffffff, 0.25);
-          rimLight.position.set(0, -8, -6);
+          const rimLight = new THREE.DirectionalLight(0xffffff, 0.3);
+          rimLight.position.set(-2, 7, -8);
           scene.add(rimLight);
 
           // Hierarchy: scene -> cubeRoot (orbit) -> gyroGroup (gyro) -> cubies & pivotGroup
@@ -1548,73 +2771,135 @@
           gyroGroup.add(pivotGroup);
           scene.add(cubeRoot);
 
-          const bodyGeo = new THREE.BoxGeometry(0.955, 0.955, 0.955);
-          const bodyMat = new THREE.MeshStandardMaterial({
+          // Internal GAN magnetic core sphere (visible subtly during layer rotations)
+          coreSphereMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(1.08, 24, 24),
+            new THREE.MeshStandardMaterial({
+              color: 0xdbe3f0,
+              roughness: 0.38,
+              metalness: 0.14
+            })
+          );
+          gyroGroup.add(coreSphereMesh);
+
+          bodyGeoClassic = new THREE.BoxGeometry(0.948, 0.948, 0.948);
+          // Compact internal primary block so beveled GAN tiles wrap cleanly with Florian corner cutouts
+          bodyGeoGan = new THREE.BoxGeometry(0.75, 0.75, 0.75);
+
+          bodyMatClassic = new THREE.MeshStandardMaterial({
             color: 0x0c1017,
             roughness: 0.32,
             metalness: 0.12
           });
-          const stickerGeo = createRoundedStickerGeo(0.82, 0.1);
+          // Signature GAN primary frosted internal plastic
+          bodyMatGanPrimary = new THREE.MeshStandardMaterial({
+            color: 0xe6ecf5,
+            roughness: 0.42,
+            metalness: 0.05
+          });
 
-          // Build 27 cubies with exact Kociemba sticker index mapping
+          const stickerGeo = createRoundedStickerGeo(0.815, 0.1);
+          const ganTileGeo = createGanTileGeo();
+          const centerRingGeo = new THREE.RingGeometry(0.245, 0.268, 36);
+          const centerRingMat = new THREE.MeshBasicMaterial({
+            color: 0x0f172a,
+            transparent: true,
+            opacity: 0.14,
+            polygonOffset: true,
+            polygonOffsetFactor: -1
+          });
+          const ganLogoGeo = new THREE.PlaneGeometry(0.46, 0.46);
+          const ganLogoMat = new THREE.MeshBasicMaterial({
+            map: createGanLogoTexture(),
+            transparent: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -2
+          });
+
+          // Build 27 cubies with exact Kociemba sticker index mapping + sculpted GAN speedcube caps
           for (let x = -1; x <= 1; x++) {
             for (let y = -1; y <= 1; y++) {
               for (let z = -1; z <= 1; z++) {
                 const cubie = new THREE.Group();
                 cubie.position.set(x, y, z);
-                cubie.userData = { gx: x, gy: y, gz: z };
 
-                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                const body = new THREE.Mesh(bodyGeoClassic, bodyMatClassic);
                 cubie.add(body);
 
-                const addSticker = (faceIdx, px, py, pz, rx, ry) => {
+                const isCenterCubie = (Math.abs(x) + Math.abs(y) + Math.abs(z)) === 1;
+
+                const addFacelet = (faceIdx, nx, ny, nz, rx, ry) => {
                   const mat = new THREE.MeshStandardMaterial({
                     color: 0xffffff,
                     roughness: 0.22,
                     metalness: 0.04
                   });
-                  const mesh = new THREE.Mesh(stickerGeo, mat);
-                  mesh.position.set(px, py, pz);
-                  mesh.rotation.set(rx, ry, 0);
-                  mesh.userData = { faceIdx };
-                  cubie.add(mesh);
-                  stickerMeshes.push(mesh);
+                  faceletMaterials[faceIdx] = mat;
+
+                  // 1. Classic flat rounded sticker
+                  const eps = 0.481;
+                  const classicMesh = new THREE.Mesh(stickerGeo, mat);
+                  classicMesh.position.set(nx * eps, ny * eps, nz * eps);
+                  classicMesh.rotation.set(rx, ry, 0);
+                  cubie.add(classicMesh);
+                  classicStickers.push(classicMesh);
+
+                  // 2. Sculpted beveled GAN UV stickerless cap (outer face at 0.388 + 0.097 = 0.485)
+                  const ganOffset = 0.388;
+                  const ganMesh = new THREE.Mesh(ganTileGeo, mat);
+                  ganMesh.position.set(nx * ganOffset, ny * ganOffset, nz * ganOffset);
+                  ganMesh.rotation.set(rx, ry, 0);
+                  cubie.add(ganMesh);
+                  ganVisualParts.push(ganMesh);
+
+                  // 3. Signature GAN circular center-cap seam ring + White center GAN logo
+                  if (isCenterCubie) {
+                    const ringOffset = 0.488;
+                    const ringMesh = new THREE.Mesh(centerRingGeo, centerRingMat);
+                    ringMesh.position.set(nx * ringOffset, ny * ringOffset, nz * ringOffset);
+                    ringMesh.rotation.set(rx, ry, 0);
+                    cubie.add(ringMesh);
+                    ganVisualParts.push(ringMesh);
+
+                    if (faceIdx === 4) {
+                      const logoMesh = new THREE.Mesh(ganLogoGeo, ganLogoMat);
+                      logoMesh.position.set(nx * 0.49, ny * 0.49, nz * 0.49);
+                      logoMesh.rotation.set(rx, ry, 0);
+                      cubie.add(logoMesh);
+                      ganVisualParts.push(logoMesh);
+                    }
+                  }
                 };
 
-                const eps = 0.483;
-                // U (y = +1): r = z + 1, c = x + 1
-                if (y === 1)  addSticker(0  + (z + 1) * 3 + (x + 1), 0, eps, 0, -Math.PI / 2, 0);
-                // R (x = +1): r = 1 - y, c = 1 - z
-                if (x === 1)  addSticker(9  + (1 - y) * 3 + (1 - z), eps, 0, 0, 0, Math.PI / 2);
-                // F (z = +1): r = 1 - y, c = x + 1
-                if (z === 1)  addSticker(18 + (1 - y) * 3 + (x + 1), 0, 0, eps, 0, 0);
-                // D (y = -1): r = 1 - z, c = x + 1
-                if (y === -1) addSticker(27 + (1 - z) * 3 + (x + 1), 0, -eps, 0, Math.PI / 2, 0);
-                // L (x = -1): r = 1 - y, c = z + 1
-                if (x === -1) addSticker(36 + (1 - y) * 3 + (z + 1), -eps, 0, 0, 0, -Math.PI / 2);
-                // B (z = -1): r = 1 - y, c = 1 - x
-                if (z === -1) addSticker(45 + (1 - y) * 3 + (1 - x), 0, 0, -eps, 0, Math.PI);
+                // R (+X): r = 1 - y, c = 1 - z
+                if (x === 1)  addFacelet(9  + (1 - y) * 3 + (1 - z),  1,  0,  0, 0, Math.PI / 2);
+                // L (-X): r = 1 - y, c = z + 1
+                if (x === -1) addFacelet(36 + (1 - y) * 3 + (z + 1), -1,  0,  0, 0, -Math.PI / 2);
+                // U (+Y): r = z + 1, c = x + 1
+                if (y === 1)  addFacelet(0  + (z + 1) * 3 + (x + 1),  0,  1,  0, -Math.PI / 2, 0);
+                // D (-Y): r = 1 - z, c = x + 1
+                if (y === -1) addFacelet(27 + (1 - z) * 3 + (x + 1),  0, -1,  0, Math.PI / 2, 0);
+                // F (+Z): r = 1 - y, c = x + 1
+                if (z === 1)  addFacelet(18 + (1 - y) * 3 + (x + 1),  0,  0,  1, 0, 0);
+                // B (-Z): r = 1 - y, c = 1 - x
+                if (z === -1) addFacelet(45 + (1 - y) * 3 + (1 - x),  0,  0, -1, 0, Math.PI);
 
+                cubie.userData = { gx: x, gy: y, gz: z, body };
                 gyroGroup.add(cubie);
                 cubies.push(cubie);
               }
             }
           }
 
+          setStyle(cubeStyle);
           paintFromFacelets(AppState.liveCube);
 
           // Resize handling
-          const resize = () => {
-            const w = container.clientWidth || 300;
-            const h = container.clientHeight || 260;
-            camera.aspect = w / h;
-            camera.updateProjectionMatrix();
-            renderer.setSize(w, h, false);
-          };
           resize();
           window.addEventListener('resize', resize);
           if (typeof ResizeObserver !== 'undefined') {
-            new ResizeObserver(resize).observe(container);
+            new ResizeObserver(resize).observe(containerEl);
           }
 
           // Pointer orbit controls (works smoothly on Mouse, iPad, iPhone)
@@ -1656,6 +2941,35 @@
           animate();
         }
 
+        function resize() {
+          if (!renderer || !camera || !containerEl) return;
+          const w = containerEl.clientWidth;
+          const h = containerEl.clientHeight;
+          if (!w || !h) return;
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h, false);
+        }
+
+        function setStyle(style) {
+          cubeStyle = style === 'stickerless' ? 'stickerless' : 'classic';
+          if (cubies.length === 0) return;
+          const isGan = cubeStyle === 'stickerless';
+
+          for (const c of cubies) {
+            c.userData.body.geometry = isGan ? bodyGeoGan : bodyGeoClassic;
+            c.userData.body.material = isGan ? bodyMatGanPrimary : bodyMatClassic;
+          }
+          if (coreSphereMesh) coreSphereMesh.visible = isGan;
+
+          for (const m of classicStickers) m.visible = !isGan;
+          for (const m of ganVisualParts) m.visible = isGan;
+
+          // Update UV-coated glossy roughness & vibrant palette immediately
+          const currentState = Replay.isActive() ? Replay.getCurrentFacelets() : AppState.liveCube;
+          paintColorsOnly(currentState);
+        }
+
         function resetCubieTransforms() {
           for (const c of cubies) {
             if (c.parent === pivotGroup) {
@@ -1670,19 +2984,33 @@
           pivotGroup.quaternion.identity();
         }
 
+        function paintColorsOnly(stateArr) {
+          if (!stateArr || stateArr.length !== 54) return;
+          const isGan = cubeStyle === 'stickerless';
+          const palette = isGan ? ganColorsHex : stickerColorsHex;
+          const rough = isGan ? 0.11 : 0.22;
+          const metal = isGan ? 0.03 : 0.04;
+
+          for (let idx = 0; idx < 54; idx++) {
+            const mat = faceletMaterials[idx];
+            if (!mat) continue;
+            const ch = stateArr[idx];
+            const hex = palette[ch] !== undefined ? palette[ch] : 0x334155;
+            mat.color.setHex(hex);
+            mat.roughness = rough;
+            mat.metalness = metal;
+          }
+        }
+
         function paintFromFacelets(stateArr) {
           resetCubieTransforms();
-          for (const mesh of stickerMeshes) {
-            const ch = stateArr[mesh.userData.faceIdx];
-            const hex = stickerColorsHex[ch] !== undefined ? stickerColorsHex[ch] : 0x334155;
-            mesh.material.color.setHex(hex);
-          }
+          paintColorsOnly(stateArr);
         }
 
         function startNextAnimation() {
           if (activeAnim || moveQueue.length === 0) return;
           const job = moveQueue.shift();
-          const { moveStr, afterState } = job;
+          const { moveStr, afterState, customDuration } = job;
           const face = moveStr[0];
           const mod = moveStr.slice(1);
 
@@ -1713,8 +3041,13 @@
             }
           }
 
-          // Speed up animation automatically during fast TPS bursts so 3D never lags behind
-          const duration = moveQueue.length > 2 ? 48 : moveQueue.length > 0 ? 72 : 105;
+          // Speed up animation automatically during fast TPS bursts or fast replay playback
+          let duration;
+          if (typeof customDuration === 'number' && customDuration > 0) {
+            duration = moveQueue.length > 2 ? Math.max(22, Math.round(customDuration * 0.55)) : customDuration;
+          } else {
+            duration = moveQueue.length > 2 ? 48 : moveQueue.length > 0 ? 72 : 105;
+          }
 
           activeAnim = {
             axis,
@@ -1725,9 +3058,9 @@
           };
         }
 
-        function queueMove(moveStr, afterStateSnapshot) {
+        function queueMove(moveStr, afterStateSnapshot, customDuration = null) {
           if (!renderer) return;
-          moveQueue.push({ moveStr, afterState: afterStateSnapshot.slice() });
+          moveQueue.push({ moveStr, afterState: afterStateSnapshot.slice(), customDuration });
           if (!activeAnim) startNextAnimation();
         }
 
@@ -1735,6 +3068,14 @@
           moveQueue.length = 0;
           activeAnim = null;
           paintFromFacelets(stateArr);
+        }
+
+        function setReplayMode(active) {
+          replayMode = !!active;
+          if (replayMode && gyroGroup) {
+            gyroGroup.quaternion.identity();
+          }
+          document.getElementById('gyro-badge').style.display = (!replayMode && gyroEnabled && hasGyroData) ? 'inline-flex' : 'none';
         }
 
         function setGyroQuaternion(q) {
@@ -1746,7 +3087,7 @@
             gyroHomeInv = raw.clone().invert();
           }
           hasGyroData = true;
-          document.getElementById('gyro-badge').style.display = gyroEnabled ? 'inline-flex' : 'none';
+          document.getElementById('gyro-badge').style.display = (!replayMode && gyroEnabled) ? 'inline-flex' : 'none';
         }
 
         function recenter() {
@@ -1763,7 +3104,7 @@
           if (!enabled && gyroGroup) {
             gyroGroup.quaternion.identity();
           }
-          document.getElementById('gyro-badge').style.display = (enabled && hasGyroData) ? 'inline-flex' : 'none';
+          document.getElementById('gyro-badge').style.display = (!replayMode && enabled && hasGyroData) ? 'inline-flex' : 'none';
         }
 
         function clearGyro() {
@@ -1783,8 +3124,8 @@
           rotY += (targetRotY - rotY) * 0.16;
           cubeRoot.rotation.set(rotX, rotY, 0);
 
-          // Smooth gyroscope orientation
-          if (gyroEnabled && hasGyroData && latestGyroQuat && gyroHomeInv) {
+          // Smooth gyroscope orientation (paused cleanly during solve replays)
+          if (!replayMode && gyroEnabled && hasGyroData && latestGyroQuat && gyroHomeInv) {
             const rel = gyroHomeInv.clone().multiply(latestGyroQuat);
             gyroGroup.quaternion.slerp(rel, 0.25);
           }
@@ -1810,8 +3151,11 @@
 
         return {
           init,
+          resize,
+          setStyle,
           queueMove,
           snapToState,
+          setReplayMode,
           recenter,
           setGyroQuaternion,
           setGyroEnabled,
@@ -1819,12 +3163,79 @@
         };
       })();
 
-      // ==================== 5. APPLICATION STATE & STORAGE ====================
+      // ==================== 5. MULTI-USER STORAGE & APPLICATION STATE ====================
       const STORAGE_KEYS = {
-        SESSIONS: 'smartcube_sessions_v1',
-        ACTIVE_SESSION: 'smartcube_active_session_v1',
-        PAIRED_CUBES: 'smartcube_paired_cubes_v1'
+        APP_DATA: 'smartcube_app_data_v1',
+        PAIRED_CUBES: 'smartcube_paired_cubes_v1',
+        // Legacy v1.0 keys (migrated automatically so updates never lose data)
+        LEGACY_SESSIONS: 'smartcube_sessions_v1',
+        LEGACY_ACTIVE_SESSION: 'smartcube_active_session_v1',
+        LEGACY_SETTINGS: 'smartcube_settings_v1'
       };
+
+      // ==================== VOICE ANNOUNCER (8s / 12s WCA Inspection) ====================
+      const VoiceAnnouncer = (function () {
+        let preferredVoice = null;
+        let primed = false;
+
+        function pickVoice() {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+          try {
+            const voices = window.speechSynthesis.getVoices() || [];
+            preferredVoice =
+              voices.find((v) => v.lang === 'en-US' && /samantha|alex|google us english|aria|jenny/i.test(v.name)) ||
+              voices.find((v) => v.lang === 'en-US') ||
+              voices.find((v) => /^en/i.test(v.lang)) ||
+              null;
+          } catch (_) {}
+        }
+
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          pickVoice();
+          if (typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
+          } else {
+            window.speechSynthesis.onvoiceschanged = pickVoice;
+          }
+        }
+
+        function prime() {
+          if (primed || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+          primed = true;
+          pickVoice();
+          try {
+            // Silent utterance inside user gesture unlocks iOS/Safari/Chrome SpeechSynthesis
+            const u = new SpeechSynthesisUtterance('');
+            u.volume = 0;
+            window.speechSynthesis.speak(u);
+          } catch (_) {}
+        }
+
+        function speak(text) {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+          try {
+            if (!preferredVoice) pickVoice();
+            window.speechSynthesis.cancel();
+            if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'en-US';
+            u.rate = 1.05;
+            u.pitch = 1.0;
+            u.volume = 1.0;
+            if (preferredVoice) u.voice = preferredVoice;
+            window.speechSynthesis.speak(u);
+          } catch (_) {}
+        }
+
+        function cancel() {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+
+        return { prime, speak, cancel };
+      })();
 
       function loadJSON(key, fallback) {
         try {
@@ -1850,6 +3261,32 @@
         };
       }
 
+      function createDefaultUserSettings(overrides = {}) {
+        return {
+          gyroEnabled: overrides.gyroEnabled !== undefined ? !!overrides.gyroEnabled : true,
+          cubeStyle: overrides.cubeStyle === 'stickerless' ? 'stickerless' : 'classic',
+          show2DScramble: overrides.show2DScramble !== undefined ? !!overrides.show2DScramble : true,
+          inspectionEnabled: overrides.inspectionEnabled !== undefined ? !!overrides.inspectionEnabled : false
+        };
+      }
+
+      function createUserProfile(name = 'Guest', initialSessions = null, initialActiveSessionId = null, initialSettings = {}) {
+        const sessions = Array.isArray(initialSessions) && initialSessions.length > 0
+          ? initialSessions
+          : [createDefaultSession('Main 3×3')];
+        const activeSessionId = (initialActiveSessionId && sessions.some((s) => s.id === initialActiveSessionId))
+          ? initialActiveSessionId
+          : sessions[0].id;
+        return {
+          id: 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: (name || 'Guest').trim(),
+          createdAt: Date.now(),
+          activeSessionId,
+          sessions,
+          settings: createDefaultUserSettings(initialSettings)
+        };
+      }
+
       const AppState = {
         liveCube: createSolvedState(),
         scrambleStr: '',
@@ -1860,19 +3297,34 @@
         scHalfDone: false,  // First quarter of a double move (e.g., U2) completed
         scFixQueue: [],     // Undo moves if user makes a mistake during scrambling
 
-        // Timer state: 'IDLE' | 'READY' | 'SOLVING' | 'DONE'
+        // Timer state: 'IDLE' | 'READY' | 'INSPECTING' | 'SOLVING' | 'DONE' | 'DONE_PB'
         timerPhase: 'IDLE',
         solveStartTime: 0,
         solveElapsedMs: 0,
         solveMoves: 0,
+        solveStartFacelets: SOLVED_STR,
+        solveMoveLog: [],
         timerRafId: null,
         lastMoveHistory: [],
+        lastFinishedSolve: null,
+        lastFinishedSolveMeta: null,
 
-        // Sessions & Paired Cubes
-        sessions: [],
-        activeSessionId: null,
+        // 15s WCA Inspection state
+        inspectionEnabled: false,
+        inspectionStartTime: 0,
+        inspectionIntervalId: null,
+        spoken8: false,
+        spoken12: false,
+        pendingPenalty: null, // null | '+2' | 'DNF'
+
+        // Multi-User Profiles, Sessions, Top 100 & Paired Cubes
+        users: [],
+        activeUserId: null,
         pairedCubes: [],
         gyroEnabled: true,
+        cubeStyle: 'classic',
+        show2DScramble: true,
+        top100Scope: 'all_users', // 'all_users' | 'my_solves' | 'session'
 
         // Live Bluetooth connection
         btConn: null,
@@ -1881,39 +3333,331 @@
         btDeviceMac: '',
         btBattery: null,
         btConnecting: false,
-        selectedSolveId: null
+        selectedSolveId: null,
+        selectedSolveSessionId: null,
+        selectedSolveUserId: null
       };
 
-      function initStorage() {
-        let sessions = loadJSON(STORAGE_KEYS.SESSIONS, null);
-        if (!Array.isArray(sessions) || sessions.length === 0) {
-          sessions = [createDefaultSession('Main 3×3')];
-          saveJSON(STORAGE_KEYS.SESSIONS, sessions);
-        }
-        AppState.sessions = sessions;
+      function getActiveUser() {
+        return AppState.users.find((u) => u.id === AppState.activeUserId) || AppState.users[0];
+      }
 
-        let activeId = loadJSON(STORAGE_KEYS.ACTIVE_SESSION, null);
-        if (!activeId || !sessions.some((s) => s.id === activeId)) {
-          activeId = sessions[0].id;
-          saveJSON(STORAGE_KEYS.ACTIVE_SESSION, activeId);
-        }
-        AppState.activeSessionId = activeId;
+      function getUserById(userId) {
+        return AppState.users.find((u) => u.id === userId) || null;
+      }
 
-        const cubes = loadJSON(STORAGE_KEYS.PAIRED_CUBES, []);
-        AppState.pairedCubes = Array.isArray(cubes) ? cubes : [];
+      function getActiveSession() {
+        const user = getActiveUser();
+        if (!user.sessions || user.sessions.length === 0) {
+          user.sessions = [createDefaultSession('Main 3×3')];
+        }
+        const found = user.sessions.find((s) => s.id === user.activeSessionId);
+        if (found) return found;
+        user.activeSessionId = user.sessions[0].id;
+        return user.sessions[0];
+      }
+
+      function persistAppData() {
+        saveJSON(STORAGE_KEYS.APP_DATA, {
+          schemaVersion: 1,
+          activeUserId: AppState.activeUserId,
+          users: AppState.users
+        });
       }
 
       function persistSessions() {
-        saveJSON(STORAGE_KEYS.SESSIONS, AppState.sessions);
-        saveJSON(STORAGE_KEYS.ACTIVE_SESSION, AppState.activeSessionId);
+        persistAppData();
+      }
+
+      function persistSettings() {
+        const user = getActiveUser();
+        if (!user) return;
+        user.settings = createDefaultUserSettings({
+          gyroEnabled: AppState.gyroEnabled,
+          cubeStyle: AppState.cubeStyle,
+          show2DScramble: AppState.show2DScramble,
+          inspectionEnabled: AppState.inspectionEnabled
+        });
+        persistAppData();
       }
 
       function persistCubes() {
         saveJSON(STORAGE_KEYS.PAIRED_CUBES, AppState.pairedCubes);
       }
 
-      function getActiveSession() {
-        return AppState.sessions.find((s) => s.id === AppState.activeSessionId) || AppState.sessions[0];
+      function initStorage() {
+        let data = loadJSON(STORAGE_KEYS.APP_DATA, null);
+
+        if (!data || !Array.isArray(data.users) || data.users.length === 0) {
+          // Seamless one-time migration from v1.0 single-user storage
+          const legacySessions = loadJSON(STORAGE_KEYS.LEGACY_SESSIONS, null);
+          const legacyActiveSession = loadJSON(STORAGE_KEYS.LEGACY_ACTIVE_SESSION, null);
+          const legacySettings = loadJSON(STORAGE_KEYS.LEGACY_SETTINGS, {});
+          const initialUser = createUserProfile(
+            'Player 1',
+            legacySessions,
+            legacyActiveSession,
+            legacySettings || {}
+          );
+          data = {
+            schemaVersion: 1,
+            activeUserId: initialUser.id,
+            users: [initialUser]
+          };
+        }
+
+        // Defensively normalize all users for forward/backward compatibility across updates
+        AppState.users = data.users.map((u) => {
+          const sessions = Array.isArray(u.sessions) && u.sessions.length > 0
+            ? u.sessions.map((s) => ({
+                id: s.id || ('sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                name: s.name || 'Session',
+                createdAt: s.createdAt || Date.now(),
+                solves: Array.isArray(s.solves) ? s.solves : []
+              }))
+            : [createDefaultSession('Main 3×3')];
+          const activeSessionId = sessions.some((s) => s.id === u.activeSessionId)
+            ? u.activeSessionId
+            : sessions[0].id;
+          return {
+            id: u.id || ('usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            name: (u.name || 'Player').trim(),
+            createdAt: u.createdAt || Date.now(),
+            activeSessionId,
+            sessions,
+            settings: createDefaultUserSettings(u.settings || {})
+          };
+        });
+
+        AppState.activeUserId = AppState.users.some((u) => u.id === data.activeUserId)
+          ? data.activeUserId
+          : AppState.users[0].id;
+
+        persistAppData();
+
+        const cubes = loadJSON(STORAGE_KEYS.PAIRED_CUBES, []);
+        AppState.pairedCubes = Array.isArray(cubes) ? cubes : [];
+
+        loadActiveUserSettingsIntoRuntime();
+      }
+
+      function loadActiveUserSettingsIntoRuntime() {
+        const user = getActiveUser();
+        const s = createDefaultUserSettings(user.settings || {});
+        AppState.gyroEnabled = s.gyroEnabled;
+        AppState.cubeStyle = s.cubeStyle;
+        AppState.show2DScramble = s.show2DScramble;
+        AppState.inspectionEnabled = s.inspectionEnabled;
+        applySettingsToUI();
+      }
+
+      function applySettingsToUI() {
+        // 1. Inspection switch (timer card + settings modal)
+        const chkTimer = document.getElementById('toggle-inspection');
+        const wrapTimer = document.getElementById('inspect-switch-wrap');
+        const chkSettingInsp = document.getElementById('setting-inspection');
+        if (chkTimer) chkTimer.checked = AppState.inspectionEnabled;
+        if (wrapTimer) wrapTimer.classList.toggle('enabled', AppState.inspectionEnabled);
+        if (chkSettingInsp) chkSettingInsp.checked = AppState.inspectionEnabled;
+
+        // 2. Gyroscope (3D engine + settings modal + BT modal)
+        Cube3D.setGyroEnabled(AppState.gyroEnabled);
+        const chkGyro = document.getElementById('setting-gyro');
+        if (chkGyro) chkGyro.checked = AppState.gyroEnabled;
+        const btGyroBtn = document.getElementById('btn-toggle-gyro');
+        if (btGyroBtn) {
+          btGyroBtn.textContent = AppState.gyroEnabled ? 'Enabled' : 'Disabled';
+          btGyroBtn.className = AppState.gyroEnabled ? 'btn btn-active-accent' : 'btn';
+        }
+
+        // 3. Cube Style (Classic vs Stickerless)
+        Cube3D.setStyle(AppState.cubeStyle);
+        const btnClassic = document.getElementById('btn-style-classic');
+        const btnStickerless = document.getElementById('btn-style-stickerless');
+        if (btnClassic && btnStickerless) {
+          btnClassic.classList.toggle('active', AppState.cubeStyle === 'classic');
+          btnStickerless.classList.toggle('active', AppState.cubeStyle === 'stickerless');
+        }
+
+        // 4. Show / Hide 2D Scramble Verification
+        const grid = document.getElementById('visuals-grid');
+        if (grid) {
+          grid.classList.toggle('hide-2d', !AppState.show2DScramble);
+          requestAnimationFrame(() => Cube3D.resize());
+        }
+        const chk2d = document.getElementById('setting-show-2d');
+        if (chk2d) chk2d.checked = AppState.show2DScramble;
+      }
+
+      function getInitials(name) {
+        const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return '?';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function countUserSolves(user) {
+        return (user.sessions || []).reduce((acc, s) => acc + (s.solves ? s.solves.length : 0), 0);
+      }
+
+      function renderUserUI() {
+        const user = getActiveUser();
+        const initials = getInitials(user.name);
+        const totalSolves = countUserSolves(user);
+
+        // Header profile pill
+        const hAv = document.getElementById('header-user-avatar');
+        const hName = document.getElementById('header-user-name');
+        if (hAv) hAv.textContent = initials;
+        if (hName) hName.textContent = user.name;
+
+        // Settings modal quick profile row
+        const sAv = document.getElementById('settings-user-avatar');
+        const sName = document.getElementById('settings-user-name');
+        const sMeta = document.getElementById('settings-user-meta');
+        if (sAv) sAv.textContent = initials;
+        if (sName) sName.textContent = user.name;
+        if (sMeta) {
+          sMeta.textContent = `${user.sessions.length} session${user.sessions.length === 1 ? '' : 's'} · ${totalSolves} solve${totalSolves === 1 ? '' : 's'}`;
+        }
+
+        // Users modal list
+        const listEl = document.getElementById('users-list');
+        if (!listEl) return;
+        listEl.innerHTML = AppState.users.map((u) => {
+          const isActive = u.id === AppState.activeUserId;
+          const cnt = countUserSolves(u);
+          return `
+            <div class="cube-row ${isActive ? 'active' : ''}">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <span class="user-avatar" style="width:30px; height:30px; font-size:12px;">${escapeHtml(getInitials(u.name))}</span>
+                <div class="cube-row-info">
+                  <div class="cube-row-name">
+                    ${escapeHtml(u.name)}
+                    ${isActive ? '<span class="badge verified" style="margin-left:5px;">Active</span>' : ''}
+                  </div>
+                  <div class="cube-row-mac">${u.sessions.length} session${u.sessions.length === 1 ? '' : 's'} · ${cnt} solve${cnt === 1 ? '' : 's'}</div>
+                </div>
+              </div>
+              <div class="cube-row-actions">
+                ${!isActive ? `<button class="btn btn-primary" style="padding:5px 10px; font-size:12px;" data-switch-user="${u.id}">Use</button>` : ''}
+                <button class="btn btn-icon" style="width:30px; height:30px;" title="Rename User" data-rename-user="${u.id}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                ${AppState.users.length > 1 ? `
+                  <button class="btn btn-danger btn-icon" style="width:30px; height:30px;" title="Delete User" data-delete-user="${u.id}">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function switchUser(userId) {
+        if (!getUserById(userId) || userId === AppState.activeUserId) return;
+        if (Replay.isActive()) Replay.stop(true);
+        if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING' || AppState.timerPhase === 'READY') {
+          cancelSolve();
+        }
+        AppState.activeUserId = userId;
+        AppState.lastFinishedSolve = null;
+        AppState.lastFinishedSolveMeta = null;
+        AppState.timerPhase = 'IDLE';
+        AppState.solveElapsedMs = 0;
+        persistAppData();
+        loadActiveUserSettingsIntoRuntime();
+        renderUserUI();
+        renderSessionUI();
+        renderTimerUI();
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
+        showToast(`Switched profile to ${getActiveUser().name}`);
+      }
+
+      function createUser(name) {
+        const clean = String(name || '').trim();
+        if (!clean) {
+          showToast('Please enter a name');
+          return;
+        }
+        const exists = AppState.users.some((u) => u.name.toLowerCase() === clean.toLowerCase());
+        if (exists) {
+          showToast('A profile with that name already exists');
+          return;
+        }
+        if (Replay.isActive()) Replay.stop(true);
+        if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING' || AppState.timerPhase === 'READY') {
+          cancelSolve();
+        }
+        const newUser = createUserProfile(clean);
+        AppState.users.push(newUser);
+        AppState.activeUserId = newUser.id;
+        AppState.lastFinishedSolve = null;
+        AppState.lastFinishedSolveMeta = null;
+        AppState.timerPhase = 'IDLE';
+        AppState.solveElapsedMs = 0;
+        persistAppData();
+        loadActiveUserSettingsIntoRuntime();
+        renderUserUI();
+        renderSessionUI();
+        renderTimerUI();
+        showToast(`Profile "${clean}" created & active`);
+      }
+
+      async function renameUser(userId) {
+        const target = getUserById(userId);
+        if (!target) return;
+        const newName = await openDialog({
+          title: 'Rename Profile',
+          message: 'Enter a new name for this profile:',
+          inputValue: target.name,
+          confirmText: 'Save Name'
+        });
+        if (!newName) return;
+        const duplicate = AppState.users.some((u) => u.id !== userId && u.name.toLowerCase() === newName.toLowerCase());
+        if (duplicate) {
+          showToast('Another profile already uses that name');
+          return;
+        }
+        target.name = newName;
+        persistAppData();
+        renderUserUI();
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
+        showToast(`Profile renamed to "${newName}"`);
+      }
+
+      async function deleteUser(userId) {
+        if (AppState.users.length <= 1) return;
+        const target = getUserById(userId);
+        if (!target) return;
+        const total = countUserSolves(target);
+        const ok = await openDialog({
+          title: 'Delete User Profile',
+          message: `Permanently delete "${target.name}" and all ${total} solve${total === 1 ? '' : 's'}? This cannot be undone.`,
+          confirmText: 'Delete Profile',
+          danger: true
+        });
+        if (!ok) return;
+
+        const wasActive = target.id === AppState.activeUserId;
+        AppState.users = AppState.users.filter((u) => u.id !== userId);
+        if (wasActive) {
+          AppState.activeUserId = AppState.users[0].id;
+          loadActiveUserSettingsIntoRuntime();
+        }
+        persistAppData();
+        renderUserUI();
+        renderSessionUI();
+        renderTimerUI();
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
+        showToast(`Profile "${target.name}" deleted`);
       }
 
       // ==================== 6. WCA STATISTICS ENGINE ====================
@@ -1997,6 +3741,9 @@
 
       // ==================== 7. SCRAMBLE & TIMER WORKFLOW ====================
       async function setupNewScramble(keepDisplayTime = false) {
+        if (AppState.timerPhase === 'INSPECTING') {
+          stopInspection();
+        }
         const str = await generateScramble();
         AppState.scrambleStr = str;
         AppState.scrambleTokens = str.split(/\s+/).filter(Boolean);
@@ -2004,6 +3751,7 @@
         AppState.scIdx = 0;
         AppState.scHalfDone = false;
         AppState.scFixQueue = [];
+        AppState.pendingPenalty = null;
 
         if (!keepDisplayTime) {
           AppState.timerPhase = 'IDLE';
@@ -2049,7 +3797,12 @@
 
         let html = '';
         // Show fix/undo moves first if user deviated during scramble
-        if (AppState.scFixQueue.length > 0 && AppState.timerPhase !== 'SOLVING' && AppState.timerPhase !== 'READY') {
+        if (
+          AppState.scFixQueue.length > 0 &&
+          AppState.timerPhase !== 'SOLVING' &&
+          AppState.timerPhase !== 'READY' &&
+          AppState.timerPhase !== 'INSPECTING'
+        ) {
           for (let i = AppState.scFixQueue.length - 1; i >= 0; i--) {
             html += `<span class="sc-move fix">${AppState.scFixQueue[i]}</span>`;
           }
@@ -2059,7 +3812,12 @@
           let cls = 'sc-move';
           if (idx < AppState.scIdx || isMatched) {
             cls += ' done';
-          } else if (idx === AppState.scIdx && AppState.scFixQueue.length === 0 && AppState.timerPhase !== 'SOLVING') {
+          } else if (
+            idx === AppState.scIdx &&
+            AppState.scFixQueue.length === 0 &&
+            AppState.timerPhase !== 'SOLVING' &&
+            AppState.timerPhase !== 'INSPECTING'
+          ) {
             cls += AppState.scHalfDone ? ' partial' : ' current';
           }
           html += `<span class="${cls}">${tok}</span>`;
@@ -2121,23 +3879,108 @@
       }
 
       function armTimer() {
-        if (AppState.timerPhase === 'SOLVING') return;
+        if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING') return;
         if (isFaceletsSolved(AppState.liveCube)) {
           showToast('Scramble the cube first before starting a solve');
+          return;
+        }
+        if (AppState.inspectionEnabled) {
+          startInspection();
           return;
         }
         AppState.timerPhase = 'READY';
         AppState.solveElapsedMs = 0;
         AppState.solveMoves = 0;
+        AppState.solveMoveLog = [];
+        AppState.pendingPenalty = null;
         renderTimerUI();
         renderScrambleUI();
       }
 
-      function startSolveTimer() {
+      function stopInspection() {
+        cancelAnimationFrame(AppState.timerRafId);
+        AppState.timerRafId = null;
+        if (AppState.inspectionIntervalId) {
+          clearInterval(AppState.inspectionIntervalId);
+          AppState.inspectionIntervalId = null;
+        }
+        VoiceAnnouncer.cancel();
+      }
+
+      function checkInspectionMilestones() {
+        if (AppState.timerPhase !== 'INSPECTING') return 0;
+        const elapsedSec = (performance.now() - AppState.inspectionStartTime) / 1000;
+
+        if (!AppState.spoken8 && elapsedSec >= 8) {
+          AppState.spoken8 = true;
+          VoiceAnnouncer.speak('8 seconds');
+        }
+        if (!AppState.spoken12 && elapsedSec >= 12) {
+          AppState.spoken12 = true;
+          VoiceAnnouncer.speak('12 seconds');
+        }
+
+        if (elapsedSec >= 17) {
+          AppState.pendingPenalty = 'DNF';
+        } else if (elapsedSec >= 15) {
+          AppState.pendingPenalty = '+2';
+        } else {
+          AppState.pendingPenalty = null;
+        }
+        return elapsedSec;
+      }
+
+      function updateInspectionVisuals(elapsedSec) {
+        const card = document.getElementById('timer-card');
+        const statusEl = document.getElementById('timer-status');
+        const displayEl = document.getElementById('timer-display');
+        const fillEl = document.getElementById('inspect-progress-fill');
+
+        card.classList.remove('state-inspect', 'state-inspect-warn', 'state-inspect-danger');
+
+        if (elapsedSec >= 17) {
+          card.classList.add('state-inspect-danger');
+          displayEl.textContent = 'DNF';
+          statusEl.textContent = 'INSPECTION EXCEEDED (DNF) — TURN OR CANCEL';
+          fillEl.style.width = '100%';
+        } else if (elapsedSec >= 15) {
+          card.classList.add('state-inspect-danger');
+          displayEl.textContent = '+2';
+          statusEl.textContent = 'INSPECTION > 15s (+2 PENALTY) — TURN TO START';
+          fillEl.style.width = '100%';
+        } else {
+          const remaining = Math.ceil(15 - elapsedSec);
+          displayEl.textContent = String(Math.max(1, remaining));
+          const pct = Math.max(0, Math.min(100, ((15 - elapsedSec) / 15) * 100));
+          fillEl.style.width = pct.toFixed(2) + '%';
+
+          if (elapsedSec >= 12) {
+            card.classList.add('state-inspect-danger');
+            statusEl.textContent = 'INSPECTION (12s) — TURN CUBE TO START';
+          } else if (elapsedSec >= 8) {
+            card.classList.add('state-inspect-warn');
+            statusEl.textContent = 'INSPECTION (8s) — TURN CUBE TO START';
+          } else {
+            card.classList.add('state-inspect');
+            statusEl.textContent = 'INSPECTION — TURN CUBE TO START';
+          }
+        }
+      }
+
+      function tickInspection() {
+        if (AppState.timerPhase !== 'INSPECTING') return;
+        const elapsedSec = checkInspectionMilestones();
+        updateInspectionVisuals(elapsedSec);
+        AppState.timerRafId = requestAnimationFrame(tickInspection);
+      }
+
+      function startSolveTimer(firstMove, startFaceletsBeforeFirstMove) {
         AppState.timerPhase = 'SOLVING';
         AppState.solveStartTime = performance.now();
         AppState.solveElapsedMs = 0;
         AppState.solveMoves = 1;
+        AppState.solveStartFacelets = startFaceletsBeforeFirstMove || AppState.liveCube.join('');
+        AppState.solveMoveLog = firstMove ? [{ m: firstMove, t: 0 }] : [];
         renderTimerUI();
         tickTimer();
       }
@@ -2157,31 +4000,51 @@
         cancelAnimationFrame(AppState.timerRafId);
         const finalMs = Math.max(10, Math.round(performance.now() - AppState.solveStartTime));
         AppState.solveElapsedMs = finalMs;
+        const appliedPenalty = AppState.pendingPenalty;
+        AppState.pendingPenalty = null;
 
         const session = getActiveSession();
         const prevStats = computeSessionStats(session.solves);
-        const isNewPB = prevStats.single.pb === null || finalMs < prevStats.single.pb;
 
         const solveObj = {
           id: 'sol_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           timeMs: finalMs,
           moves: AppState.solveMoves,
           scramble: AppState.scrambleStr,
-          penalty: null,
-          timestamp: Date.now()
+          penalty: appliedPenalty,
+          timestamp: Date.now(),
+          startFacelets: AppState.solveStartFacelets,
+          moveLog: AppState.solveMoveLog.slice()
         };
+
+        const effMs = getEffectiveTimeMs(solveObj);
+        const isNewPB = effMs !== Infinity && (prevStats.single.pb === null || effMs < prevStats.single.pb);
 
         session.solves.push(solveObj);
         persistSessions();
 
+        AppState.lastFinishedSolve = solveObj;
+        AppState.lastFinishedSolveMeta = {
+          solveId: solveObj.id,
+          sessionId: session.id,
+          userId: AppState.activeUserId
+        };
         AppState.timerPhase = isNewPB ? 'DONE_PB' : 'DONE';
         renderTimerUI();
         renderSessionUI();
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
 
-        if (isNewPB) {
-          showToast(`New Single PB! ${formatTime(finalMs)}`);
+        const formatted = formatSolveDisplay(solveObj);
+        if (appliedPenalty === 'DNF') {
+          showToast('Solve recorded as DNF (inspection > 17s)');
+        } else if (isNewPB) {
+          showToast(`New Single PB! ${formatted}`);
+        } else if (appliedPenalty === '+2') {
+          showToast(`Solved in ${formatted} (+2 inspection penalty)`);
         } else {
-          showToast(`Solved in ${formatTime(finalMs)} (${AppState.solveMoves} moves)`);
+          showToast(`Solved in ${formatted} (${AppState.solveMoves} moves)`);
         }
 
         // Prepare next WCA scramble while keeping solved time visible
@@ -2189,57 +4052,87 @@
       }
 
       function cancelSolve() {
-        if (AppState.timerPhase !== 'SOLVING' && AppState.timerPhase !== 'READY') return;
-        cancelAnimationFrame(AppState.timerRafId);
+        if (AppState.timerPhase !== 'SOLVING' && AppState.timerPhase !== 'READY' && AppState.timerPhase !== 'INSPECTING') return;
+        stopInspection();
         AppState.timerPhase = 'IDLE';
         AppState.solveElapsedMs = 0;
         AppState.solveMoves = 0;
+        AppState.solveMoveLog = [];
+        AppState.pendingPenalty = null;
         renderTimerUI();
         renderScrambleUI();
         showToast('Solve canceled');
       }
 
       function renderTimerUI() {
+        if (Replay.isActive()) {
+          Replay.syncTimerCard();
+          return;
+        }
         const card = document.getElementById('timer-card');
         const statusEl = document.getElementById('timer-status');
+        const penaltyPill = document.getElementById('inspect-penalty-pill');
         const displayEl = document.getElementById('timer-display');
         const btnArm = document.getElementById('btn-arm');
+        const btnReplayLast = document.getElementById('btn-replay-last');
         const btnCancel = document.getElementById('btn-cancel-solve');
         const liveMeta = document.getElementById('live-solve-meta');
+        const inspectSwitchWrap = document.getElementById('inspect-switch-wrap');
         const solvedPill = document.getElementById('cube-solved-pill');
 
         const solved = isFaceletsSolved(AppState.liveCube);
         solvedPill.textContent = solved ? 'SOLVED' : 'SCRAMBLED';
         solvedPill.className = solved ? 'badge verified' : 'badge amber';
 
-        card.classList.remove('state-ready', 'state-solving', 'state-pb');
+        card.classList.remove('state-ready', 'state-solving', 'state-pb', 'state-inspect', 'state-inspect-warn', 'state-inspect-danger', 'state-replay');
+        penaltyPill.style.display = 'none';
+        inspectSwitchWrap.style.display = 'inline-flex';
+        btnReplayLast.style.display = 'none';
 
-        if (AppState.timerPhase === 'READY') {
+        const canReplayLast = !!(AppState.lastFinishedSolve && Array.isArray(AppState.lastFinishedSolve.moveLog) && AppState.lastFinishedSolve.moveLog.length > 0);
+
+        if (AppState.timerPhase === 'INSPECTING') {
+          card.classList.add('state-inspect');
+          btnArm.style.display = 'none';
+          btnCancel.style.display = 'inline-flex';
+          btnCancel.textContent = 'Cancel Inspection';
+          liveMeta.style.display = 'none';
+        } else if (AppState.timerPhase === 'READY') {
           card.classList.add('state-ready');
           statusEl.textContent = 'READY — TURN CUBE TO START';
           displayEl.textContent = '0.00';
           btnArm.style.display = 'none';
           btnCancel.style.display = 'inline-flex';
+          btnCancel.textContent = 'Cancel Solve';
           liveMeta.style.display = 'none';
         } else if (AppState.timerPhase === 'SOLVING') {
           card.classList.add('state-solving');
           statusEl.textContent = 'SOLVING IN PROGRESS';
+          if (AppState.pendingPenalty) {
+            penaltyPill.style.display = 'inline-flex';
+            penaltyPill.textContent = AppState.pendingPenalty === '+2' ? '+2 INSPECTION' : 'DNF INSPECTION';
+          }
           btnArm.style.display = 'none';
           btnCancel.style.display = 'inline-flex';
+          btnCancel.textContent = 'Cancel Solve';
           liveMeta.style.display = 'inline';
         } else if (AppState.timerPhase === 'DONE_PB') {
           card.classList.add('state-pb');
           statusEl.textContent = 'NEW PERSONAL BEST!';
-          displayEl.textContent = formatTime(AppState.solveElapsedMs);
+          displayEl.textContent = AppState.lastFinishedSolve ? formatSolveDisplay(AppState.lastFinishedSolve) : formatTime(AppState.solveElapsedMs);
           btnArm.style.display = 'inline-flex';
+          btnArm.textContent = AppState.inspectionEnabled ? 'Start Inspection' : 'Arm Timer (Ready)';
+          if (canReplayLast) btnReplayLast.style.display = 'inline-flex';
           btnCancel.style.display = 'none';
           const tps = (AppState.solveMoves / Math.max(0.01, AppState.solveElapsedMs / 1000)).toFixed(2);
           liveMeta.textContent = `${AppState.solveMoves} moves · ${tps} TPS`;
           liveMeta.style.display = 'inline';
         } else if (AppState.timerPhase === 'DONE') {
           statusEl.textContent = 'SOLVED — SCRAMBLE FOR NEXT';
-          displayEl.textContent = formatTime(AppState.solveElapsedMs);
+          displayEl.textContent = AppState.lastFinishedSolve ? formatSolveDisplay(AppState.lastFinishedSolve) : formatTime(AppState.solveElapsedMs);
           btnArm.style.display = 'inline-flex';
+          btnArm.textContent = AppState.inspectionEnabled ? 'Start Inspection' : 'Arm Timer (Ready)';
+          if (canReplayLast) btnReplayLast.style.display = 'inline-flex';
           btnCancel.style.display = 'none';
           const tps = (AppState.solveMoves / Math.max(0.01, AppState.solveElapsedMs / 1000)).toFixed(2);
           liveMeta.textContent = `${AppState.solveMoves} moves · ${tps} TPS`;
@@ -2248,6 +4141,7 @@
           statusEl.textContent = solved ? 'APPLY SCRAMBLE TO BEGIN' : 'SCRAMBLING — OR ARM TIMER';
           displayEl.textContent = formatTime(AppState.solveElapsedMs);
           btnArm.style.display = 'inline-flex';
+          btnArm.textContent = AppState.inspectionEnabled ? 'Start Inspection' : 'Arm Timer (Ready)';
           btnCancel.style.display = 'none';
           liveMeta.style.display = 'none';
         }
@@ -2257,6 +4151,15 @@
       function handleCubeMove(moveStr) {
         const clean = (moveStr || '').trim();
         if (!clean) return;
+
+        // If Replay Mode is active, keep physical cube state tracked silently in background without disturbing 3D replay
+        if (Replay.isActive()) {
+          applyMove(AppState.liveCube, clean);
+          return;
+        }
+
+        // Snapshot exact cube state BEFORE first move of a solve for accurate 3D replay
+        const preMoveFacelets = AppState.liveCube.join('');
 
         // 1. Update authoritative 54-facelet state & queue real-time 3D animation
         applyMove(AppState.liveCube, clean);
@@ -2270,15 +4173,22 @@
         // 3. State machine transitions
         const isSolvedNow = isFaceletsSolved(AppState.liveCube);
 
-        if (AppState.timerPhase === 'READY') {
-          // First turn immediately starts the timer!
-          startSolveTimer();
+        if (AppState.timerPhase === 'READY' || AppState.timerPhase === 'INSPECTING') {
+          if (AppState.timerPhase === 'INSPECTING') {
+            // Lock in exact inspection penalty (+2 / DNF / null) at moment of first turn
+            checkInspectionMilestones();
+            stopInspection();
+          }
+          // First turn immediately starts the timer and records move #1 at t = 0ms!
+          startSolveTimer(clean, preMoveFacelets);
           if (isSolvedNow) finishSolve();
           return;
         }
 
         if (AppState.timerPhase === 'SOLVING') {
           AppState.solveMoves++;
+          const relMs = Math.max(0, Math.round(performance.now() - AppState.solveStartTime));
+          AppState.solveMoveLog.push({ m: clean, t: relMs });
           if (isSolvedNow) {
             finishSolve();
           }
@@ -2289,19 +4199,27 @@
         if (AppState.timerPhase === 'DONE' || AppState.timerPhase === 'DONE_PB') {
           AppState.timerPhase = 'IDLE';
           AppState.solveElapsedMs = 0;
+          AppState.lastFinishedSolve = null;
+          AppState.lastFinishedSolveMeta = null;
         }
 
         advanceScrambleTracker(clean);
 
-        // Auto-arm timer as soon as scramble matches the 2D target OR all scramble moves are finished!
+        // Immediately start 15s inspection (if enabled) or arm timer once final move of scramble is done!
         const matchesTarget = AppState.liveCube.join('') === AppState.targetScrambleState.join('');
         const finishedAllTokens = AppState.scIdx >= AppState.scrambleTokens.length && AppState.scFixQueue.length === 0;
 
         if ((matchesTarget || finishedAllTokens) && !isSolvedNow) {
-          AppState.timerPhase = 'READY';
-          AppState.solveElapsedMs = 0;
-          AppState.solveMoves = 0;
-          showToast('Scramble verified! Turn cube to start timer');
+          if (AppState.inspectionEnabled) {
+            startInspection();
+            showToast('Scramble complete — 15s inspection started!');
+            return;
+          } else {
+            AppState.timerPhase = 'READY';
+            AppState.solveElapsedMs = 0;
+            AppState.solveMoves = 0;
+            showToast('Scramble verified! Turn cube to start timer');
+          }
         }
 
         renderScrambleUI();
@@ -2309,12 +4227,17 @@
       }
 
       async function resetCubeSolved() {
-        cancelAnimationFrame(AppState.timerRafId);
+        if (Replay.isActive()) Replay.stop(true);
+        stopInspection();
         AppState.liveCube = createSolvedState();
         AppState.lastMoveHistory = [];
         AppState.timerPhase = 'IDLE';
         AppState.solveElapsedMs = 0;
         AppState.solveMoves = 0;
+        AppState.solveMoveLog = [];
+        AppState.pendingPenalty = null;
+        AppState.lastFinishedSolve = null;
+        AppState.lastFinishedSolveMeta = null;
         resetScrambleTracking();
         Cube3D.snapToState(AppState.liveCube);
         document.getElementById('move-ticker').textContent = 'Cube reset to solved';
@@ -2329,13 +4252,410 @@
         showToast('3D cube reset to solved state');
       }
 
+      // ==================== 7B. LIVE 3D SOLVE REPLAY ENGINE ====================
+      const Replay = (function () {
+        let active = false;
+        let playing = false;
+        let solveObj = null;
+        let meta = { userName: '', sessionName: '', solveNumber: 1, solveId: '', sessionId: '', userId: '' };
+        let startFaceletsArr = createSolvedState();
+        let currentFaceletsArr = createSolvedState();
+        let moveLog = [];
+        let totalDurationMs = 0;
+        let elapsedMs = 0;
+        let nextMoveIdx = 0;
+        let speed = 1;
+        let rafId = null;
+        let lastFrameTime = 0;
+
+        function isActive() { return active; }
+        function getCurrentFacelets() { return currentFaceletsArr; }
+        function getActiveSolveId() { return active && solveObj ? solveObj.id : null; }
+
+        function buildStartFacelets(sol) {
+          if (typeof sol.startFacelets === 'string' && sol.startFacelets.length === 54) {
+            return sol.startFacelets.split('');
+          }
+          if (sol.scramble) {
+            return applyAlg(createSolvedState(), sol.scramble);
+          }
+          return createSolvedState();
+        }
+
+        function computeStateAtMoveIndex(count) {
+          const s = startFaceletsArr.slice();
+          const lim = Math.max(0, Math.min(count, moveLog.length));
+          for (let i = 0; i < lim; i++) {
+            applyMove(s, moveLog[i].m);
+          }
+          return s;
+        }
+
+        function getAnimDurationMs() {
+          return Math.max(24, Math.min(260, Math.round(115 / speed)));
+        }
+
+        function syncTimerCard() {
+          if (!active || !solveObj) return;
+          const card = document.getElementById('timer-card');
+          const statusEl = document.getElementById('timer-status');
+          const penaltyPill = document.getElementById('inspect-penalty-pill');
+          const displayEl = document.getElementById('timer-display');
+          const btnArm = document.getElementById('btn-arm');
+          const btnReplayLast = document.getElementById('btn-replay-last');
+          const btnCancel = document.getElementById('btn-cancel-solve');
+          const liveMeta = document.getElementById('live-solve-meta');
+          const inspectSwitchWrap = document.getElementById('inspect-switch-wrap');
+          const solvedPill = document.getElementById('cube-solved-pill');
+
+          card.classList.remove('state-ready', 'state-solving', 'state-pb', 'state-inspect', 'state-inspect-warn', 'state-inspect-danger');
+          card.classList.add('state-replay');
+
+          const isFinished = elapsedMs >= totalDurationMs && nextMoveIdx >= moveLog.length;
+          statusEl.textContent = playing
+            ? `REPLAYING AT ${speed}×`
+            : isFinished
+              ? `REPLAY COMPLETE (${speed}×)`
+              : `REPLAY PAUSED (${speed}×)`;
+
+          if (solveObj.penalty) {
+            penaltyPill.style.display = 'inline-flex';
+            penaltyPill.textContent = solveObj.penalty;
+          } else {
+            penaltyPill.style.display = 'none';
+          }
+
+          displayEl.textContent = isFinished ? formatSolveDisplay(solveObj) : formatTime(elapsedMs);
+          btnArm.style.display = 'none';
+          btnReplayLast.style.display = 'none';
+          btnCancel.style.display = 'none';
+          inspectSwitchWrap.style.display = 'none';
+
+          const secs = Math.max(0.01, (elapsedMs || 1) / 1000);
+          const tps = nextMoveIdx > 0 ? (nextMoveIdx / secs).toFixed(2) : '0.00';
+          liveMeta.textContent = `Move ${nextMoveIdx} / ${moveLog.length} · ${tps} TPS`;
+          liveMeta.style.display = 'inline';
+
+          const solved = isFaceletsSolved(currentFaceletsArr);
+          solvedPill.textContent = solved ? 'SOLVED' : 'REPLAY';
+          solvedPill.className = solved ? 'badge verified' : 'badge wca';
+        }
+
+        function updateReplayBarUI() {
+          if (!active || !solveObj) return;
+          const scrubber = document.getElementById('replay-scrubber');
+          const timeLbl = document.getElementById('replay-time-label');
+          const btnPP = document.getElementById('btn-replay-playpause');
+          const infoEl = document.getElementById('replay-info-text');
+
+          infoEl.textContent = `${meta.userName} · ${meta.sessionName} · #${meta.solveNumber} (${formatSolveDisplay(solveObj)})`;
+          scrubber.max = String(Math.max(1, totalDurationMs));
+          scrubber.value = String(Math.min(totalDurationMs, Math.round(elapsedMs)));
+          timeLbl.textContent = `${formatTime(elapsedMs)} / ${formatTime(totalDurationMs)}`;
+
+          const isFinished = elapsedMs >= totalDurationMs && nextMoveIdx >= moveLog.length;
+          btnPP.textContent = playing ? 'Pause' : isFinished ? 'Replay' : 'Play';
+
+          // Highlight active speed button
+          document.querySelectorAll('[data-replay-speed]').forEach((b) => {
+            b.classList.toggle('active', parseFloat(b.getAttribute('data-replay-speed')) === speed);
+          });
+
+          // Render & auto-scroll move tape
+          const tape = document.getElementById('replay-move-tape');
+          if (moveLog.length === 0) {
+            tape.innerHTML = `<span style="color:var(--text-dim);">No recorded moves</span>`;
+          } else {
+            tape.innerHTML = moveLog.map((entry, idx) => {
+              let cls = 'rp-move';
+              if (idx < nextMoveIdx - 1) cls += ' done';
+              else if (idx === nextMoveIdx - 1) cls += ' current';
+              return `<span class="${cls}" data-rp-idx="${idx}">${escapeHtml(entry.m)}</span>`;
+            }).join('');
+
+            const curSpan = tape.querySelector('.rp-move.current');
+            if (curSpan) {
+              const targetLeft = curSpan.offsetLeft - tape.clientWidth / 2 + curSpan.clientWidth / 2;
+              tape.scrollLeft = Math.max(0, targetLeft);
+            } else if (nextMoveIdx === 0) {
+              tape.scrollLeft = 0;
+            }
+          }
+
+          // Move ticker inside 3D canvas overlay
+          const ticker = document.getElementById('move-ticker');
+          if (nextMoveIdx > 0) {
+            const recent = moveLog.slice(Math.max(0, nextMoveIdx - 8), nextMoveIdx).map((e) => e.m).join(' ');
+            ticker.textContent = `Replay (${nextMoveIdx}/${moveLog.length}): ${recent}`;
+          } else {
+            ticker.textContent = 'Replay ready · Drag to orbit 3D cube';
+          }
+        }
+
+        function tick(now) {
+          if (!active || !playing) return;
+          const dt = Math.min(100, Math.max(0, now - lastFrameTime));
+          lastFrameTime = now;
+
+          elapsedMs = Math.min(totalDurationMs, elapsedMs + dt * speed);
+
+          let moved = false;
+          while (nextMoveIdx < moveLog.length && moveLog[nextMoveIdx].t <= elapsedMs) {
+            const mv = moveLog[nextMoveIdx].m;
+            applyMove(currentFaceletsArr, mv);
+            Cube3D.queueMove(mv, currentFaceletsArr, getAnimDurationMs());
+            nextMoveIdx++;
+            moved = true;
+          }
+
+          if (elapsedMs >= totalDurationMs) {
+            // Flush any remaining moves cleanly at finish
+            while (nextMoveIdx < moveLog.length) {
+              const mv = moveLog[nextMoveIdx].m;
+              applyMove(currentFaceletsArr, mv);
+              Cube3D.queueMove(mv, currentFaceletsArr, getAnimDurationMs());
+              nextMoveIdx++;
+              moved = true;
+            }
+            playing = false;
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+
+          syncTimerCard();
+          if (moved || !playing) {
+            updateReplayBarUI();
+          } else {
+            // Lightweight scrubber & time update on non-move frames
+            const scrubber = document.getElementById('replay-scrubber');
+            scrubber.value = String(Math.min(totalDurationMs, Math.round(elapsedMs)));
+            document.getElementById('replay-time-label').textContent = `${formatTime(elapsedMs)} / ${formatTime(totalDurationMs)}`;
+          }
+
+          if (playing) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+
+        function play() {
+          if (!active) return;
+          if (elapsedMs >= totalDurationMs && nextMoveIdx >= moveLog.length) {
+            restart(false);
+          }
+          if (playing) return;
+          playing = true;
+          lastFrameTime = performance.now();
+          syncTimerCard();
+          updateReplayBarUI();
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function pause() {
+          if (!active) return;
+          playing = false;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          syncTimerCard();
+          updateReplayBarUI();
+        }
+
+        function togglePlayPause() {
+          if (!active) return;
+          if (playing) pause();
+          else play();
+        }
+
+        function restart(autoPlay = true) {
+          if (!active) return;
+          pause();
+          elapsedMs = 0;
+          nextMoveIdx = 0;
+          currentFaceletsArr = startFaceletsArr.slice();
+          Cube3D.snapToState(currentFaceletsArr);
+          syncTimerCard();
+          updateReplayBarUI();
+          if (autoPlay) play();
+        }
+
+        function seekToMs(targetMs) {
+          if (!active) return;
+          const clamped = Math.max(0, Math.min(totalDurationMs, Number(targetMs) || 0));
+          elapsedMs = clamped;
+
+          // Determine move index whose timestamp <= elapsedMs
+          let idx = 0;
+          if (clamped > 0) {
+            while (idx < moveLog.length && moveLog[idx].t <= clamped) idx++;
+          }
+          nextMoveIdx = idx;
+          currentFaceletsArr = computeStateAtMoveIndex(nextMoveIdx);
+          Cube3D.snapToState(currentFaceletsArr);
+          syncTimerCard();
+          updateReplayBarUI();
+        }
+
+        function stepForward() {
+          if (!active || nextMoveIdx >= moveLog.length) return;
+          pause();
+          const entry = moveLog[nextMoveIdx];
+          applyMove(currentFaceletsArr, entry.m);
+          Cube3D.queueMove(entry.m, currentFaceletsArr, 110);
+          nextMoveIdx++;
+          elapsedMs = nextMoveIdx >= moveLog.length ? totalDurationMs : Math.min(totalDurationMs, entry.t);
+          syncTimerCard();
+          updateReplayBarUI();
+        }
+
+        function stepBackward() {
+          if (!active || nextMoveIdx <= 0) return;
+          pause();
+          nextMoveIdx--;
+          const undoneMove = moveLog[nextMoveIdx].m;
+          currentFaceletsArr = computeStateAtMoveIndex(nextMoveIdx);
+          Cube3D.queueMove(invertMove(undoneMove), currentFaceletsArr, 110);
+          elapsedMs = nextMoveIdx > 0 ? moveLog[nextMoveIdx - 1].t : 0;
+          syncTimerCard();
+          updateReplayBarUI();
+        }
+
+        function jumpToMove(idx) {
+          if (!active) return;
+          pause();
+          const targetIdx = Math.max(0, Math.min(moveLog.length, idx + 1));
+          nextMoveIdx = targetIdx;
+          currentFaceletsArr = computeStateAtMoveIndex(nextMoveIdx);
+          Cube3D.snapToState(currentFaceletsArr);
+          elapsedMs = nextMoveIdx >= moveLog.length
+            ? totalDurationMs
+            : nextMoveIdx > 0
+              ? moveLog[nextMoveIdx - 1].t
+              : 0;
+          syncTimerCard();
+          updateReplayBarUI();
+        }
+
+        function setSpeed(newSpeed) {
+          speed = Number(newSpeed) || 1;
+          if (active) {
+            syncTimerCard();
+            updateReplayBarUI();
+          }
+        }
+
+        function start(solveId, sessionId = null, userId = null) {
+          const usr = userId ? getUserById(userId) : getActiveUser();
+          if (!usr) return;
+          const sess = sessionId ? usr.sessions.find((s) => s.id === sessionId) : getActiveSession();
+          if (!sess) return;
+          const idx = sess.solves.findIndex((s) => s.id === solveId);
+          if (idx === -1) return;
+          const sol = sess.solves[idx];
+
+          if (!Array.isArray(sol.moveLog) || sol.moveLog.length === 0) {
+            showToast('No recorded moves available for this solve');
+            return;
+          }
+
+          // Cancel any active live inspection or solving before entering Replay mode
+          if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING' || AppState.timerPhase === 'READY') {
+            cancelSolve();
+          }
+
+          // Close modals and switch mobile view to Timer & Cube tab
+          closeModal('modal-solve');
+          closeModal('modal-top100');
+          document.body.classList.remove('mobile-tab-stats');
+          document.getElementById('tab-timer').classList.add('active');
+          document.getElementById('tab-stats').classList.remove('active');
+
+          active = true;
+          playing = false;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+
+          solveObj = sol;
+          meta = {
+            userName: usr.name,
+            sessionName: sess.name,
+            solveNumber: idx + 1,
+            solveId: sol.id,
+            sessionId: sess.id,
+            userId: usr.id
+          };
+          moveLog = sol.moveLog.slice();
+          startFaceletsArr = buildStartFacelets(sol);
+          currentFaceletsArr = startFaceletsArr.slice();
+          const lastT = moveLog.length > 0 ? moveLog[moveLog.length - 1].t : 0;
+          totalDurationMs = Math.max(sol.timeMs || 0, lastT, 100);
+          elapsedMs = 0;
+          nextMoveIdx = 0;
+
+          document.getElementById('replay-bar').classList.add('active');
+          Cube3D.setReplayMode(true);
+          Cube3D.snapToState(currentFaceletsArr);
+
+          requestAnimationFrame(() => {
+            Cube3D.resize();
+            syncTimerCard();
+            updateReplayBarUI();
+            play();
+          });
+        }
+
+        function stop(silent = false) {
+          if (!active) return;
+          active = false;
+          playing = false;
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          solveObj = null;
+
+          document.getElementById('replay-bar').classList.remove('active');
+          Cube3D.setReplayMode(false);
+          Cube3D.snapToState(AppState.liveCube);
+          document.getElementById('move-ticker').textContent = AppState.lastMoveHistory.length
+            ? 'Moves: ' + AppState.lastMoveHistory.join(' ')
+            : 'Drag to orbit · Ready';
+
+          requestAnimationFrame(() => Cube3D.resize());
+          renderScrambleUI();
+          renderTimerUI();
+          if (!silent) showToast('Exited replay mode');
+        }
+
+        return {
+          isActive,
+          getCurrentFacelets,
+          getActiveSolveId,
+          syncTimerCard,
+          start,
+          stop,
+          play,
+          pause,
+          togglePlayPause,
+          restart,
+          seekToMs,
+          stepForward,
+          stepBackward,
+          jumpToMove,
+          setSpeed
+        };
+      })();
+
       // ==================== 8. SESSION & SOLVES UI ====================
       function renderSessionUI() {
         const select = document.getElementById('session-select');
+        const user = getActiveUser();
         const session = getActiveSession();
 
-        // Populate session dropdown
-        select.innerHTML = AppState.sessions
+        // Populate session dropdown for active user
+        select.innerHTML = user.sessions
           .map((s) => `<option value="${s.id}" ${s.id === session.id ? 'selected' : ''}>${escapeHtml(s.name)} (${s.solves.length})</option>`)
           .join('');
 
@@ -2380,6 +4700,12 @@
           const isDNF = sol.penalty === 'DNF';
           const cls = isDNF ? 'solve-time is-dnf' : isPB ? 'solve-time is-pb' : 'solve-time';
           const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(1) + ' tps' : '';
+          const hasReplay = Array.isArray(sol.moveLog) && sol.moveLog.length > 0;
+          const replayBtn = hasReplay
+            ? `<button class="btn-replay-mini" title="Watch 3D Replay" data-replay-solve-id="${sol.id}" data-replay-session-id="${session.id}" data-replay-user-id="${AppState.activeUserId}">
+                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+               </button>`
+            : `<span style="width:28px;"></span>`;
           html += `
             <div class="solve-item" data-solve-id="${sol.id}">
               <span class="solve-idx">#${i + 1}</span>
@@ -2388,25 +4714,181 @@
                 ${isPB ? '<span class="badge amber" style="font-size:9px; padding:1px 5px;">PB</span>' : ''}
               </span>
               <span class="solve-meta">${sol.moves || '-'}m${tps ? ' · ' + tps : ''}</span>
+              ${replayBtn}
             </div>
           `;
         }
         list.innerHTML = html;
+        renderUserUI();
       }
 
-      function openSolveModal(solveId) {
-        const session = getActiveSession();
-        const idx = session.solves.findIndex((s) => s.id === solveId);
+      // ==================== TOP 100 HIGHSCORE LEADERBOARD (OVERALL ALL USERS) ====================
+      function getRankedSolves(scope = 'all_users') {
+        const list = [];
+        const activeUser = getActiveUser();
+        const activeSession = getActiveSession();
+
+        const targetUsers = scope === 'all_users' ? AppState.users : [activeUser];
+
+        for (const usr of targetUsers) {
+          const targetSessions = scope === 'session' ? [activeSession] : (usr.sessions || []);
+          for (const sess of targetSessions) {
+            for (let i = 0; i < sess.solves.length; i++) {
+              const sol = sess.solves[i];
+              const effMs = getEffectiveTimeMs(sol);
+              if (effMs === Infinity) continue; // Exclude DNF solves from Top 100 rankings
+              list.push({
+                solve: sol,
+                solveNumber: i + 1,
+                userId: usr.id,
+                userName: usr.name,
+                sessionId: sess.id,
+                sessionName: sess.name,
+                effMs
+              });
+            }
+          }
+        }
+
+        list.sort((a, b) => {
+          if (a.effMs !== b.effMs) return a.effMs - b.effMs;
+          return (a.solve.timestamp || 0) - (b.solve.timestamp || 0);
+        });
+
+        return list.slice(0, 100);
+      }
+
+      function renderTop100Modal() {
+        const scope = AppState.top100Scope;
+        const btnAllUsers = document.getElementById('top100-scope-all-users');
+        const btnMy = document.getElementById('top100-scope-my');
+        const btnSess = document.getElementById('top100-scope-session');
+        const activeUser = getActiveUser();
+        const activeSess = getActiveSession();
+
+        btnAllUsers.classList.toggle('active', scope === 'all_users');
+        btnAllUsers.setAttribute('aria-selected', String(scope === 'all_users'));
+        btnMy.classList.toggle('active', scope === 'my_solves');
+        btnMy.setAttribute('aria-selected', String(scope === 'my_solves'));
+        btnMy.textContent = activeUser.name;
+        btnSess.classList.toggle('active', scope === 'session');
+        btnSess.setAttribute('aria-selected', String(scope === 'session'));
+        btnSess.textContent = activeSess.name;
+
+        const ranked = getRankedSolves(scope);
+        const countEl = document.getElementById('top100-stat-count');
+        const bestEl = document.getElementById('top100-stat-best');
+        const avgEl = document.getElementById('top100-stat-avg');
+        const listEl = document.getElementById('top100-list');
+
+        countEl.textContent = `${ranked.length} / 100`;
+        bestEl.textContent = ranked.length > 0 ? formatSolveDisplay(ranked[0].solve) : '-';
+        if (ranked.length > 0) {
+          const meanMs = ranked.reduce((acc, r) => acc + r.effMs, 0) / ranked.length;
+          avgEl.textContent = formatTime(meanMs);
+        } else {
+          avgEl.textContent = '-';
+        }
+
+        if (ranked.length === 0) {
+          listEl.innerHTML = `<div class="empty-state">No ranked solves yet.<br/>Complete a valid (non-DNF) solve to enter the Top 100 Highscore leaderboard.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = ranked.map((entry, idx) => {
+          const rank = idx + 1;
+          const podiumCls = rank === 1 ? 'podium-1' : rank === 2 ? 'podium-2' : rank === 3 ? 'podium-3' : '';
+          const rankCls = rank <= 3 ? `rank-badge rank-${rank}` : 'rank-badge';
+          const sol = entry.solve;
+          const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(2) : '0.00';
+          const dateStr = sol.timestamp
+            ? new Date(sol.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+            : '';
+
+          const userBadge = scope === 'all_users'
+            ? `<span class="top100-user-badge">${escapeHtml(entry.userName)}</span>`
+            : '';
+          const sessionBadge = scope !== 'session'
+            ? `<span class="badge" style="font-size:9.5px; padding:1px 6px; text-transform:none;">${escapeHtml(entry.sessionName)}</span>`
+            : '';
+          const hasReplay = Array.isArray(sol.moveLog) && sol.moveLog.length > 0;
+
+          return `
+            <div class="top100-item ${podiumCls}" data-top100-solve-id="${sol.id}" data-top100-session-id="${entry.sessionId}" data-top100-user-id="${entry.userId}" data-top100-rank="${rank}">
+              <div class="${rankCls}">#${rank}</div>
+              <div class="top100-main">
+                <div class="top100-time-row">
+                  <span class="top100-time">${formatSolveDisplay(sol)}</span>
+                  ${userBadge}
+                  ${sessionBadge}
+                </div>
+                <div class="top100-sub">${dateStr}</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="top100-right">
+                  <span>${sol.moves || '-'} moves</span>
+                  <span>${tps} TPS</span>
+                </div>
+                ${hasReplay ? `
+                  <button class="btn-replay-mini" title="Watch 3D Replay" data-replay-solve-id="${sol.id}" data-replay-session-id="${entry.sessionId}" data-replay-user-id="${entry.userId}">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openSolveModal(solveId, sessionId = null, explicitRank = null, userId = null) {
+        const targetUser = userId ? getUserById(userId) : getActiveUser();
+        if (!targetUser) return;
+
+        const targetSession = sessionId
+          ? targetUser.sessions.find((s) => s.id === sessionId)
+          : getActiveSession();
+        if (!targetSession) return;
+
+        const idx = targetSession.solves.findIndex((s) => s.id === solveId);
         if (idx === -1) return;
-        const sol = session.solves[idx];
+        const sol = targetSession.solves[idx];
         AppState.selectedSolveId = solveId;
+        AppState.selectedSolveSessionId = targetSession.id;
+        AppState.selectedSolveUserId = targetUser.id;
 
         document.getElementById('solve-modal-title').textContent = `Solve #${idx + 1}`;
         document.getElementById('solve-modal-time').textContent = formatSolveDisplay(sol);
+
+        // Compute overall Top 100 rank across all users
+        let rank = explicitRank;
+        if (rank === null) {
+          const allRanked = getRankedSolves('all_users');
+          const foundIdx = allRanked.findIndex(
+            (r) => r.solve.id === sol.id && r.sessionId === targetSession.id && r.userId === targetUser.id
+          );
+          if (foundIdx !== -1) rank = foundIdx + 1;
+        }
+
+        const badgesEl = document.getElementById('solve-modal-badges');
+        let badgesHtml = `<span class="top100-user-badge" style="font-size:10.5px; padding:2px 8px;">${escapeHtml(targetUser.name)}</span>`;
+        badgesHtml += `<span class="badge wca" style="text-transform:none;">${escapeHtml(targetSession.name)}</span>`;
+        if (rank !== null) {
+          badgesHtml += `<span class="badge amber">Overall Top 100 · #${rank}</span>`;
+        }
+        badgesEl.innerHTML = badgesHtml;
+
         const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(2) : '0.00';
         const dateStr = new Date(sol.timestamp).toLocaleString();
         document.getElementById('solve-modal-stats').textContent = `${sol.moves || 0} moves · ${tps} TPS · ${dateStr}`;
         document.getElementById('solve-modal-scramble').textContent = sol.scramble || '-';
+
+        // Replay button state (enabled whenever moveLog was recorded)
+        const btnReplay = document.getElementById('btn-solve-replay');
+        const hasReplay = Array.isArray(sol.moveLog) && sol.moveLog.length > 0;
+        btnReplay.disabled = !hasReplay;
+        btnReplay.innerHTML = hasReplay
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg> Watch 3D Solve Replay (${sol.moveLog.length} moves)`
+          : 'Replay Unavailable (Legacy Solve)';
 
         // Highlight active penalty button
         document.getElementById('btn-pen-ok').className = sol.penalty === null ? 'btn btn-primary' : 'btn';
@@ -2417,20 +4899,31 @@
       }
 
       function setSolvePenalty(pen) {
-        const session = getActiveSession();
+        const owner = getUserById(AppState.selectedSolveUserId) || getActiveUser();
+        const session = owner.sessions.find((s) => s.id === AppState.selectedSolveSessionId) || getActiveSession();
         const sol = session.solves.find((s) => s.id === AppState.selectedSolveId);
         if (!sol) return;
         sol.penalty = pen;
-        persistSessions();
+        persistAppData();
         renderSessionUI();
-        openSolveModal(sol.id);
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
+        openSolveModal(sol.id, session.id, null, owner.id);
       }
 
       function deleteSelectedSolve() {
-        const session = getActiveSession();
+        const owner = getUserById(AppState.selectedSolveUserId) || getActiveUser();
+        const session = owner.sessions.find((s) => s.id === AppState.selectedSolveSessionId) || getActiveSession();
+        if (Replay.getActiveSolveId() === AppState.selectedSolveId) {
+          Replay.stop(true);
+        }
         session.solves = session.solves.filter((s) => s.id !== AppState.selectedSolveId);
-        persistSessions();
+        persistAppData();
         renderSessionUI();
+        if (document.getElementById('modal-top100').classList.contains('open')) {
+          renderTop100Modal();
+        }
         closeModal('modal-solve');
         showToast('Solve deleted');
       }
@@ -2587,9 +5080,11 @@
               case 'FACELETS':
                 if (ev.facelets && ev.facelets.length === 54) {
                   AppState.liveCube = ev.facelets.split('');
-                  Cube3D.snapToState(AppState.liveCube);
-                  renderScrambleUI();
-                  renderTimerUI();
+                  if (!Replay.isActive()) {
+                    Cube3D.snapToState(AppState.liveCube);
+                    renderScrambleUI();
+                    renderTimerUI();
+                  }
                 }
                 break;
               case 'GYRO':
@@ -2833,23 +5328,71 @@
             return;
           }
           if (e.target.id === 'btn-v-apply-scramble') {
-            if (AppState.timerPhase === 'SOLVING') cancelSolve();
+            if (Replay.isActive()) Replay.stop(true);
+            if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING') cancelSolve();
             AppState.liveCube = AppState.targetScrambleState.slice();
             AppState.scIdx = AppState.scrambleTokens.length;
             AppState.scHalfDone = false;
             AppState.scFixQueue = [];
             Cube3D.snapToState(AppState.liveCube);
-            AppState.timerPhase = 'READY';
-            AppState.solveElapsedMs = 0;
-            AppState.solveMoves = 0;
-            renderScrambleUI();
-            renderTimerUI();
-            showToast('Scramble applied — turn any face to start timer!');
+            if (AppState.inspectionEnabled) {
+              startInspection();
+              showToast('Scramble applied — 15s inspection started!');
+            } else {
+              AppState.timerPhase = 'READY';
+              AppState.solveElapsedMs = 0;
+              AppState.solveMoves = 0;
+              AppState.solveMoveLog = [];
+              renderScrambleUI();
+              renderTimerUI();
+              showToast('Scramble applied — turn any face to start timer!');
+            }
           } else if (e.target.id === 'btn-v-solve-cube') {
+            if (Replay.isActive()) {
+              Replay.stop(true);
+              return;
+            }
             if (AppState.timerPhase === 'SOLVING') {
+              // Synthesize mathematically valid finishing moves for virtual test solves so Replay is 100% accurate
+              const targetStr = AppState.targetScrambleState.join('');
+              const elapsedSoFar = Math.max(80, Math.round(performance.now() - AppState.solveStartTime));
+              if (AppState.solveStartFacelets === targetStr && AppState.scrambleTokens.length > 0) {
+                const inverseOfExisting = AppState.solveMoveLog.slice().reverse().map((x) => invertMove(x.m));
+                const inverseOfScramble = AppState.scrambleTokens.slice().reverse().map((m) => invertMove(m));
+                // Expand any double moves into quarter turns for crisp replay feel
+                const rawSeq = inverseOfExisting.concat(inverseOfScramble);
+                const expanded = [];
+                for (const mv of rawSeq) {
+                  if (mv.endsWith('2')) {
+                    expanded.push(mv[0], mv[0]);
+                  } else {
+                    expanded.push(mv);
+                  }
+                }
+                // Cancel consecutive inverse pairs (e.g., R followed by R')
+                const simplified = [];
+                for (const mv of expanded) {
+                  if (simplified.length > 0 && simplified[simplified.length - 1] === invertMove(mv)) {
+                    simplified.pop();
+                  } else {
+                    simplified.push(mv);
+                  }
+                }
+                const lastLoggedT = AppState.solveMoveLog.length ? AppState.solveMoveLog[AppState.solveMoveLog.length - 1].t : 0;
+                const span = Math.max(400, elapsedSoFar - lastLoggedT);
+                const step = span / Math.max(1, simplified.length);
+                simplified.forEach((mv, idx) => {
+                  AppState.solveMoveLog.push({
+                    m: mv,
+                    t: Math.round(lastLoggedT + (idx + 1) * step)
+                  });
+                });
+                AppState.solveMoves = AppState.solveMoveLog.length;
+              } else {
+                AppState.solveMoves++;
+              }
               AppState.liveCube = createSolvedState();
               Cube3D.snapToState(AppState.liveCube);
-              AppState.solveMoves++;
               finishSolve();
             } else {
               resetCubeSolved();
@@ -2859,7 +5402,174 @@
       }
 
       function bindEvents() {
+        // Unlock SpeechSynthesis cleanly on first user interaction (required on iOS/iPadOS/Safari)
+        const unlockVoiceOnce = () => {
+          VoiceAnnouncer.prime();
+          window.removeEventListener('click', unlockVoiceOnce);
+          window.removeEventListener('touchstart', unlockVoiceOnce);
+        };
+        window.addEventListener('click', unlockVoiceOnce, { passive: true });
+        window.addEventListener('touchstart', unlockVoiceOnce, { passive: true });
+
         // Header buttons
+        document.getElementById('btn-user-profile').addEventListener('click', () => {
+          renderUserUI();
+          openModal('modal-users');
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', () => {
+          renderUserUI();
+          applySettingsToUI();
+          updateInstallUI();
+          openModal('modal-settings');
+        });
+
+        document.getElementById('btn-install-app').addEventListener('click', triggerInstallApp);
+        document.getElementById('btn-settings-install').addEventListener('click', triggerInstallApp);
+        document.getElementById('btn-check-update').addEventListener('click', () => {
+          AppUpdater.checkForUpdate({ autoReload: false, manual: true });
+        });
+
+        document.getElementById('btn-settings-manage-users').addEventListener('click', () => {
+          closeModal('modal-settings');
+          renderUserUI();
+          openModal('modal-users');
+        });
+
+        // Settings modal controls (all saved per active user)
+        document.getElementById('btn-style-classic').addEventListener('click', () => {
+          AppState.cubeStyle = 'classic';
+          persistSettings();
+          applySettingsToUI();
+          showToast('Cube style: Classic');
+        });
+
+        document.getElementById('btn-style-stickerless').addEventListener('click', () => {
+          AppState.cubeStyle = 'stickerless';
+          persistSettings();
+          applySettingsToUI();
+          showToast('Cube style: GAN Stickerless');
+        });
+
+        document.getElementById('setting-gyro').addEventListener('change', (e) => {
+          AppState.gyroEnabled = e.target.checked;
+          persistSettings();
+          applySettingsToUI();
+          showToast(`3D Gyroscope ${AppState.gyroEnabled ? 'ON' : 'OFF'}`);
+        });
+
+        document.getElementById('setting-show-2d').addEventListener('change', (e) => {
+          AppState.show2DScramble = e.target.checked;
+          persistSettings();
+          applySettingsToUI();
+          showToast(`2D Scramble Verification ${AppState.show2DScramble ? 'shown' : 'hidden'}`);
+        });
+
+        const handleInspectionToggle = (enabled) => {
+          VoiceAnnouncer.prime();
+          AppState.inspectionEnabled = enabled;
+          persistSettings();
+          applySettingsToUI();
+
+          if (AppState.inspectionEnabled) {
+            showToast('15s Inspection ON (8s & 12s voice alerts)');
+            if (AppState.timerPhase === 'READY') {
+              startInspection();
+            } else {
+              renderTimerUI();
+            }
+          } else {
+            showToast('15s Inspection OFF');
+            if (AppState.timerPhase === 'INSPECTING') {
+              stopInspection();
+              AppState.pendingPenalty = null;
+              AppState.timerPhase = 'READY';
+              renderTimerUI();
+              renderScrambleUI();
+            } else {
+              renderTimerUI();
+            }
+          }
+        };
+
+        document.getElementById('setting-inspection').addEventListener('change', (e) => {
+          handleInspectionToggle(e.target.checked);
+        });
+
+        // User Profiles modal actions
+        const handleCreateUser = () => {
+          const input = document.getElementById('input-new-user');
+          const name = input.value.trim();
+          if (!name) return;
+          createUser(name);
+          input.value = '';
+        };
+        document.getElementById('btn-create-user').addEventListener('click', handleCreateUser);
+        document.getElementById('input-new-user').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleCreateUser();
+        });
+        document.getElementById('users-list').addEventListener('click', (e) => {
+          const sw = e.target.closest('[data-switch-user]');
+          if (sw) {
+            switchUser(sw.getAttribute('data-switch-user'));
+            return;
+          }
+          const ren = e.target.closest('[data-rename-user]');
+          if (ren) {
+            renameUser(ren.getAttribute('data-rename-user'));
+            return;
+          }
+          const del = e.target.closest('[data-delete-user]');
+          if (del) {
+            deleteUser(del.getAttribute('data-delete-user'));
+          }
+        });
+
+        const openTop100 = () => {
+          renderTop100Modal();
+          openModal('modal-top100');
+        };
+        document.getElementById('btn-top100').addEventListener('click', openTop100);
+        document.getElementById('btn-sidebar-top100').addEventListener('click', openTop100);
+
+        // Top 100 modal filters & row clicks
+        document.getElementById('top100-scope-all-users').addEventListener('click', () => {
+          AppState.top100Scope = 'all_users';
+          renderTop100Modal();
+        });
+        document.getElementById('top100-scope-my').addEventListener('click', () => {
+          AppState.top100Scope = 'my_solves';
+          renderTop100Modal();
+        });
+        document.getElementById('top100-scope-session').addEventListener('click', () => {
+          AppState.top100Scope = 'session';
+          renderTop100Modal();
+        });
+        document.getElementById('top100-list').addEventListener('click', (e) => {
+          const replayBtn = e.target.closest('[data-replay-solve-id]');
+          if (replayBtn) {
+            e.stopPropagation();
+            Replay.start(
+              replayBtn.getAttribute('data-replay-solve-id'),
+              replayBtn.getAttribute('data-replay-session-id'),
+              replayBtn.getAttribute('data-replay-user-id')
+            );
+            return;
+          }
+          const item = e.target.closest('[data-top100-solve-id]');
+          if (!item) return;
+          const solveId = item.getAttribute('data-top100-solve-id');
+          const sessionId = item.getAttribute('data-top100-session-id');
+          const userId = item.getAttribute('data-top100-user-id');
+          const rank = parseInt(item.getAttribute('data-top100-rank'), 10) || null;
+          openSolveModal(solveId, sessionId, rank, userId);
+        });
+
+        // 15s Inspection Switch in Timer Card
+        document.getElementById('toggle-inspection').addEventListener('change', (e) => {
+          handleInspectionToggle(e.target.checked);
+        });
+
         document.getElementById('btn-bt').addEventListener('click', () => {
           renderBluetoothModalUI();
           openModal('modal-bt');
@@ -2873,7 +5583,8 @@
 
         // Scramble controls
         document.getElementById('btn-new-scramble').addEventListener('click', () => {
-          if (AppState.timerPhase === 'SOLVING') cancelSolve();
+          if (Replay.isActive()) Replay.stop(true);
+          if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING') cancelSolve();
           setupNewScramble(false);
           showToast('New WCA scramble generated');
         });
@@ -2885,6 +5596,60 @@
         // Timer controls
         document.getElementById('btn-arm').addEventListener('click', armTimer);
         document.getElementById('btn-cancel-solve').addEventListener('click', cancelSolve);
+        document.getElementById('btn-replay-last').addEventListener('click', () => {
+          if (AppState.lastFinishedSolveMeta) {
+            const m = AppState.lastFinishedSolveMeta;
+            Replay.start(m.solveId, m.sessionId, m.userId);
+          }
+        });
+
+        // Replay control bar events
+        document.getElementById('btn-replay-exit').addEventListener('click', () => Replay.stop(false));
+        document.getElementById('btn-replay-playpause').addEventListener('click', () => Replay.togglePlayPause());
+        document.getElementById('btn-replay-restart').addEventListener('click', () => Replay.restart(true));
+        document.getElementById('btn-replay-prev').addEventListener('click', () => Replay.stepBackward());
+        document.getElementById('btn-replay-next').addEventListener('click', () => Replay.stepForward());
+
+        const replayScrubber = document.getElementById('replay-scrubber');
+        replayScrubber.addEventListener('input', (e) => {
+          Replay.pause();
+          Replay.seekToMs(e.target.value);
+        });
+
+        document.querySelectorAll('[data-replay-speed]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            Replay.setSpeed(parseFloat(btn.getAttribute('data-replay-speed')));
+          });
+        });
+
+        document.getElementById('replay-move-tape').addEventListener('click', (e) => {
+          const mv = e.target.closest('[data-rp-idx]');
+          if (mv) {
+            Replay.jumpToMove(parseInt(mv.getAttribute('data-rp-idx'), 10));
+          }
+        });
+
+        // Keyboard shortcuts for Replay Mode (Space = Play/Pause, Arrows = Step, Esc = Exit)
+        window.addEventListener('keydown', (e) => {
+          if (!Replay.isActive()) return;
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          if (document.querySelector('.modal-backdrop.open')) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            Replay.togglePlayPause();
+          } else if (e.code === 'ArrowRight') {
+            e.preventDefault();
+            Replay.stepForward();
+          } else if (e.code === 'ArrowLeft') {
+            e.preventDefault();
+            Replay.stepBackward();
+          } else if (e.code === 'Escape') {
+            e.preventDefault();
+            Replay.stop(false);
+          }
+        });
 
         // 3D controls
         document.getElementById('btn-recenter-view').addEventListener('click', () => Cube3D.recenter());
@@ -2892,23 +5657,25 @@
 
         // Session controls
         document.getElementById('session-select').addEventListener('change', (e) => {
-          AppState.activeSessionId = e.target.value;
-          persistSessions();
+          const user = getActiveUser();
+          user.activeSessionId = e.target.value;
+          persistAppData();
           renderSessionUI();
         });
 
         document.getElementById('btn-new-session').addEventListener('click', async () => {
+          const user = getActiveUser();
           const name = await openDialog({
             title: 'Create New Session',
-            message: 'Enter a name for your new cubing session:',
-            inputValue: `Session ${AppState.sessions.length + 1}`,
+            message: `Enter a name for ${user.name}'s new cubing session:`,
+            inputValue: `Session ${user.sessions.length + 1}`,
             confirmText: 'Create'
           });
           if (!name) return;
           const newSess = createDefaultSession(name);
-          AppState.sessions.push(newSess);
-          AppState.activeSessionId = newSess.id;
-          persistSessions();
+          user.sessions.push(newSess);
+          user.activeSessionId = newSess.id;
+          persistAppData();
           renderSessionUI();
           showToast(`Session "${name}" created`);
         });
@@ -2923,23 +5690,24 @@
           });
           if (!name) return;
           sess.name = name;
-          persistSessions();
+          persistAppData();
           renderSessionUI();
           showToast(`Session renamed to "${name}"`);
         });
 
         document.getElementById('btn-delete-session').addEventListener('click', async () => {
+          const user = getActiveUser();
           const sess = getActiveSession();
-          if (AppState.sessions.length <= 1) {
+          if (user.sessions.length <= 1) {
             const ok = await openDialog({
               title: 'Clear Session',
-              message: `This is your only session. Would you like to delete all ${sess.solves.length} solves in "${sess.name}"?`,
+              message: `This is ${user.name}'s only session. Delete all ${sess.solves.length} solves in "${sess.name}"?`,
               confirmText: 'Clear Solves',
               danger: true
             });
             if (!ok) return;
             sess.solves = [];
-            persistSessions();
+            persistAppData();
             renderSessionUI();
             showToast('Session cleared');
             return;
@@ -2952,9 +5720,9 @@
             danger: true
           });
           if (!ok) return;
-          AppState.sessions = AppState.sessions.filter((s) => s.id !== sess.id);
-          AppState.activeSessionId = AppState.sessions[0].id;
-          persistSessions();
+          user.sessions = user.sessions.filter((s) => s.id !== sess.id);
+          user.activeSessionId = user.sessions[0].id;
+          persistAppData();
           renderSessionUI();
           showToast('Session deleted');
         });
@@ -2970,45 +5738,60 @@
           });
           if (!ok) return;
           sess.solves = [];
-          persistSessions();
+          persistAppData();
           renderSessionUI();
           showToast('All solves cleared');
         });
 
         // Solves list click delegation
         document.getElementById('solves-list').addEventListener('click', (e) => {
+          const replayBtn = e.target.closest('[data-replay-solve-id]');
+          if (replayBtn) {
+            e.stopPropagation();
+            Replay.start(
+              replayBtn.getAttribute('data-replay-solve-id'),
+              replayBtn.getAttribute('data-replay-session-id'),
+              replayBtn.getAttribute('data-replay-user-id')
+            );
+            return;
+          }
           const row = e.target.closest('[data-solve-id]');
-          if (row) openSolveModal(row.getAttribute('data-solve-id'));
+          if (row) {
+            const sess = getActiveSession();
+            openSolveModal(row.getAttribute('data-solve-id'), sess.id, null, AppState.activeUserId);
+          }
         });
 
-        // Solve detail modal buttons
+        // Solve Details modal controls
+        document.getElementById('btn-solve-replay').addEventListener('click', () => {
+          if (AppState.selectedSolveId) {
+            Replay.start(AppState.selectedSolveId, AppState.selectedSolveSessionId, AppState.selectedSolveUserId);
+          }
+        });
         document.getElementById('btn-pen-ok').addEventListener('click', () => setSolvePenalty(null));
         document.getElementById('btn-pen-plus2').addEventListener('click', () => setSolvePenalty('+2'));
         document.getElementById('btn-pen-dnf').addEventListener('click', () => setSolvePenalty('DNF'));
         document.getElementById('btn-solve-delete').addEventListener('click', deleteSelectedSolve);
 
-        // Bluetooth modal actions
+        // Bluetooth modal controls
         document.getElementById('btn-scan-cubes').addEventListener('click', () => scanAndConnectCube(''));
         document.getElementById('btn-disconnect').addEventListener('click', () => disconnectCube(false));
         document.getElementById('btn-sync-cube').addEventListener('click', async () => {
-          if (AppState.btConn) {
-            try {
-              await AppState.btConn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
-              showToast('Facelets synchronized');
-            } catch (_) {
-              showToast('Could not sync facelets');
-            }
+          if (!AppState.btConn) return;
+          try {
+            await AppState.btConn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
+            showToast('Requested facelet sync from cube');
+          } catch (_) {
+            showToast('Could not sync facelets');
           }
         });
-        document.getElementById('btn-modal-reset-cube').addEventListener('click', () => {
-          resetCubeSolved();
-          closeModal('modal-bt');
-        });
-        document.getElementById('btn-toggle-gyro').addEventListener('click', (e) => {
+        document.getElementById('btn-modal-reset-cube').addEventListener('click', resetCubeSolved);
+
+        document.getElementById('btn-toggle-gyro').addEventListener('click', () => {
           AppState.gyroEnabled = !AppState.gyroEnabled;
-          Cube3D.setGyroEnabled(AppState.gyroEnabled);
-          e.currentTarget.textContent = AppState.gyroEnabled ? 'Enabled' : 'Disabled';
-          e.currentTarget.className = AppState.gyroEnabled ? 'btn btn-active-accent' : 'btn';
+          persistSettings();
+          applySettingsToUI();
+          showToast(`3D Gyroscope ${AppState.gyroEnabled ? 'ON' : 'OFF'}`);
         });
 
         document.getElementById('saved-cubes-list').addEventListener('click', (e) => {
@@ -3043,6 +5826,7 @@
           document.body.classList.remove('mobile-tab-stats');
           tabTimer.classList.add('active');
           tabStats.classList.remove('active');
+          requestAnimationFrame(() => Cube3D.resize());
         });
         tabStats.addEventListener('click', () => {
           document.body.classList.add('mobile-tab-stats');
@@ -3053,15 +5837,27 @@
 
       // ==================== 12. BOOTSTRAP ON WINDOW LOAD ====================
       window.onload = function () {
+        document.getElementById('app-version-badge').textContent = APP_VERSION;
+        document.getElementById('settings-ver-badge').textContent = APP_VERSION;
+
+        AppUpdater.cleanUpdateQueryParams();
+        initPwaSupport();
         initStorage();
         buildVirtualToolbar();
         bindEvents();
         Cube3D.init();
+        applySettingsToUI();
+        renderUserUI();
         renderSessionUI();
         renderBluetoothModalUI();
         updateBluetoothHeaderPill();
         setupNewScramble(false);
         loadWCAScrambler();
+
+        // Automatically check GitHub for a newer version on app open (preserves localStorage)
+        setTimeout(() => {
+          AppUpdater.checkForUpdate({ autoReload: true, manual: false });
+        }, 1200);
       };
     })();
   </script>
