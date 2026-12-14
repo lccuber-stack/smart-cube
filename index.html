@@ -235,6 +235,30 @@
       justify-content: space-between;
       gap: 12px;
       flex-shrink: 0;
+      position: relative;
+    }
+
+    .scramble-progress-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2.5px;
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .scramble-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      transition: width 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s;
+    }
+    .scramble-progress-fill.verified {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+    .scramble-progress-fill.wrong {
+      background: linear-gradient(90deg, #ef4444, #f87171);
     }
 
     .scramble-content {
@@ -1205,6 +1229,47 @@
       font-family: var(--font-mono);
     }
 
+    .sparkline-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .sparkline-wrap.visible { display: flex; }
+    .sparkline-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+    }
+    .sparkline-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .sparkline-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 3px;
+    }
+    #session-sparkline {
+      width: 100%;
+      height: 44px;
+      display: block;
+      overflow: visible;
+    }
+
     .solves-card {
       flex: 1;
       min-height: 0;
@@ -1519,7 +1584,7 @@
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <span class="brand-title">Smart Cube</span>
-        <span id="app-version-badge" class="brand-ver">v1.2.1</span>
+        <span id="app-version-badge" class="brand-ver">v1.3.1</span>
       </div>
       <div class="header-actions">
         <button id="btn-user-profile" class="btn user-pill" title="Switch or Manage User Profile">
@@ -1554,6 +1619,7 @@
         <div class="scramble-meta">
           <span>WCA 3×3 Scramble</span>
           <span id="scramble-engine-badge" class="badge">WCA Notation</span>
+          <span id="scramble-step-badge" class="badge">0 / 20</span>
           <span id="scramble-status-badge" class="badge" style="display:none;"></span>
         </div>
         <div id="scramble-moves" class="scramble-moves"></div>
@@ -1562,10 +1628,13 @@
         <button id="btn-copy-scramble" class="btn btn-icon" title="Copy Scramble">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
         </button>
-        <button id="btn-new-scramble" class="btn" title="Generate New WCA Scramble">
+        <button id="btn-new-scramble" class="btn" title="Generate New WCA Scramble (N)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
           New
         </button>
+      </div>
+      <div class="scramble-progress-track" aria-hidden="true">
+        <div id="scramble-progress-fill" class="scramble-progress-fill"></div>
       </div>
     </section>
 
@@ -1581,7 +1650,7 @@
           </div>
           <div id="timer-display" class="timer-value">0.00</div>
           <div class="timer-sub">
-            <button id="btn-arm" class="btn btn-green">Arm Timer (Ready)</button>
+            <button id="btn-arm" class="btn btn-green" title="Arm Timer or Start Inspection (Space)">Arm Timer (Ready)</button>
             <button id="btn-replay-last" class="btn" style="display:none; color:#c7d2fe; border-color:rgba(129,140,248,0.4); background:rgba(99,102,241,0.16);">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               Replay Solve
@@ -1661,7 +1730,7 @@
                 <span id="gyro-badge" class="badge wca" style="display:none;">GYRO</span>
               </div>
               <div style="display:flex; gap:6px;">
-                <button id="btn-recenter-view" class="btn" style="padding:4px 9px; font-size:11.5px;">Recenter</button>
+                <button id="btn-recenter-view" class="btn" style="padding:4px 9px; font-size:11.5px;" title="Recenter 3D Camera (R or Double-Click Cube)">Recenter</button>
                 <button id="btn-reset-3d" class="btn" style="padding:4px 9px; font-size:11.5px; color:#38bdf8; border-color:rgba(56,189,248,0.38);">Reset Solved</button>
               </div>
             </div>
@@ -1725,6 +1794,18 @@
           <div class="session-summary">
             <span id="sum-count">Solves: 0</span>
             <span id="sum-mean">Mean: -</span>
+          </div>
+
+          <!-- Session Trend Sparkline -->
+          <div id="sparkline-wrap" class="sparkline-wrap">
+            <div class="sparkline-header">
+              <span>Session Trend</span>
+              <span class="sparkline-legend">
+                <span><span class="sparkline-dot" style="background:#38bdf8;"></span>Time</span>
+                <span><span class="sparkline-dot" style="background:#fbbf24;"></span>PB</span>
+              </span>
+            </div>
+            <svg id="session-sparkline" viewBox="0 0 300 44" preserveAspectRatio="none" role="img" aria-label="Session Solve Time Trend"></svg>
           </div>
         </div>
 
@@ -1883,8 +1964,11 @@
         </div>
       </div>
       <div class="modal-footer" style="justify-content:space-between;">
-        <button id="btn-solve-delete" class="btn btn-danger">Delete Solve</button>
-        <button class="btn" data-close-modal="modal-solve">Done</button>
+        <button id="btn-solve-delete" class="btn btn-danger">Delete</button>
+        <div style="display:flex; gap:8px;">
+          <button id="btn-solve-copy" class="btn" title="Copy Solve Summary to Clipboard">Copy Summary</button>
+          <button class="btn btn-primary" data-close-modal="modal-solve">Done</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1996,6 +2080,31 @@
               <span class="switch-slider"></span>
             </label>
           </div>
+
+          <div class="settings-row">
+            <div>
+              <div class="settings-label">Audio Feedback Chimes</div>
+              <div class="settings-sub">Subtle cues for scramble verified, timer start & PB</div>
+            </div>
+            <label class="switch" aria-label="Toggle Audio Feedback Chimes">
+              <input type="checkbox" id="setting-sound" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Backup & Export Section -->
+        <div class="settings-section">
+          <div class="settings-section-title">Data Backup & Export</div>
+          <div class="settings-sub" style="margin-top:0;">
+            Export all profiles, sessions, replays & settings as JSON, or download the active session as CSV.
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button id="btn-export-backup" class="btn" type="button">Export JSON</button>
+            <button id="btn-import-backup" class="btn" type="button">Import JSON</button>
+          </div>
+          <button id="btn-export-csv" class="btn" type="button" style="width:100%;">Export Active Session (CSV)</button>
+          <input id="input-import-backup" type="file" accept="application/json,.json" style="display:none;" />
         </div>
 
         <!-- Chrome Taskbar / App Installation -->
@@ -2020,13 +2129,16 @@
         <div class="settings-section">
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <div class="settings-section-title" style="margin-bottom:0;">Version & Updates</div>
-            <span id="settings-ver-badge" class="badge wca">v1.2.1</span>
+            <span id="settings-ver-badge" class="badge wca">v1.3.1</span>
           </div>
           <div id="update-status-text" class="settings-sub" style="margin-top:0;">
             Automatically checks GitHub on launch. All profiles, solves, highscores & settings stay saved locally.
           </div>
           <div style="display:flex; gap:8px;">
             <button id="btn-check-update" class="btn" style="flex:1;">Check & Update from GitHub</button>
+          </div>
+          <div class="info-box" style="font-size:11.5px; margin-top:2px;">
+            <strong>Desktop Shortcuts:</strong> <code>Space</code> Arm / Play-Pause · <code>N</code> New Scramble · <code>R</code> Recenter 3D · <code>←/→</code> Step Replay · <code>1–6</code> Replay Speed · <code>Esc</code> Close / Cancel
           </div>
         </div>
       </div>
@@ -2081,7 +2193,7 @@
 
       // ==================== 0. SEMANTIC VERSIONING & PWA INSTALL / GITHUB UPDATER ====================
       // SemVer policy: vMAJOR.MINOR.PATCH (e.g., v1.0.0, v1.1.0 for features, v1.0.1 for bug fixes)
-      const APP_VERSION = 'v1.2.1';
+      const APP_VERSION = 'v1.3.1';
 
       function parseSemver(verStr) {
         const m = String(verStr || '').trim().match(/^v?(\d+)\.(\d+)\.(\d+)$/);
@@ -2621,18 +2733,23 @@
         let bodyGeoClassic = null;
         let bodyGeoGan = null;
         let bodyMatClassic = null;
-        let bodyMatGanPrimary = null;
+        let bodyMatGanCore = null;
         let cubeStyle = 'classic'; // 'classic' | 'stickerless'
         let replayMode = false;
 
-        // Orbit controls state (default isometric-like angle showing U, F, R)
+        // Orbit & zoom controls state (default isometric angle showing U, F, R)
         let rotX = 0.46;
         let rotY = -0.62;
         let targetRotX = 0.46;
         let targetRotY = -0.62;
+        let camDist = 8.2;
+        let targetCamDist = 8.2;
         let isDragging = false;
         let lastPtrX = 0;
         let lastPtrY = 0;
+        let lastTapTime = 0;
+        let pinchStartDist = 0;
+        let pinchStartCam = 8.2;
 
         // Gyroscope quaternion state
         let gyroEnabled = true;
@@ -2641,22 +2758,22 @@
         let latestGyroQuat = null;
 
         const stickerColorsHex = {
-          U: 0xf8fafc,
-          R: 0xe11d48,
-          F: 0x16a34a,
-          D: 0xfacc15,
-          L: 0xf97316,
-          B: 0x2563eb
+          U: 0xdce2ec, // Balanced studio white (prevents highlight clipping)
+          R: 0xd91c3c,
+          F: 0x149c48,
+          D: 0xeac215,
+          L: 0xeb6710,
+          B: 0x1d5ce0
         };
 
-        // Vibrant UV-coated GAN speedcube stickerless shades
+        // Calibrated UV-coated GAN speedcube stickerless shades (no blown-out white)
         const ganColorsHex = {
-          U: 0xffffff,
-          R: 0xee1d36,
-          F: 0x00c250,
-          D: 0xffe11a,
-          L: 0xff6b00,
-          B: 0x0066ff
+          U: 0xdce3ee,
+          R: 0xd91b34,
+          F: 0x00ad48,
+          D: 0xeec816,
+          L: 0xec6400,
+          B: 0x0e5ce0
         };
 
         function createRoundedRectShape(size, radius) {
@@ -2680,18 +2797,17 @@
         }
 
         // Sculpted beveled GAN speedcube tile with Florian-mod corner rounding
+        // Total outer width: 0.79 + 2*0.036 = 0.862; depth spans -0.034 to +0.072
         function createGanTileGeo() {
-          const shape = createRoundedRectShape(0.82, 0.16);
-          const geo = new THREE.ExtrudeGeometry(shape, {
-            depth: 0.055,
+          const shape = createRoundedRectShape(0.79, 0.145);
+          return new THREE.ExtrudeGeometry(shape, {
+            depth: 0.038,
             bevelEnabled: true,
-            bevelThickness: 0.042,
-            bevelSize: 0.044,
+            bevelThickness: 0.034,
+            bevelSize: 0.036,
             bevelSegments: 4,
             curveSegments: 8
           });
-          // Back sits at -0.042, glossy front face sits at +0.097
-          return geo;
         }
 
         // Crisp procedural transparent GAN center-cap emblem (White U center)
@@ -2707,7 +2823,7 @@
           const cy = size / 2;
 
           // Subtle geometric hexagon emblem
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
           ctx.lineWidth = 7;
           ctx.beginPath();
           const rad = 64;
@@ -2722,7 +2838,7 @@
           ctx.stroke();
 
           // Clean GAN typography
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.62)';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
           ctx.font = '800 40px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -2741,26 +2857,31 @@
           scene = new THREE.Scene();
 
           camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-          camera.position.set(0, 0, 8.2);
+          camera.position.set(0, 0, camDist);
           camera.lookAt(0, 0, 0);
 
           renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 0.94;
 
-          // Studio lighting tuned for both matte classic plastic and UV-coated GAN glossy finish
-          const ambient = new THREE.AmbientLight(0xffffff, 0.78);
+          // Balanced studio lighting: preserves crisp bevel contours on White without clipping
+          const ambient = new THREE.AmbientLight(0xffffff, 0.42);
           scene.add(ambient);
 
-          const keyLight = new THREE.DirectionalLight(0xffffff, 0.72);
-          keyLight.position.set(6, 10, 9);
+          const hemi = new THREE.HemisphereLight(0xeef4ff, 0x141b29, 0.28);
+          scene.add(hemi);
+
+          const keyLight = new THREE.DirectionalLight(0xffffff, 0.52);
+          keyLight.position.set(5.5, 8.5, 7.5);
           scene.add(keyLight);
 
-          const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.34);
-          fillLight.position.set(-7, -4, 5);
+          const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.22);
+          fillLight.position.set(-7, -3.5, 5);
           scene.add(fillLight);
 
-          const rimLight = new THREE.DirectionalLight(0xffffff, 0.3);
-          rimLight.position.set(-2, 7, -8);
+          const rimLight = new THREE.DirectionalLight(0xffffff, 0.18);
+          rimLight.position.set(-2.5, 5.5, -8);
           scene.add(rimLight);
 
           // Hierarchy: scene -> cubeRoot (orbit) -> gyroGroup (gyro) -> cubies & pivotGroup
@@ -2771,31 +2892,30 @@
           gyroGroup.add(pivotGroup);
           scene.add(cubeRoot);
 
-          // Internal GAN magnetic core sphere (visible subtly during layer rotations)
+          // Matte black internal magnetic core (visible subtly during layer turns)
           coreSphereMesh = new THREE.Mesh(
-            new THREE.SphereGeometry(1.08, 24, 24),
+            new THREE.SphereGeometry(1.12, 24, 24),
             new THREE.MeshStandardMaterial({
-              color: 0xdbe3f0,
-              roughness: 0.38,
-              metalness: 0.14
+              color: 0x090b10,
+              roughness: 0.58,
+              metalness: 0.12
             })
           );
           gyroGroup.add(coreSphereMesh);
 
           bodyGeoClassic = new THREE.BoxGeometry(0.948, 0.948, 0.948);
-          // Compact internal primary block so beveled GAN tiles wrap cleanly with Florian corner cutouts
-          bodyGeoGan = new THREE.BoxGeometry(0.75, 0.75, 0.75);
+          // Matte black internal speedcube housing: eliminates color bleed and frames crisp dark Florian seams
+          bodyGeoGan = new THREE.BoxGeometry(0.86, 0.86, 0.86);
 
           bodyMatClassic = new THREE.MeshStandardMaterial({
-            color: 0x0c1017,
-            roughness: 0.32,
-            metalness: 0.12
+            color: 0x0b0e14,
+            roughness: 0.36,
+            metalness: 0.1
           });
-          // Signature GAN primary frosted internal plastic
-          bodyMatGanPrimary = new THREE.MeshStandardMaterial({
-            color: 0xe6ecf5,
-            roughness: 0.42,
-            metalness: 0.05
+          bodyMatGanCore = new THREE.MeshStandardMaterial({
+            color: 0x0a0d12,
+            roughness: 0.48,
+            metalness: 0.08
           });
 
           const stickerGeo = createRoundedStickerGeo(0.815, 0.1);
@@ -2804,11 +2924,11 @@
           const centerRingMat = new THREE.MeshBasicMaterial({
             color: 0x0f172a,
             transparent: true,
-            opacity: 0.14,
+            opacity: 0.18,
             polygonOffset: true,
             polygonOffsetFactor: -1
           });
-          const ganLogoGeo = new THREE.PlaneGeometry(0.46, 0.46);
+          const ganLogoGeo = new THREE.PlaneGeometry(0.45, 0.45);
           const ganLogoMat = new THREE.MeshBasicMaterial({
             map: createGanLogoTexture(),
             transparent: true,
@@ -2832,8 +2952,8 @@
                 const addFacelet = (faceIdx, nx, ny, nz, rx, ry) => {
                   const mat = new THREE.MeshStandardMaterial({
                     color: 0xffffff,
-                    roughness: 0.22,
-                    metalness: 0.04
+                    roughness: 0.28,
+                    metalness: 0.05
                   });
                   faceletMaterials[faceIdx] = mat;
 
@@ -2845,8 +2965,8 @@
                   cubie.add(classicMesh);
                   classicStickers.push(classicMesh);
 
-                  // 2. Sculpted beveled GAN UV stickerless cap (outer face at 0.388 + 0.097 = 0.485)
-                  const ganOffset = 0.388;
+                  // 2. Sculpted beveled GAN UV stickerless cap (outer face at 0.422 + 0.072 = 0.494)
+                  const ganOffset = 0.422;
                   const ganMesh = new THREE.Mesh(ganTileGeo, mat);
                   ganMesh.position.set(nx * ganOffset, ny * ganOffset, nz * ganOffset);
                   ganMesh.rotation.set(rx, ry, 0);
@@ -2855,7 +2975,7 @@
 
                   // 3. Signature GAN circular center-cap seam ring + White center GAN logo
                   if (isCenterCubie) {
-                    const ringOffset = 0.488;
+                    const ringOffset = 0.497;
                     const ringMesh = new THREE.Mesh(centerRingGeo, centerRingMat);
                     ringMesh.position.set(nx * ringOffset, ny * ringOffset, nz * ringOffset);
                     ringMesh.rotation.set(rx, ry, 0);
@@ -2864,7 +2984,7 @@
 
                     if (faceIdx === 4) {
                       const logoMesh = new THREE.Mesh(ganLogoGeo, ganLogoMat);
-                      logoMesh.position.set(nx * 0.49, ny * 0.49, nz * 0.49);
+                      logoMesh.position.set(nx * 0.499, ny * 0.499, nz * 0.499);
                       logoMesh.rotation.set(rx, ry, 0);
                       cubie.add(logoMesh);
                       ganVisualParts.push(logoMesh);
@@ -2902,7 +3022,7 @@
             new ResizeObserver(resize).observe(containerEl);
           }
 
-          // Pointer orbit controls (works smoothly on Mouse, iPad, iPhone)
+          // Pointer orbit + wheel/pinch zoom + double-click/double-tap recenter
           const onStart = (x, y) => {
             isDragging = true;
             lastPtrX = x;
@@ -2921,22 +3041,51 @@
           const onEnd = () => { isDragging = false; };
 
           canvas.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+          canvas.addEventListener('dblclick', () => recenter());
+          canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            targetCamDist = Math.max(5.8, Math.min(11.5, targetCamDist + e.deltaY * 0.004));
+          }, { passive: false });
           window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
           window.addEventListener('mouseup', onEnd);
 
           canvas.addEventListener('touchstart', (e) => {
             if (e.touches.length === 1) {
               e.preventDefault();
+              const now = Date.now();
+              if (now - lastTapTime < 280) {
+                recenter();
+                lastTapTime = 0;
+                return;
+              }
+              lastTapTime = now;
               onStart(e.touches[0].clientX, e.touches[0].clientY);
+            } else if (e.touches.length === 2) {
+              e.preventDefault();
+              isDragging = false;
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              pinchStartDist = Math.hypot(dx, dy) || 1;
+              pinchStartCam = targetCamDist;
             }
           }, { passive: false });
           canvas.addEventListener('touchmove', (e) => {
             if (isDragging && e.touches.length === 1) {
               e.preventDefault();
               onMove(e.touches[0].clientX, e.touches[0].clientY);
+            } else if (e.touches.length === 2 && pinchStartDist > 0) {
+              e.preventDefault();
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              const dist = Math.hypot(dx, dy) || pinchStartDist;
+              const scale = pinchStartDist / dist;
+              targetCamDist = Math.max(5.8, Math.min(11.5, pinchStartCam * scale));
             }
           }, { passive: false });
-          canvas.addEventListener('touchend', onEnd);
+          canvas.addEventListener('touchend', () => {
+            onEnd();
+            pinchStartDist = 0;
+          });
 
           animate();
         }
@@ -2958,14 +3107,14 @@
 
           for (const c of cubies) {
             c.userData.body.geometry = isGan ? bodyGeoGan : bodyGeoClassic;
-            c.userData.body.material = isGan ? bodyMatGanPrimary : bodyMatClassic;
+            c.userData.body.material = isGan ? bodyMatGanCore : bodyMatClassic;
           }
-          if (coreSphereMesh) coreSphereMesh.visible = isGan;
+          if (coreSphereMesh) coreSphereMesh.visible = true;
 
           for (const m of classicStickers) m.visible = !isGan;
           for (const m of ganVisualParts) m.visible = isGan;
 
-          // Update UV-coated glossy roughness & vibrant palette immediately
+          // Update satin-gloss roughness & calibrated non-clipping palette immediately
           const currentState = Replay.isActive() ? Replay.getCurrentFacelets() : AppState.liveCube;
           paintColorsOnly(currentState);
         }
@@ -2988,8 +3137,8 @@
           if (!stateArr || stateArr.length !== 54) return;
           const isGan = cubeStyle === 'stickerless';
           const palette = isGan ? ganColorsHex : stickerColorsHex;
-          const rough = isGan ? 0.11 : 0.22;
-          const metal = isGan ? 0.03 : 0.04;
+          const rough = isGan ? 0.22 : 0.30;
+          const metal = isGan ? 0.06 : 0.05;
 
           for (let idx = 0; idx < 54; idx++) {
             const mat = faceletMaterials[idx];
@@ -3093,6 +3242,7 @@
         function recenter() {
           targetRotX = 0.46;
           targetRotY = -0.62;
+          targetCamDist = 8.2;
           if (latestGyroQuat) {
             gyroHomeInv = latestGyroQuat.clone().invert();
           }
@@ -3119,9 +3269,11 @@
           requestAnimationFrame(animate);
           if (!renderer) return;
 
-          // Smooth orbit damping
+          // Smooth orbit & zoom damping
           rotX += (targetRotX - rotX) * 0.16;
           rotY += (targetRotY - rotY) * 0.16;
+          camDist += (targetCamDist - camDist) * 0.16;
+          camera.position.z = camDist;
           cubeRoot.rotation.set(rotX, rotY, 0);
 
           // Smooth gyroscope orientation (paused cleanly during solve replays)
@@ -3237,6 +3389,62 @@
         return { prime, speak, cancel };
       })();
 
+      // ==================== SUBTLE WEB AUDIO FEEDBACK CHIMES ====================
+      const SoundFX = (function () {
+        let ctx = null;
+
+        function ensureCtx() {
+          if (!AppState.soundEnabled) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!ctx) ctx = new AudioCtx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+          return ctx;
+        }
+
+        function playTone(freq, durationSec, delaySec = 0, gainPeak = 0.055, type = 'sine') {
+          try {
+            const ac = ensureCtx();
+            if (!ac) return;
+            const t0 = ac.currentTime + delaySec;
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(gainPeak, t0 + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durationSec);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t0);
+            osc.stop(t0 + durationSec + 0.02);
+          } catch (_) {}
+        }
+
+        return {
+          scrambleVerified() {
+            playTone(587.33, 0.11, 0, 0.05, 'triangle');
+            playTone(880.0, 0.16, 0.075, 0.055, 'triangle');
+          },
+          timerStart() {
+            playTone(523.25, 0.08, 0, 0.045, 'sine');
+          },
+          solveComplete() {
+            playTone(523.25, 0.12, 0, 0.05, 'triangle');
+            playTone(659.25, 0.14, 0.06, 0.05, 'triangle');
+            playTone(783.99, 0.22, 0.12, 0.055, 'triangle');
+          },
+          newPB() {
+            playTone(523.25, 0.12, 0, 0.055, 'triangle');
+            playTone(659.25, 0.12, 0.065, 0.055, 'triangle');
+            playTone(783.99, 0.14, 0.13, 0.06, 'triangle');
+            playTone(1046.5, 0.28, 0.195, 0.07, 'triangle');
+          }
+        };
+      })();
+
       function loadJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
@@ -3266,7 +3474,8 @@
           gyroEnabled: overrides.gyroEnabled !== undefined ? !!overrides.gyroEnabled : true,
           cubeStyle: overrides.cubeStyle === 'stickerless' ? 'stickerless' : 'classic',
           show2DScramble: overrides.show2DScramble !== undefined ? !!overrides.show2DScramble : true,
-          inspectionEnabled: overrides.inspectionEnabled !== undefined ? !!overrides.inspectionEnabled : false
+          inspectionEnabled: overrides.inspectionEnabled !== undefined ? !!overrides.inspectionEnabled : false,
+          soundEnabled: overrides.soundEnabled !== undefined ? !!overrides.soundEnabled : true
         };
       }
 
@@ -3324,6 +3533,7 @@
         gyroEnabled: true,
         cubeStyle: 'classic',
         show2DScramble: true,
+        soundEnabled: true,
         top100Scope: 'all_users', // 'all_users' | 'my_solves' | 'session'
 
         // Live Bluetooth connection
@@ -3376,7 +3586,8 @@
           gyroEnabled: AppState.gyroEnabled,
           cubeStyle: AppState.cubeStyle,
           show2DScramble: AppState.show2DScramble,
-          inspectionEnabled: AppState.inspectionEnabled
+          inspectionEnabled: AppState.inspectionEnabled,
+          soundEnabled: AppState.soundEnabled
         });
         persistAppData();
       }
@@ -3448,6 +3659,7 @@
         AppState.cubeStyle = s.cubeStyle;
         AppState.show2DScramble = s.show2DScramble;
         AppState.inspectionEnabled = s.inspectionEnabled;
+        AppState.soundEnabled = s.soundEnabled;
         applySettingsToUI();
       }
 
@@ -3487,6 +3699,10 @@
         }
         const chk2d = document.getElementById('setting-show-2d');
         if (chk2d) chk2d.checked = AppState.show2DScramble;
+
+        // 5. Audio Feedback Chimes
+        const chkSound = document.getElementById('setting-sound');
+        if (chkSound) chkSound.checked = AppState.soundEnabled;
       }
 
       function getInitials(name) {
@@ -3774,16 +3990,36 @@
       function renderScrambleUI() {
         const container = document.getElementById('scramble-moves');
         const statusBadge = document.getElementById('scramble-status-badge');
+        const stepBadge = document.getElementById('scramble-step-badge');
+        const progressFill = document.getElementById('scramble-progress-fill');
         const matchBadge = document.getElementById('match-2d-badge');
 
+        const totalMoves = Math.max(1, AppState.scrambleTokens.length);
         const isMatched = AppState.liveCube.join('') === AppState.targetScrambleState.join('');
+        const hasFix = AppState.scFixQueue.length > 0 && AppState.timerPhase !== 'SOLVING' && AppState.timerPhase !== 'READY' && AppState.timerPhase !== 'INSPECTING';
+        const completedCount = isMatched ? totalMoves : Math.min(totalMoves, AppState.scIdx);
+        const pct = Math.min(100, Math.round(((completedCount + (AppState.scHalfDone && !isMatched ? 0.5 : 0)) / totalMoves) * 100));
+
+        if (stepBadge) {
+          stepBadge.textContent = `${completedCount} / ${totalMoves}`;
+          stepBadge.className = isMatched ? 'badge verified' : hasFix ? 'badge wrong' : 'badge';
+        }
+        if (progressFill) {
+          progressFill.style.width = `${pct}%`;
+          progressFill.className = isMatched
+            ? 'scramble-progress-fill verified'
+            : hasFix
+              ? 'scramble-progress-fill wrong'
+              : 'scramble-progress-fill';
+        }
+
         if (isMatched) {
           statusBadge.style.display = 'inline-flex';
           statusBadge.className = 'badge verified';
           statusBadge.textContent = 'Verified';
           matchBadge.className = 'badge verified';
           matchBadge.textContent = 'Matched ✓';
-        } else if (AppState.scFixQueue.length > 0 && AppState.timerPhase !== 'SOLVING') {
+        } else if (hasFix) {
           statusBadge.style.display = 'inline-flex';
           statusBadge.className = 'badge wrong';
           statusBadge.textContent = 'Undo Move';
@@ -3907,6 +4143,29 @@
         VoiceAnnouncer.cancel();
       }
 
+      function startInspection() {
+        stopInspection();
+        VoiceAnnouncer.prime();
+        AppState.timerPhase = 'INSPECTING';
+        AppState.inspectionStartTime = performance.now();
+        AppState.spoken8 = false;
+        AppState.spoken12 = false;
+        AppState.pendingPenalty = null;
+        AppState.solveElapsedMs = 0;
+        AppState.solveMoves = 0;
+        AppState.solveMoveLog = [];
+        renderTimerUI();
+        renderScrambleUI();
+        updateInspectionVisuals(0);
+        // Background interval guarantees 8s & 12s voice alerts fire even if rAF throttles
+        AppState.inspectionIntervalId = setInterval(() => {
+          if (AppState.timerPhase === 'INSPECTING') {
+            checkInspectionMilestones();
+          }
+        }, 100);
+        AppState.timerRafId = requestAnimationFrame(tickInspection);
+      }
+
       function checkInspectionMilestones() {
         if (AppState.timerPhase !== 'INSPECTING') return 0;
         const elapsedSec = (performance.now() - AppState.inspectionStartTime) / 1000;
@@ -3981,6 +4240,7 @@
         AppState.solveMoves = 1;
         AppState.solveStartFacelets = startFaceletsBeforeFirstMove || AppState.liveCube.join('');
         AppState.solveMoveLog = firstMove ? [{ m: firstMove, t: 0 }] : [];
+        SoundFX.timerStart();
         renderTimerUI();
         tickTimer();
       }
@@ -4040,10 +4300,13 @@
         if (appliedPenalty === 'DNF') {
           showToast('Solve recorded as DNF (inspection > 17s)');
         } else if (isNewPB) {
+          SoundFX.newPB();
           showToast(`New Single PB! ${formatted}`);
         } else if (appliedPenalty === '+2') {
+          SoundFX.solveComplete();
           showToast(`Solved in ${formatted} (+2 inspection penalty)`);
         } else {
+          SoundFX.solveComplete();
           showToast(`Solved in ${formatted} (${AppState.solveMoves} moves)`);
         }
 
@@ -4210,6 +4473,7 @@
         const finishedAllTokens = AppState.scIdx >= AppState.scrambleTokens.length && AppState.scFixQueue.length === 0;
 
         if ((matchesTarget || finishedAllTokens) && !isSolvedNow) {
+          SoundFX.scrambleVerified();
           if (AppState.inspectionEnabled) {
             startInspection();
             showToast('Scramble complete — 15s inspection started!');
@@ -4649,6 +4913,63 @@
       })();
 
       // ==================== 8. SESSION & SOLVES UI ====================
+      function renderSessionSparkline(solves) {
+        const wrap = document.getElementById('sparkline-wrap');
+        const svg = document.getElementById('session-sparkline');
+        if (!wrap || !svg) return;
+
+        const pts = [];
+        for (const sol of solves) {
+          const eff = getEffectiveTimeMs(sol);
+          if (eff !== Infinity) pts.push(eff);
+        }
+        // Display the latest 50 valid solves for clean legibility
+        const recent = pts.slice(-50);
+        if (recent.length < 2) {
+          wrap.classList.remove('visible');
+          svg.innerHTML = '';
+          return;
+        }
+        wrap.classList.add('visible');
+
+        const w = 300;
+        const h = 44;
+        const padX = 6;
+        const padY = 6;
+        const minV = Math.min(...recent);
+        const maxV = Math.max(...recent);
+        const span = Math.max(100, maxV - minV);
+
+        const coords = recent.map((v, i) => {
+          const x = padX + (i / (recent.length - 1)) * (w - padX * 2);
+          const y = h - padY - ((v - minV) / span) * (h - padY * 2);
+          return { x, y, v };
+        });
+
+        const linePath = coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${h} L${coords[0].x.toFixed(1)},${h} Z`;
+
+        // Find PB point in recent window
+        let pbPt = coords[0];
+        for (const p of coords) {
+          if (p.v < pbPt.v) pbPt = p;
+        }
+        const lastPt = coords[coords.length - 1];
+
+        svg.innerHTML = `
+          <defs>
+            <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="${areaPath}" fill="url(#sparkFill)"/>
+          <path d="${linePath}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="${pbPt.x.toFixed(1)}" cy="${pbPt.y.toFixed(1)}" r="3.4" fill="#fbbf24" stroke="#080b12" stroke-width="1.2"/>
+          <circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="2.6" fill="#f8fafc"/>
+        `;
+      }
+
       function renderSessionUI() {
         const select = document.getElementById('session-select');
         const user = getActiveUser();
@@ -4678,63 +4999,62 @@
 
         document.getElementById('sum-count').textContent = `Solves: ${st.count}`;
         document.getElementById('sum-mean').textContent = `Mean: ${formatTime(st.mean)}`;
+        renderSessionSparkline(session.solves);
 
-        // Mobile mini stats
+        // Mobile compact stats row
         document.getElementById('m-ao5').textContent = formatTime(st.ao5.cur);
         document.getElementById('m-ao12').textContent = formatTime(st.ao12.cur);
         document.getElementById('m-pb').textContent = formatTime(st.single.pb);
 
         // Render solves list (newest first)
-        const list = document.getElementById('solves-list');
+        const listEl = document.getElementById('solves-list');
         if (session.solves.length === 0) {
-          list.innerHTML = `<div class="empty-state">No solves in this session yet.<br/>Scramble your cube and start turning to record your first solve.</div>`;
+          listEl.innerHTML = `<div class="empty-state">No solves in <strong>${escapeHtml(session.name)}</strong> yet.<br/>Scramble the cube and turn any face to begin.</div>`;
           return;
         }
 
-        const pbVal = st.single.pb;
-        let html = '';
+        const rows = [];
         for (let i = session.solves.length - 1; i >= 0; i--) {
           const sol = session.solves[i];
           const eff = getEffectiveTimeMs(sol);
-          const isPB = pbVal !== null && eff === pbVal;
-          const isDNF = sol.penalty === 'DNF';
-          const cls = isDNF ? 'solve-time is-dnf' : isPB ? 'solve-time is-pb' : 'solve-time';
-          const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(1) + ' tps' : '';
+          const isPb = eff !== Infinity && st.single.pb !== null && eff === st.single.pb;
+          const isDnf = sol.penalty === 'DNF';
+          const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(2) : '0.00';
+          const timeCls = isDnf ? 'solve-time is-dnf' : isPb ? 'solve-time is-pb' : 'solve-time';
           const hasReplay = Array.isArray(sol.moveLog) && sol.moveLog.length > 0;
-          const replayBtn = hasReplay
-            ? `<button class="btn-replay-mini" title="Watch 3D Replay" data-replay-solve-id="${sol.id}" data-replay-session-id="${session.id}" data-replay-user-id="${AppState.activeUserId}">
-                 <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-               </button>`
-            : `<span style="width:28px;"></span>`;
-          html += `
+
+          rows.push(`
             <div class="solve-item" data-solve-id="${sol.id}">
               <span class="solve-idx">#${i + 1}</span>
-              <span class="${cls}">
+              <span class="${timeCls}">
                 ${formatSolveDisplay(sol)}
-                ${isPB ? '<span class="badge amber" style="font-size:9px; padding:1px 5px;">PB</span>' : ''}
+                ${isPb ? '<span class="badge amber" style="font-size:9px; padding:1px 6px;">PB</span>' : ''}
               </span>
-              <span class="solve-meta">${sol.moves || '-'}m${tps ? ' · ' + tps : ''}</span>
-              ${replayBtn}
+              <span class="solve-meta">${sol.moves || '-'}m · ${tps}</span>
+              ${hasReplay ? `
+                <button class="btn-replay-mini" title="Watch 3D Replay" data-replay-solve-id="${sol.id}" data-replay-session-id="${session.id}" data-replay-user-id="${user.id}">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                </button>
+              ` : '<span style="width:28px;"></span>'}
             </div>
-          `;
+          `);
         }
-        list.innerHTML = html;
-        renderUserUI();
+        listEl.innerHTML = rows.join('');
       }
 
-      // ==================== TOP 100 HIGHSCORE LEADERBOARD (OVERALL ALL USERS) ====================
+      // ==================== 8A. TOP 100 HIGHSCORE LEADERBOARD ====================
       function getRankedSolves(scope = 'all_users') {
         const list = [];
         const activeUser = getActiveUser();
-        const activeSession = getActiveSession();
-
+        const activeSess = getActiveSession();
         const targetUsers = scope === 'all_users' ? AppState.users : [activeUser];
 
         for (const usr of targetUsers) {
-          const targetSessions = scope === 'session' ? [activeSession] : (usr.sessions || []);
+          const targetSessions = scope === 'session' ? [activeSess] : (usr.sessions || []);
           for (const sess of targetSessions) {
-            for (let i = 0; i < sess.solves.length; i++) {
-              const sol = sess.solves[i];
+            const solves = sess.solves || [];
+            for (let i = 0; i < solves.length; i++) {
+              const sol = solves[i];
               const effMs = getEffectiveTimeMs(sol);
               if (effMs === Infinity) continue; // Exclude DNF solves from Top 100 rankings
               list.push({
@@ -4906,6 +5226,10 @@
         sol.penalty = pen;
         persistAppData();
         renderSessionUI();
+        if (AppState.lastFinishedSolve && AppState.lastFinishedSolve.id === sol.id) {
+          AppState.lastFinishedSolve = sol;
+          renderTimerUI();
+        }
         if (document.getElementById('modal-top100').classList.contains('open')) {
           renderTop100Modal();
         }
@@ -4918,6 +5242,15 @@
         if (Replay.getActiveSolveId() === AppState.selectedSolveId) {
           Replay.stop(true);
         }
+        if (AppState.lastFinishedSolve && AppState.lastFinishedSolve.id === AppState.selectedSolveId) {
+          AppState.lastFinishedSolve = null;
+          AppState.lastFinishedSolveMeta = null;
+          if (AppState.timerPhase === 'DONE' || AppState.timerPhase === 'DONE_PB') {
+            AppState.timerPhase = 'IDLE';
+            AppState.solveElapsedMs = 0;
+          }
+          renderTimerUI();
+        }
         session.solves = session.solves.filter((s) => s.id !== AppState.selectedSolveId);
         persistAppData();
         renderSessionUI();
@@ -4928,80 +5261,191 @@
         showToast('Solve deleted');
       }
 
-      // ==================== 9. GAN SMART CUBE BLUETOOTH MANAGER ====================
-      let ganLibPromise = null;
-
-      async function loadGanBluetoothLib() {
-        if (!ganLibPromise) {
-          ganLibPromise = (async () => {
-            try {
-              return await import('https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm');
-            } catch (_) {
-              return await import('https://esm.sh/gan-web-bluetooth@3.0.2');
-            }
-          })();
-        }
-        return ganLibPromise;
+      function copySolveSummary() {
+        const owner = getUserById(AppState.selectedSolveUserId) || getActiveUser();
+        const session = owner.sessions.find((s) => s.id === AppState.selectedSolveSessionId) || getActiveSession();
+        const idx = session.solves.findIndex((s) => s.id === AppState.selectedSolveId);
+        if (idx === -1) return;
+        const sol = session.solves[idx];
+        const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(2) : '0.00';
+        const dateStr = new Date(sol.timestamp).toLocaleString();
+        const summary = [
+          `Smart Cube — ${formatSolveDisplay(sol)} (${sol.moves || 0} moves · ${tps} TPS)`,
+          `Player: ${owner.name} | Session: ${session.name} (#${idx + 1})`,
+          `Scramble: ${sol.scramble || '-'}`,
+          `Date: ${dateStr}`
+        ].join('\n');
+        copyToClipboard(summary, 'Solve summary copied to clipboard');
       }
+
+      // ==================== 8B. DATA BACKUP & CSV EXPORT ====================
+      function triggerFileDownload(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportBackupJSON() {
+        const payload = {
+          app: 'Smart Cube',
+          appVersion: APP_VERSION,
+          exportedAt: new Date().toISOString(),
+          schemaVersion: 1,
+          activeUserId: AppState.activeUserId,
+          users: AppState.users,
+          pairedCubes: AppState.pairedCubes
+        };
+        const dateTag = new Date().toISOString().slice(0, 10);
+        triggerFileDownload(`smart-cube-backup-${dateTag}.json`, JSON.stringify(payload, null, 2), 'application/json');
+        showToast('Backup JSON exported');
+      }
+
+      function exportSessionCSV() {
+        const user = getActiveUser();
+        const sess = getActiveSession();
+        if (sess.solves.length === 0) {
+          showToast('No solves to export in this session');
+          return;
+        }
+        const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const rows = [['#', 'Display Time', 'Raw ms', 'Penalty', 'Moves', 'TPS', 'Scramble', 'Timestamp']];
+        sess.solves.forEach((sol, idx) => {
+          const tps = sol.moves ? (sol.moves / Math.max(0.01, sol.timeMs / 1000)).toFixed(2) : '0.00';
+          rows.push([
+            idx + 1,
+            formatSolveDisplay(sol),
+            sol.timeMs,
+            sol.penalty || 'OK',
+            sol.moves || 0,
+            tps,
+            sol.scramble || '',
+            new Date(sol.timestamp).toISOString()
+          ]);
+        });
+        const csv = rows.map((r) => r.map(escapeCsv).join(',')).join('\n');
+        const safeName = `${user.name}-${sess.name}`.replace(/[^a-z0-9_-]+/gi, '_').toLowerCase();
+        triggerFileDownload(`smart-cube-${safeName}.csv`, csv, 'text/csv;charset=utf-8');
+        showToast(`Exported ${sess.solves.length} solves to CSV`);
+      }
+
+      async function importBackupJSON(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.users) || parsed.users.length === 0) {
+            throw new Error('Invalid backup format');
+          }
+
+          const totalSolves = parsed.users.reduce(
+            (acc, u) => acc + (Array.isArray(u.sessions) ? u.sessions.reduce((sAcc, s) => sAcc + (Array.isArray(s.solves) ? s.solves.length : 0), 0) : 0),
+            0
+          );
+
+          const ok = await openDialog({
+            title: 'Restore Backup',
+            message: `Import ${parsed.users.length} profile${parsed.users.length === 1 ? '' : 's'} with ${totalSolves} total solve${totalSolves === 1 ? '' : 's'}? This will replace current local profiles.`,
+            confirmText: 'Restore Data'
+          });
+          if (!ok) return;
+
+          if (Replay.isActive()) Replay.stop(true);
+          if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING' || AppState.timerPhase === 'READY') {
+            cancelSolve();
+          }
+
+          AppState.users = parsed.users.map((u) => {
+            const sessions = Array.isArray(u.sessions) && u.sessions.length > 0
+              ? u.sessions.map((s) => ({
+                  id: s.id || ('sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                  name: s.name || 'Session',
+                  createdAt: s.createdAt || Date.now(),
+                  solves: Array.isArray(s.solves) ? s.solves : []
+                }))
+              : [createDefaultSession('Main 3×3')];
+            const activeSessionId = sessions.some((s) => s.id === u.activeSessionId) ? u.activeSessionId : sessions[0].id;
+            return {
+              id: u.id || ('usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              name: (u.name || 'Player').trim(),
+              createdAt: u.createdAt || Date.now(),
+              activeSessionId,
+              sessions,
+              settings: createDefaultUserSettings(u.settings || {})
+            };
+          });
+          AppState.activeUserId = AppState.users.some((u) => u.id === parsed.activeUserId)
+            ? parsed.activeUserId
+            : AppState.users[0].id;
+
+          if (Array.isArray(parsed.pairedCubes)) {
+            AppState.pairedCubes = parsed.pairedCubes;
+            persistCubes();
+          }
+
+          persistAppData();
+          loadActiveUserSettingsIntoRuntime();
+          renderUserUI();
+          renderSessionUI();
+          renderBluetoothModalUI();
+          renderTimerUI();
+          showToast(`Restored ${AppState.users.length} profiles (${totalSolves} solves)`);
+        } catch (_) {
+          showToast('Import failed: invalid Smart Cube backup file');
+        }
+      }
+
+      // ==================== 9. GAN SMART CUBE BLUETOOTH MANAGER ====================
+      let ganLibModule = null;
 
       function isWebBluetoothAvailable() {
         return typeof navigator !== 'undefined' && !!navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function';
       }
 
-      function upsertPairedCube(info) {
-        const key = info.mac || info.name;
-        const idx = AppState.pairedCubes.findIndex((c) => (c.mac && info.mac && c.mac === info.mac) || c.name === info.name);
-        const record = {
-          id: idx >= 0 ? AppState.pairedCubes[idx].id : 'cube_' + Date.now(),
-          name: info.name || 'GAN Smart Cube',
-          mac: info.mac || (idx >= 0 ? AppState.pairedCubes[idx].mac : ''),
-          hardwareName: info.hardwareName || (idx >= 0 ? AppState.pairedCubes[idx].hardwareName : ''),
-          lastConnected: Date.now()
-        };
-        if (idx >= 0) AppState.pairedCubes[idx] = record;
-        else AppState.pairedCubes.unshift(record);
-        persistCubes();
-        renderBluetoothModalUI();
+      function normalizeMac(mac) {
+        if (!mac) return '';
+        const hex = String(mac).toUpperCase().replace(/[^0-9A-F]/g, '');
+        if (hex.length !== 12) return '';
+        return hex.match(/.{2}/g).join(':');
       }
 
-      function deletePairedCube(cubeId) {
-        const target = AppState.pairedCubes.find((c) => c.id === cubeId);
-        if (target && AppState.btConn && (target.mac === AppState.btDeviceMac || target.name === AppState.btDeviceName)) {
-          disconnectCube();
-        }
-        AppState.pairedCubes = AppState.pairedCubes.filter((c) => c.id !== cubeId);
-        persistCubes();
-        renderBluetoothModalUI();
-        showToast('Paired cube removed');
-      }
-
-      function promptMacAddress(deviceName, defaultMac = '') {
+      function promptMacAddress(deviceName, initialMac = '') {
         return new Promise((resolve) => {
           const modal = document.getElementById('modal-mac');
+          const nameEl = document.getElementById('mac-device-name');
           const input = document.getElementById('input-mac');
-          const err = document.getElementById('mac-error');
-          document.getElementById('mac-device-name').textContent = deviceName || 'your GAN cube';
-          input.value = defaultMac || '';
-          err.style.display = 'none';
+          const errEl = document.getElementById('mac-error');
+          const btnSave = document.getElementById('btn-mac-save');
+          const btnCancel = document.getElementById('btn-mac-cancel');
+          const btnX = document.getElementById('btn-mac-cancel-x');
+
+          nameEl.textContent = deviceName || 'your GAN cube';
+          input.value = initialMac || '';
+          errEl.style.display = 'none';
           modal.classList.add('open');
-          setTimeout(() => input.focus(), 60);
+          setTimeout(() => { input.focus(); input.select(); }, 50);
 
           const cleanup = () => {
             modal.classList.remove('open');
             btnSave.removeEventListener('click', onSave);
             btnCancel.removeEventListener('click', onCancel);
-            btnCancelX.removeEventListener('click', onCancel);
+            btnX.removeEventListener('click', onCancel);
             input.removeEventListener('keydown', onKey);
           };
 
           const onSave = () => {
-            const val = input.value.trim().toUpperCase().replace(/-/g, ':');
-            if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(val)) {
-              err.style.display = 'block';
+            const formatted = normalizeMac(input.value);
+            if (!formatted) {
+              errEl.style.display = 'block';
               return;
             }
             cleanup();
-            resolve(val);
+            resolve(formatted);
           };
 
           const onCancel = () => {
@@ -5014,113 +5458,160 @@
             else if (e.key === 'Escape') onCancel();
           };
 
-          const btnSave = document.getElementById('btn-mac-save');
-          const btnCancel = document.getElementById('btn-mac-cancel');
-          const btnCancelX = document.getElementById('btn-mac-cancel-x');
-
           btnSave.addEventListener('click', onSave);
           btnCancel.addEventListener('click', onCancel);
-          btnCancelX.addEventListener('click', onCancel);
+          btnX.addEventListener('click', onCancel);
           input.addEventListener('keydown', onKey);
         });
       }
 
+      function savePairedCube({ name, mac, hardwareName }) {
+        const cleanName = (name || 'GAN Smart Cube').trim();
+        const cleanMac = normalizeMac(mac);
+        let existing = AppState.pairedCubes.find((c) =>
+          (cleanMac && c.mac === cleanMac) || (!cleanMac && c.name === cleanName)
+        );
+        if (existing) {
+          existing.name = cleanName;
+          if (cleanMac) existing.mac = cleanMac;
+          if (hardwareName) existing.hardwareName = hardwareName;
+          existing.lastConnectedAt = Date.now();
+        } else {
+          AppState.pairedCubes.unshift({
+            id: 'cube_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: cleanName,
+            mac: cleanMac,
+            hardwareName: hardwareName || '',
+            lastConnectedAt: Date.now()
+          });
+        }
+        persistCubes();
+        renderBluetoothModalUI();
+      }
+
+      async function deletePairedCube(cubeId) {
+        const cube = AppState.pairedCubes.find((c) => c.id === cubeId);
+        if (!cube) return;
+        const ok = await openDialog({
+          title: 'Delete Paired Cube',
+          message: `Remove "${cube.name}" from saved smart cubes?`,
+          confirmText: 'Delete',
+          danger: true
+        });
+        if (!ok) return;
+
+        const isActive = AppState.btConn && ((cube.mac && cube.mac === AppState.btDeviceMac) || cube.name === AppState.btDeviceName);
+        if (isActive) {
+          await disconnectCube(true);
+        }
+        AppState.pairedCubes = AppState.pairedCubes.filter((c) => c.id !== cubeId);
+        persistCubes();
+        renderBluetoothModalUI();
+        showToast(`Removed "${cube.name}"`);
+      }
+
+      async function loadGanLibrary() {
+        if (ganLibModule) return ganLibModule;
+        const urls = [
+          'https://esm.sh/gan-web-bluetooth@3.0.2',
+          'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
+        ];
+        for (const url of urls) {
+          try {
+            const mod = await import(url);
+            if (mod && typeof mod.connectGanCube === 'function') {
+              ganLibModule = mod;
+              return ganLibModule;
+            }
+          } catch (_) {}
+        }
+        throw new Error('Could not load GAN Bluetooth driver');
+      }
+
       async function scanAndConnectCube(preferredMac = '') {
+        if (AppState.btConnecting) return;
         if (!isWebBluetoothAvailable()) {
-          document.getElementById('bt-unsupported-box').style.display = 'block';
+          renderBluetoothModalUI();
+          openModal('modal-bt');
           showToast('Web Bluetooth is not supported in this browser');
           return;
         }
-        if (AppState.btConnecting) return;
 
         AppState.btConnecting = true;
         updateBluetoothHeaderPill();
 
         try {
-          const ganLib = await loadGanBluetoothLib();
-          if (!ganLib || typeof ganLib.connectGanCube !== 'function') {
-            throw new Error('Failed to load GAN Bluetooth driver');
-          }
-
-          // Custom MAC provider: checks saved cubes first, then prompts user only if needed
-          const customMacAddressProvider = async (device, isFallbackCall) => {
-            if (preferredMac) return preferredMac;
-            const saved = AppState.pairedCubes.find((c) => c.name === device.name && c.mac);
-            if (saved && saved.mac) return saved.mac;
-            if (isFallbackCall) {
-              return await promptMacAddress(device.name, '');
-            }
-            return null;
-          };
-
-          const conn = await ganLib.connectGanCube(customMacAddressProvider);
-
-          // Clean up any previous connection
+          const gan = await loadGanLibrary();
           if (AppState.btConn) {
             await disconnectCube(true);
           }
 
+          let resolvedMac = normalizeMac(preferredMac);
+          const customMacProvider = async (device, isFallbackCall) => {
+            if (!isFallbackCall) {
+              const saved = AppState.pairedCubes.find((c) => c.name === device.name && c.mac);
+              if (saved && saved.mac) {
+                resolvedMac = saved.mac;
+                return saved.mac;
+              }
+              if (resolvedMac) return resolvedMac;
+              return null;
+            }
+            const manual = await promptMacAddress(device.name, resolvedMac);
+            if (manual) resolvedMac = manual;
+            return manual;
+          };
+
+          const conn = await gan.connectGanCube(customMacProvider);
           AppState.btConn = conn;
           AppState.btDeviceName = conn.deviceName || 'GAN Smart Cube';
-          AppState.btDeviceMac = conn.deviceMAC || preferredMac || '';
+          AppState.btDeviceMac = normalizeMac(conn.deviceMAC || resolvedMac);
           AppState.btBattery = null;
 
-          upsertPairedCube({
+          savePairedCube({
             name: AppState.btDeviceName,
             mac: AppState.btDeviceMac
           });
 
-          // Subscribe to real-time GAN cube events (MOVE, FACELETS, GYRO, BATTERY, HARDWARE, DISCONNECT)
           AppState.btSub = conn.events$.subscribe((ev) => {
-            if (!ev) return;
-            switch (ev.type) {
-              case 'MOVE':
-                if (ev.move) handleCubeMove(ev.move);
-                break;
-              case 'FACELETS':
-                if (ev.facelets && ev.facelets.length === 54) {
-                  AppState.liveCube = ev.facelets.split('');
-                  if (!Replay.isActive()) {
-                    Cube3D.snapToState(AppState.liveCube);
-                    renderScrambleUI();
-                    renderTimerUI();
-                  }
-                }
-                break;
-              case 'GYRO':
-                if (ev.quaternion) Cube3D.setGyroQuaternion(ev.quaternion);
-                break;
-              case 'BATTERY':
-                AppState.btBattery = ev.batteryLevel;
-                updateBluetoothHeaderPill();
-                renderBluetoothModalUI();
-                break;
-              case 'HARDWARE':
-                upsertPairedCube({
-                  name: AppState.btDeviceName,
-                  mac: AppState.btDeviceMac,
-                  hardwareName: ev.hardwareName || ''
-                });
-                break;
-              case 'DISCONNECT':
-                handleCubeDisconnected();
-                break;
+            if (!ev || !ev.type) return;
+            if (ev.type === 'MOVE' && ev.move) {
+              handleCubeMove(ev.move);
+            } else if (ev.type === 'FACELETS' && typeof ev.facelets === 'string' && ev.facelets.length === 54) {
+              if (!Replay.isActive() && AppState.timerPhase !== 'SOLVING') {
+                AppState.liveCube = ev.facelets.split('');
+                Cube3D.snapToState(AppState.liveCube);
+                renderScrambleUI();
+                renderTimerUI();
+              }
+            } else if (ev.type === 'GYRO' && ev.quaternion) {
+              Cube3D.setGyroQuaternion(ev.quaternion);
+            } else if (ev.type === 'BATTERY' && typeof ev.batteryLevel === 'number') {
+              AppState.btBattery = ev.batteryLevel;
+              updateBluetoothHeaderPill();
+              renderBluetoothModalUI();
+            } else if (ev.type === 'HARDWARE' && ev.hardwareName) {
+              savePairedCube({
+                name: AppState.btDeviceName,
+                mac: AppState.btDeviceMac,
+                hardwareName: ev.hardwareName
+              });
+            } else if (ev.type === 'DISCONNECT') {
+              handleCubeDisconnected(false);
             }
           });
 
-          // Request initial facelets, battery, and hardware metadata
-          try {
-            await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
-            await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
-            await conn.sendCubeCommand({ type: 'REQUEST_HARDWARE' });
-          } catch (_) {}
+          // Request initial cube state, battery level & hardware metadata
+          try { await conn.sendCubeCommand({ type: 'REQUEST_HARDWARE' }); } catch (_) {}
+          try { await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' }); } catch (_) {}
+          try { await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' }); } catch (_) {}
 
           showToast(`Connected to ${AppState.btDeviceName}`);
           closeModal('modal-bt');
         } catch (err) {
-          const msg = err && err.message ? err.message : 'Connection canceled';
-          if (!/cancel/i.test(msg)) {
-            showToast('Bluetooth: ' + msg);
+          const msg = err && err.message ? err.message : '';
+          if (!/cancel|abort|user/i.test(msg)) {
+            showToast(msg ? `Bluetooth error: ${msg}` : 'Could not connect to GAN cube');
           }
         } finally {
           AppState.btConnecting = false;
@@ -5237,7 +5728,7 @@
           .replace(/"/g, '&quot;');
       }
 
-      function copyToClipboard(text) {
+      function copyToClipboard(text, successMsg = 'Scramble copied to clipboard') {
         try {
           const ta = document.createElement('textarea');
           ta.value = text;
@@ -5248,7 +5739,7 @@
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          showToast('Scramble copied to clipboard');
+          showToast(successMsg);
         } catch (_) {
           showToast('Could not copy text');
         }
@@ -5496,6 +5987,27 @@
           handleInspectionToggle(e.target.checked);
         });
 
+        document.getElementById('setting-sound').addEventListener('change', (e) => {
+          AppState.soundEnabled = e.target.checked;
+          persistSettings();
+          applySettingsToUI();
+          if (AppState.soundEnabled) SoundFX.scrambleVerified();
+          showToast(`Audio chimes ${AppState.soundEnabled ? 'ON' : 'OFF'}`);
+        });
+
+        // Backup & Export events
+        document.getElementById('btn-export-backup').addEventListener('click', exportBackupJSON);
+        document.getElementById('btn-export-csv').addEventListener('click', exportSessionCSV);
+        const importInput = document.getElementById('input-import-backup');
+        document.getElementById('btn-import-backup').addEventListener('click', () => {
+          importInput.value = '';
+          importInput.click();
+        });
+        importInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) importBackupJSON(file);
+        });
+
         // User Profiles modal actions
         const handleCreateUser = () => {
           const input = document.getElementById('input-new-user');
@@ -5590,7 +6102,7 @@
         });
 
         document.getElementById('btn-copy-scramble').addEventListener('click', () => {
-          copyToClipboard(AppState.scrambleStr);
+          copyToClipboard(AppState.scrambleStr, 'Scramble copied to clipboard');
         });
 
         // Timer controls
@@ -5598,22 +6110,25 @@
         document.getElementById('btn-cancel-solve').addEventListener('click', cancelSolve);
         document.getElementById('btn-replay-last').addEventListener('click', () => {
           if (AppState.lastFinishedSolveMeta) {
-            const m = AppState.lastFinishedSolveMeta;
-            Replay.start(m.solveId, m.sessionId, m.userId);
+            Replay.start(
+              AppState.lastFinishedSolveMeta.solveId,
+              AppState.lastFinishedSolveMeta.sessionId,
+              AppState.lastFinishedSolveMeta.userId
+            );
           }
         });
 
-        // Replay control bar events
+        // Solve Replay bar controls
         document.getElementById('btn-replay-exit').addEventListener('click', () => Replay.stop(false));
-        document.getElementById('btn-replay-playpause').addEventListener('click', () => Replay.togglePlayPause());
         document.getElementById('btn-replay-restart').addEventListener('click', () => Replay.restart(true));
         document.getElementById('btn-replay-prev').addEventListener('click', () => Replay.stepBackward());
+        document.getElementById('btn-replay-playpause').addEventListener('click', () => Replay.togglePlayPause());
         document.getElementById('btn-replay-next').addEventListener('click', () => Replay.stepForward());
 
         const replayScrubber = document.getElementById('replay-scrubber');
         replayScrubber.addEventListener('input', (e) => {
           Replay.pause();
-          Replay.seekToMs(e.target.value);
+          Replay.seekToMs(Number(e.target.value));
         });
 
         document.querySelectorAll('[data-replay-speed]').forEach((btn) => {
@@ -5623,31 +6138,74 @@
         });
 
         document.getElementById('replay-move-tape').addEventListener('click', (e) => {
-          const mv = e.target.closest('[data-rp-idx]');
-          if (mv) {
-            Replay.jumpToMove(parseInt(mv.getAttribute('data-rp-idx'), 10));
+          const token = e.target.closest('[data-rp-idx]');
+          if (token) {
+            Replay.jumpToMove(parseInt(token.getAttribute('data-rp-idx'), 10));
           }
         });
 
-        // Keyboard shortcuts for Replay Mode (Space = Play/Pause, Arrows = Step, Esc = Exit)
+        // Global Desktop Keyboard Shortcuts (Modals, Replay, Timer, Scramble & 3D Camera)
         window.addEventListener('keydown', (e) => {
-          if (!Replay.isActive()) return;
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+          // Escape closes topmost dismissible modal cleanly
+          if (e.code === 'Escape') {
+            const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+            const dismissible = openModals.filter((m) => m.id !== 'modal-mac' && m.id !== 'modal-dialog');
+            if (dismissible.length > 0) {
+              e.preventDefault();
+              dismissible[dismissible.length - 1].classList.remove('open');
+              return;
+            }
+            if (openModals.length > 0) return;
+
+            if (Replay.isActive()) {
+              e.preventDefault();
+              Replay.stop(false);
+              return;
+            }
+            if (AppState.timerPhase === 'SOLVING' || AppState.timerPhase === 'INSPECTING' || AppState.timerPhase === 'READY') {
+              e.preventDefault();
+              cancelSolve();
+              return;
+            }
+          }
+
+          if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
           if (document.querySelector('.modal-backdrop.open')) return;
 
+          if (Replay.isActive()) {
+            const speedMap = { Digit1: 0.25, Digit2: 0.5, Digit3: 1, Digit4: 1.5, Digit5: 2, Digit6: 4 };
+            if (e.code === 'Space') {
+              e.preventDefault();
+              Replay.togglePlayPause();
+            } else if (e.code === 'ArrowRight') {
+              e.preventDefault();
+              Replay.stepForward();
+            } else if (e.code === 'ArrowLeft') {
+              e.preventDefault();
+              Replay.stepBackward();
+            } else if (speedMap[e.code]) {
+              e.preventDefault();
+              Replay.setSpeed(speedMap[e.code]);
+            }
+            return;
+          }
+
           if (e.code === 'Space') {
+            if (AppState.timerPhase === 'IDLE' || AppState.timerPhase === 'DONE' || AppState.timerPhase === 'DONE_PB') {
+              e.preventDefault();
+              armTimer();
+            }
+          } else if (e.code === 'KeyN' && AppState.timerPhase !== 'SOLVING') {
             e.preventDefault();
-            Replay.togglePlayPause();
-          } else if (e.code === 'ArrowRight') {
+            if (AppState.timerPhase === 'INSPECTING') cancelSolve();
+            setupNewScramble(false);
+            showToast('New WCA scramble generated');
+          } else if (e.code === 'KeyR') {
             e.preventDefault();
-            Replay.stepForward();
-          } else if (e.code === 'ArrowLeft') {
-            e.preventDefault();
-            Replay.stepBackward();
-          } else if (e.code === 'Escape') {
-            e.preventDefault();
-            Replay.stop(false);
+            Cube3D.recenter();
           }
         });
 
@@ -5771,6 +6329,7 @@
         document.getElementById('btn-pen-ok').addEventListener('click', () => setSolvePenalty(null));
         document.getElementById('btn-pen-plus2').addEventListener('click', () => setSolvePenalty('+2'));
         document.getElementById('btn-pen-dnf').addEventListener('click', () => setSolvePenalty('DNF'));
+        document.getElementById('btn-solve-copy').addEventListener('click', copySolveSummary);
         document.getElementById('btn-solve-delete').addEventListener('click', deleteSelectedSolve);
 
         // Bluetooth modal controls
