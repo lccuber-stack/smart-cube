@@ -13,6 +13,7 @@
   <link id="dynamic-manifest" rel="manifest" href="" />
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0b0f17;
       --bg-elev: #0f1522;
       --bg-card: #121927;
@@ -147,8 +148,11 @@
     /* Flat 2D Buttons & Pills */
     .btn {
       appearance: none;
+      -webkit-appearance: none;
       border: 1px solid var(--border);
       background: var(--bg-card);
+      background-image: none;
+      box-shadow: none;
       color: var(--text);
       font-family: var(--font-sans);
       font-size: 12px;
@@ -162,6 +166,7 @@
       gap: 6px;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
       user-select: none;
     }
@@ -489,7 +494,7 @@
       position: relative;
       min-height: 220px;
       width: 100%;
-      background: radial-gradient(circle at 50% 45%, #162033 0%, #0d1320 68%, #0a0f19 100%);
+      background: radial-gradient(circle at 50% 45%, #131c2c 0%, #0d1420 68%, #0a0f18 100%);
       touch-action: none;
       cursor: grab;
     }
@@ -591,10 +596,34 @@
     }
 
     .replay-scrubber {
+      appearance: none;
+      -webkit-appearance: none;
       width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
       height: 4px;
+      background: var(--border-strong);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .replay-scrubber::-webkit-slider-thumb {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-elev);
+      cursor: pointer;
+    }
+
+    .replay-scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--accent);
+      border: 2px solid var(--bg-elev);
+      cursor: pointer;
     }
 
     .replay-moves-strip {
@@ -634,22 +663,41 @@
     }
 
     .select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
       flex: 1;
       min-width: 0;
       height: 32px;
-      background: var(--bg-input);
+      background-color: var(--bg-input);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b9bb4' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 12px 12px;
+      box-shadow: none;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       color: var(--text);
       font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 500;
-      padding: 0 10px;
+      padding: 0 28px 0 10px;
       outline: none;
       cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .select:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
     }
 
     .select:focus { border-color: var(--accent-border); }
+
+    .select option {
+      background-color: var(--bg-card);
+      color: var(--text);
+    }
 
     .stats-table {
       width: 100%;
@@ -855,7 +903,13 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .modal-body > * {
+      flex-shrink: 0;
     }
 
     .modal-foot {
@@ -874,6 +928,7 @@
       border-radius: var(--radius-md);
       background: var(--bg-elev);
       overflow: hidden;
+      flex-shrink: 0;
     }
 
     .setting-row {
@@ -883,6 +938,7 @@
       justify-content: space-between;
       gap: 12px;
       border-bottom: 1px solid var(--border);
+      min-height: 46px;
     }
 
     .setting-row:last-child { border-bottom: none; }
@@ -897,12 +953,17 @@
       border-radius: var(--radius-sm);
       overflow: hidden;
       background: var(--bg-input);
+      flex-shrink: 0;
     }
 
     .seg-btn {
+      appearance: none;
+      -webkit-appearance: none;
       border: none;
       background: transparent;
+      box-shadow: none;
       color: var(--text-muted);
+      font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 500;
       padding: 6px 11px;
@@ -912,9 +973,12 @@
     .seg-btn.active { background: var(--accent-soft); color: var(--accent); }
 
     .input {
+      appearance: none;
+      -webkit-appearance: none;
       width: 100%;
       height: 36px;
       background: var(--bg-input);
+      box-shadow: none;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       color: var(--text);
@@ -1075,7 +1139,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.0.0</span>
+        <span class="version-tag" id="header-version">v1.0.2</span>
       </div>
 
       <div class="header-actions">
@@ -1517,7 +1581,7 @@
               <div class="setting-label">Replay Default Top Face</div>
               <div class="setting-desc">Default orientation when opening 3D Replay</div>
             </div>
-            <select class="select" id="set-replay-top" style="max-width:140px;">
+            <select class="select" id="set-replay-top" style="max-width:168px;">
               <option value="yellow">Yellow (Blue Front)</option>
               <option value="white">White (Green Front)</option>
               <option value="green">Green (White Front)</option>
@@ -1571,7 +1635,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.0.0</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.0.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1616,7 +1680,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.0.0';
+    const APP_VERSION = 'v1.0.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2193,12 +2257,12 @@
        Free 360° Quaternion Trackball, Zoom, Gyro, Configurable Replay Orientation
        ========================================================================= */
     const FACE_COLORS = {
-      U: 0xe6e8ec, // Naturally calibrated white (never overexposed)
-      D: 0xfacc15, // Speedcube yellow
-      F: 0x1ea853, // Speedcube green
-      B: 0x2268e6, // Speedcube blue
-      R: 0xd93030, // Speedcube red
-      L: 0xf07818  // Speedcube orange
+      U: 0xe2e5ea, // Calibrated speedcube white (-10% brightness)
+      D: 0xe8cc15, // Speedcube yellow
+      F: 0x13b053, // Speedcube green
+      B: 0x1868e0, // Speedcube blue
+      R: 0xd9233e, // Speedcube red
+      L: 0xe66e14  // Speedcube orange
     };
 
     const MOVE_AXES = {
@@ -2261,7 +2325,7 @@
         this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 0.94;
+        this.renderer.toneMappingExposure = 1.0;
         this.renderer.outputColorSpace = THREE.SRGBColorSpace;
         container.insertBefore(this.renderer.domElement, container.firstChild);
 
@@ -2299,48 +2363,60 @@
       }
 
       _setupLights() {
-        // Balanced studio lighting — never blows out white face
-        const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.82);
+        // Balanced studio lighting (~10% darker than previous calibration)
+        const ambient = new THREE.AmbientLight(0xffffff, 0.84);
+        this.scene.add(ambient);
+
+        const hemi = new THREE.HemisphereLight(0xffffff, 0xaec0d6, 0.70);
         this.scene.add(hemi);
 
-        const key = new THREE.DirectionalLight(0xffffff, 1.05);
-        key.position.set(5, 8, 7);
+        const key = new THREE.DirectionalLight(0xffffff, 0.82);
+        key.position.set(5, 9, 8);
         this.scene.add(key);
 
-        const fill = new THREE.DirectionalLight(0xcbd5e1, 0.45);
-        fill.position.set(-6, 3, 5);
-        this.scene.add(fill);
+        const fillLeft = new THREE.DirectionalLight(0xf1f5f9, 0.58);
+        fillLeft.position.set(-7, 4, 6);
+        this.scene.add(fillLeft);
 
-        const rim = new THREE.DirectionalLight(0x94a3b8, 0.35);
-        rim.position.set(-2, -6, -6);
+        const fillRight = new THREE.DirectionalLight(0xf1f5f9, 0.49);
+        fillRight.position.set(7, -2, 6);
+        this.scene.add(fillRight);
+
+        const rim = new THREE.DirectionalLight(0xdbeafe, 0.40);
+        rim.position.set(-3, -6, -7);
         this.scene.add(rim);
       }
 
       _initMaterials() {
         this.blackPlasticMat = new THREE.MeshStandardMaterial({
-          color: 0x111419,
-          roughness: 0.44,
-          metalness: 0.06
+          color: 0x0f1217,
+          roughness: 0.48,
+          metalness: 0.04
         });
 
         this.coreMat = new THREE.MeshStandardMaterial({
-          color: 0x0e1116,
-          roughness: 0.65,
-          metalness: 0.04
+          color: 0x0d1015,
+          roughness: 0.62,
+          metalness: 0.03
         });
 
         this.faceMatsClassic = {};
         this.faceMatsStickerless = {};
         for (const [k, hex] of Object.entries(FACE_COLORS)) {
+          const isWhite = k === 'U';
           this.faceMatsClassic[k] = new THREE.MeshStandardMaterial({
             color: hex,
-            roughness: 0.28,
-            metalness: 0.03
+            emissive: hex,
+            emissiveIntensity: isWhite ? 0.02 : 0.08,
+            roughness: 0.36,
+            metalness: 0.0
           });
           this.faceMatsStickerless[k] = new THREE.MeshStandardMaterial({
             color: hex,
-            roughness: 0.30,
-            metalness: 0.02
+            emissive: hex,
+            emissiveIntensity: isWhite ? 0.02 : 0.07,
+            roughness: 0.34,
+            metalness: 0.0
           });
         }
       }
@@ -2406,10 +2482,10 @@
         const spacing = 1.0;
         const isStickerless = style === 'stickerless';
 
-        const bodyGeo = this._createRoundedCubieGeometry(isStickerless ? 0.92 : 0.96, isStickerless ? 0.09 : 0.075);
+        const bodyGeo = this._createRoundedCubieGeometry(isStickerless ? 0.92 : 0.96, isStickerless ? 0.09 : 0.07);
         const stickerGeo = isStickerless
-          ? this._createStickerGeometry(0.84, 0.14, 0.035, 0.032)
-          : this._createStickerGeometry(0.80, 0.13, 0.012, 0.010);
+          ? this._createStickerGeometry(0.85, 0.13, 0.035, 0.032)
+          : this._createStickerGeometry(0.84, 0.12, 0.014, 0.010);
         const centerCapGeo = this._createCenterCapGeometry(0.32);
 
         const bodyMat = isStickerless ? this.coreMat : this.blackPlasticMat;
@@ -2698,7 +2774,43 @@
       battery: null
     };
 
-    function promptMacAddressModal(defaultMac = '') {
+    // Preload Bluetooth driver at startup so connectGanCube() executes
+    // synchronously inside the user click gesture (required by Web Bluetooth).
+    let btDriverModule = null;
+    let btDriverPromise = null;
+
+    function preloadBluetoothDriver() {
+      if (btDriverModule) return Promise.resolve(btDriverModule);
+      if (btDriverPromise) return btDriverPromise;
+      const urls = [
+        'https://esm.sh/gan-web-bluetooth@3.0.2',
+        'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
+      ];
+      btDriverPromise = (async () => {
+        for (const url of urls) {
+          try {
+            const mod = await import(url);
+            if (mod && typeof mod.connectGanCube === 'function') {
+              btDriverModule = mod;
+              return mod;
+            }
+          } catch (err) {
+            console.warn(`Bluetooth driver load attempt failed (${url}):`, err);
+          }
+        }
+        btDriverPromise = null;
+        return null;
+      })();
+      return btDriverPromise;
+    }
+
+    function normalizeMacAddress(raw) {
+      const hex = String(raw || '').replace(/[^0-9a-fA-F]/g, '').toUpperCase();
+      if (hex.length !== 12) return null;
+      return hex.match(/.{2}/g).join(':');
+    }
+
+    function promptMacAddressModal(defaultMac = '', deviceName = '') {
       return new Promise(resolve => {
         const modal = document.getElementById('modal-mac');
         const input = document.getElementById('mac-input');
@@ -2707,6 +2819,8 @@
         const cancelX = document.getElementById('btn-mac-cancel-x');
 
         input.value = defaultMac;
+        input.placeholder = deviceName ? `MAC for ${deviceName} (AA:BB:CC:DD:EE:FF)` : 'AA:BB:CC:DD:EE:FF';
+
         const done = (val) => {
           modal.classList.remove('open');
           submitBtn.onclick = null;
@@ -2717,12 +2831,12 @@
         };
 
         submitBtn.onclick = () => {
-          const val = input.value.trim().toUpperCase();
-          if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(val)) {
-            showToast('Enter a valid MAC address (AA:BB:CC:DD:EE:FF)', 'warn');
+          const normalized = normalizeMacAddress(input.value);
+          if (!normalized) {
+            showToast('Enter a valid 6-byte MAC address (e.g. AA:BB:CC:DD:EE:FF)', 'warn');
             return;
           }
-          done(val);
+          done(normalized);
         };
         cancelBtn.onclick = () => done(null);
         cancelX.onclick = () => done(null);
@@ -2768,14 +2882,18 @@
       updateBluetoothUI();
 
       try {
-        // Dynamically load gan-web-bluetooth driver under the hood
-        const driver = await import('https://esm.sh/gan-web-bluetooth@3.1.2');
+        // Use preloaded driver synchronously when ready so user gesture is preserved
+        const driver = btDriverModule || await preloadBluetoothDriver();
+        if (!driver || typeof driver.connectGanCube !== 'function') {
+          throw new Error('Could not load Bluetooth driver. Check your internet connection.');
+        }
+
         const macProvider = async (device, isFallbackCall) => {
           const saved = appState.pairedCubes.find(c => c.name === device.name && c.mac);
           if (presetMac) return presetMac;
           if (saved && saved.mac) return saved.mac;
           if (isFallbackCall) {
-            return await promptMacAddressModal('');
+            return await promptMacAddressModal('', device?.name || '');
           }
           return null;
         };
@@ -2828,7 +2946,9 @@
         btState.connected = false;
         updateBluetoothUI();
         const msg = err && err.message ? err.message : 'Connection cancelled';
-        if (!/cancel/i.test(msg)) {
+        if (/gesture/i.test(msg)) {
+          showToast('Bluetooth driver is now ready — click Connect Cube again', 'warn');
+        } else if (!/cancel/i.test(msg)) {
           showToast(`Bluetooth error: ${msg}`, 'error');
         }
       }
@@ -4026,6 +4146,29 @@
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
 
+    async function copyTextToClipboard(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
     function setMobileTab(tab) {
       document.getElementById('workspace').dataset.tab = tab;
       document.querySelectorAll('.mobile-tab').forEach(b => {
@@ -4078,12 +4221,8 @@
 
     // Scramble bar actions
     document.getElementById('btn-copy-scramble').onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(scrambleState.moves.join(' '));
-        showToast('Scramble copied to clipboard', 'success');
-      } catch {
-        showToast('Could not copy scramble', 'error');
-      }
+      const ok = await copyTextToClipboard(scrambleState.moves.join(' '));
+      showToast(ok ? 'Scramble copied to clipboard' : 'Could not copy scramble', ok ? 'success' : 'error');
     };
     document.getElementById('btn-new-scramble').onclick = () => loadNewScramble();
 
@@ -4260,12 +4399,8 @@
       const mv = s.moves ? s.moves.length : 0;
       const tps = (mv / Math.max(0.01, s.timeMs / 1000)).toFixed(2);
       const summary = `Smart Cube Solve: ${formatSolveTime(s)} (${mv} moves, ${tps} TPS) | Scramble: ${s.scramble}`;
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast('Solve summary copied', 'success');
-      } catch {
-        showToast('Copy failed', 'error');
-      }
+      const ok = await copyTextToClipboard(summary);
+      showToast(ok ? 'Solve summary copied' : 'Copy failed', ok ? 'success' : 'error');
     };
     document.getElementById('detail-delete-btn').onclick = async () => {
       if (!activeDetailContext) return;
@@ -4433,6 +4568,7 @@
     });
 
     // Boot Sequence
+    preloadBluetoothDriver();
     applySettingsToApp();
     renderAllStatsAndSolves();
     renderSavedCubes();
