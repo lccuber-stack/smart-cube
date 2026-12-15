@@ -1088,6 +1088,51 @@
     .bld-submode-seg.visible { display: inline-flex; }
     .bld-submode-seg .seg-btn { padding: 0 9px; font-size: 11.5px; }
 
+    /* 3BLD Hold-to-Start & Stop Action Bar */
+    .bld-action-wrap {
+      display: none;
+      width: min(360px, 100%);
+      justify-content: center;
+      gap: 8px;
+    }
+    .bld-action-wrap.visible { display: flex; }
+
+    .btn-bld-action {
+      width: 100%;
+      height: 40px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .btn-bld-action.holding {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .btn-bld-action.hold-ready {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .stats-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .stats-mode-tabs .seg-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      text-align: center;
+    }
+
     .input {
       appearance: none;
       -webkit-appearance: none;
@@ -1474,6 +1519,7 @@
       .switch-pill { height: 26px; padding: 0 7px; font-size: 11px; gap: 6px; }
       .bld-submode-seg { height: 26px; }
       .bld-submode-seg .seg-btn { padding: 0 7px; font-size: 11px; }
+      .btn-bld-action { height: 34px; font-size: 12px; }
 
       /* Float Cube Header actions cleanly over the 3D stage to reclaim 40px */
       .cube-header {
@@ -1614,6 +1660,7 @@
       .switch-pill { height: 26px; font-size: 11px; padding: 0 7px; }
       .bld-submode-seg { height: 26px; }
       .bld-submode-seg .seg-btn { padding: 0 7px; font-size: 10.5px; }
+      .btn-bld-action { height: 32px; font-size: 11.5px; }
 
       /* Float cube buttons over 3D stage in landscape */
       .cube-header {
@@ -1669,7 +1716,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.1</span>
+        <span class="version-tag" id="header-version">v1.3.2</span>
       </div>
 
       <div class="header-actions">
@@ -1755,6 +1802,10 @@
               <div class="progress-fill warn" id="inspection-progress-fill"></div>
             </div>
           </div>
+          <div class="bld-action-wrap" id="bld-action-wrap">
+            <button class="btn btn-violet btn-bld-action" id="btn-bld-hold" style="display:none;">Hold to Start Memo (or Space)</button>
+            <button class="btn btn-red btn-bld-action" id="btn-bld-stop" style="display:none;">Stop Timer (DNF / Space)</button>
+          </div>
           <div class="timer-controls">
             <button class="btn btn-indigo btn-sm" id="btn-replay-last" style="display:none;">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -1838,6 +1889,13 @@
             </button>
           </div>
 
+          <div class="segmented stats-mode-tabs" id="stats-mode-tabs" role="tablist" aria-label="Stats &amp; Trend Mode">
+            <button class="seg-btn active" data-stats-mode="3x3">3×3</button>
+            <button class="seg-btn" data-stats-mode="3bld">3BLD</button>
+            <button class="seg-btn" data-stats-mode="corners">Corners</button>
+            <button class="seg-btn" data-stats-mode="edges">Edges</button>
+          </div>
+
           <table class="stats-table">
             <thead>
               <tr>
@@ -1865,7 +1923,7 @@
               <span class="micro-label" style="font-size:9.5px;">Session Trend</span>
               <div style="display:flex; align-items:center; gap:8px;">
                 <span><span style="color:var(--accent);">●</span> Time &nbsp; <span style="color:var(--amber);">●</span> PB</span>
-                <button class="btn btn-sm" id="btn-side-analytics" style="height:20px; padding:0 6px; font-size:10px;" title="Open full Session Statistics &amp; CFOP Analytics">Expand</button>
+                <button class="btn btn-sm btn-accent" id="btn-side-analytics" style="height:20px; padding:0 6px; font-size:10px;">Expand</button>
               </div>
             </div>
             <svg class="sparkline-svg" id="sparkline-svg" viewBox="0 0 280 46" preserveAspectRatio="none"></svg>
@@ -1874,20 +1932,20 @@
 
         <section class="card solves-card">
           <div class="card-header" style="flex-wrap:wrap; gap:6px;">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; max-width:100%;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span class="micro-label">Session Solves</span>
-              <div class="segmented" id="side-mode-filter">
-                <button class="seg-btn active" data-mode="all" style="padding:3px 6px; font-size:10px;">All</button>
-                <button class="seg-btn" data-mode="3x3" style="padding:3px 6px; font-size:10px;">3×3</button>
-                <button class="seg-btn" data-mode="3bld" style="padding:3px 6px; font-size:10px;">3BLD</button>
-                <button class="seg-btn" data-mode="corners" style="padding:3px 6px; font-size:10px;">Corners</button>
-                <button class="seg-btn" data-mode="edges" style="padding:3px 6px; font-size:10px;">Edges</button>
+              <div class="segmented" id="side-mode-filter" style="height:24px;">
+                <button class="seg-btn active" data-mode="all" style="padding:0 6px; font-size:10.5px;">All</button>
+                <button class="seg-btn" data-mode="3x3" style="padding:0 6px; font-size:10.5px;">3×3</button>
+                <button class="seg-btn" data-mode="3bld" style="padding:0 6px; font-size:10.5px;">3BLD</button>
+                <button class="seg-btn" data-mode="corners" style="padding:0 6px; font-size:10.5px;">C</button>
+                <button class="seg-btn" data-mode="edges" style="padding:0 6px; font-size:10.5px;">E</button>
               </div>
             </div>
             <div style="display:flex; gap:5px; align-items:center;">
-              <button class="btn btn-sm" id="btn-side-fav-filter" title="Filter favorite solves in this session">
+              <button class="btn btn-sm" id="btn-side-fav-filter" title="Filter Favorites">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                <span id="side-fav-count" style="font-family:var(--font-mono);">0</span>
+                <span id="side-fav-count" style="font-family:var(--font-mono); font-size:10.5px;">0</span>
               </button>
               <button class="btn btn-sm btn-amber" id="btn-side-top100">Top 100</button>
               <button class="btn btn-sm" id="btn-clear-session">Clear</button>
@@ -1990,17 +2048,17 @@
         <button class="btn btn-icon btn-sm" data-close-modal="modal-top100">✕</button>
       </div>
       <div class="modal-body">
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px;">
-          <div style="display:flex; gap:6px;" id="top100-tabs">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;" id="top100-tabs">
             <button class="btn btn-sm btn-accent" data-filter="all">All Users</button>
             <button class="btn btn-sm" data-filter="user">My Solves</button>
             <button class="btn btn-sm" data-filter="session">Current Session</button>
           </div>
           <div class="segmented" id="top100-mode-seg">
-            <button class="seg-btn active" data-top-mode="3x3" style="padding:5px 8px; font-size:11px;">3×3</button>
-            <button class="seg-btn" data-top-mode="3bld" style="padding:5px 8px; font-size:11px;">3BLD</button>
-            <button class="seg-btn" data-top-mode="corners" style="padding:5px 8px; font-size:11px;">Corners</button>
-            <button class="seg-btn" data-top-mode="edges" style="padding:5px 8px; font-size:11px;">Edges</button>
+            <button class="seg-btn active" data-top-mode="3x3">3×3</button>
+            <button class="seg-btn" data-top-mode="3bld">3BLD</button>
+            <button class="seg-btn" data-top-mode="corners">Corners</button>
+            <button class="seg-btn" data-top-mode="edges">Edges</button>
           </div>
         </div>
         <div style="overflow-x:auto;">
@@ -2012,7 +2070,7 @@
                 <th>User</th>
                 <th class="col-session">Session</th>
                 <th>Moves / TPS</th>
-                <th class="col-date">Date</th>
+                <th>Date</th>
                 <th></th>
               </tr>
             </thead>
@@ -2026,14 +2084,14 @@
     </div>
   </div>
 
-  <!-- Favorite Solves Modal -->
+  <!-- Favorites Modal -->
   <div class="modal-backdrop" id="modal-favorites">
     <div class="modal modal-lg">
       <div class="modal-head">
         <div class="modal-title">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span>Favorite Solves</span>
-          <span class="badge badge-accent" id="fav-modal-count">0</span>
+          <span class="badge" id="fav-modal-count">0</span>
         </div>
         <button class="btn btn-icon btn-sm" data-close-modal="modal-favorites">✕</button>
       </div>
@@ -2050,7 +2108,7 @@
           </div>
         </div>
         <div class="fav-list" id="favorites-list">
-          <div class="empty-state">No favorite solves yet. Tap the heart icon on any solve to save it here.</div>
+          <div class="empty-state">No favorite solves yet.</div>
         </div>
       </div>
       <div class="modal-foot">
@@ -2077,6 +2135,10 @@
             <div class="detail-val" id="detail-tps">-</div>
           </div>
           <div class="detail-box">
+            <div class="micro-label">Overall Rank</div>
+            <div class="detail-val" id="detail-rank">-</div>
+          </div>
+          <div class="detail-box">
             <div class="micro-label">Flow Index</div>
             <div class="detail-val" id="detail-flow">-</div>
           </div>
@@ -2085,21 +2147,16 @@
             <div class="detail-val" id="detail-pause">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">Overall Rank</div>
-            <div class="detail-val" id="detail-rank">-</div>
-          </div>
-          <div class="detail-box">
-            <div class="micro-label">User · Session</div>
-            <div class="detail-val" style="font-size:12.5px; font-weight:600;" id="detail-user-session">-</div>
+            <div class="micro-label">Profile &amp; Session</div>
+            <div class="detail-val" style="font-size:12px; font-weight:600;" id="detail-user-session">-</div>
             <div style="font-size:10.5px; color:var(--text-dim); margin-top:2px;" id="detail-date">-</div>
           </div>
         </div>
 
-        <!-- CFOP Phase Analysis & Donut Chart -->
         <div class="cfop-section" id="detail-cfop-section">
           <div class="cfop-header">
             <span class="micro-label">CFOP Solve Breakdown</span>
-            <span class="badge badge-accent" id="detail-cfop-cross-badge">Cross: —</span>
+            <span class="badge badge-accent" id="detail-cfop-cross-badge">Cross</span>
           </div>
           <div class="cfop-overview" id="detail-cfop-overview">
             <div class="cfop-chart-wrap" id="detail-cfop-chart"></div>
@@ -2121,8 +2178,8 @@
             <button class="btn btn-sm" id="detail-pen-dnf">DNF</button>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm" id="detail-fav-btn" title="Toggle Favorite">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <button class="btn btn-sm" id="detail-fav-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
               <span id="detail-fav-label">Favorite</span>
             </button>
             <button class="btn btn-sm" id="detail-copy-btn">Copy Summary</button>
@@ -2137,24 +2194,22 @@
     </div>
   </div>
 
-  <!-- Session Statistics & CFOP Analytics Modal -->
+  <!-- Session Statistics & Analytics Modal -->
   <div class="modal-backdrop" id="modal-analytics">
     <div class="modal modal-lg">
       <div class="modal-head">
-        <div class="modal-title">
-          <span>Session Statistics &amp; Analytics</span>
-        </div>
+        <div class="modal-title">Session Statistics &amp; Analytics</div>
         <button class="btn btn-icon btn-sm" data-close-modal="modal-analytics">✕</button>
       </div>
       <div class="modal-body">
-        <div class="session-row" style="flex-wrap:wrap;">
-          <select class="select" id="analytics-session-select" aria-label="Select Session for Analytics"></select>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <select class="select" id="analytics-session-select" style="max-width:220px;"></select>
           <div class="segmented" id="analytics-mode-seg">
-            <button class="seg-btn active" data-an-mode="all" style="padding:5px 8px; font-size:11px;">All</button>
-            <button class="seg-btn" data-an-mode="3x3" style="padding:5px 8px; font-size:11px;">3×3</button>
-            <button class="seg-btn" data-an-mode="3bld" style="padding:5px 8px; font-size:11px;">3BLD</button>
-            <button class="seg-btn" data-an-mode="corners" style="padding:5px 8px; font-size:11px;">Corners</button>
-            <button class="seg-btn" data-an-mode="edges" style="padding:5px 8px; font-size:11px;">Edges</button>
+            <button class="seg-btn active" data-an-mode="all">All</button>
+            <button class="seg-btn" data-an-mode="3x3">3×3</button>
+            <button class="seg-btn" data-an-mode="3bld">3BLD</button>
+            <button class="seg-btn" data-an-mode="corners">Corners</button>
+            <button class="seg-btn" data-an-mode="edges">Edges</button>
           </div>
           <span class="badge" id="analytics-solve-count">0 solves</span>
         </div>
@@ -2165,22 +2220,21 @@
             <div class="detail-val" id="an-mean">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">PB Single</div>
+            <div class="micro-label">Best Single</div>
             <div class="detail-val" style="color:var(--amber);" id="an-pb-single">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">Avg Flow Index</div>
+            <div class="micro-label">Avg Flow</div>
             <div class="detail-val" style="color:var(--green);" id="an-avg-flow">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">Avg Total Pause</div>
-            <div class="detail-val" style="color:var(--accent);" id="an-avg-pause">-</div>
+            <div class="micro-label">Avg Pause</div>
+            <div class="detail-val" id="an-avg-pause">-</div>
           </div>
         </div>
 
-        <!-- WCA Averages Table -->
-        <div class="cfop-section" style="padding:10px 12px;">
-          <div class="cfop-header">
+        <div style="display:flex; flex-direction:column; gap:6px; border:1px solid var(--border); border-radius:var(--radius-md); background:var(--bg-elev); padding:10px 12px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span class="micro-label">WCA Averages</span>
             <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);" id="an-avg-tps">Avg: — moves · — TPS</span>
           </div>
@@ -2365,7 +2419,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2374,7 +2428,7 @@
 
         <!-- Shortcuts -->
         <div class="notice-box" style="font-size:11.5px;">
-          <strong>Desktop Shortcuts:</strong> <span style="font-family:var(--font-mono);">Space</span> Play/Pause Replay · <span style="font-family:var(--font-mono);">N</span> New Scramble · <span style="font-family:var(--font-mono);">R</span> Recenter 3D · <span style="font-family:var(--font-mono);">←/→</span> Step Replay · <span style="font-family:var(--font-mono);">1–6</span> Replay Speed · <span style="font-family:var(--font-mono);">Esc</span> Close / Cancel
+          <strong>Desktop Shortcuts:</strong> <span style="font-family:var(--font-mono);">Space</span> Hold 3BLD Start / Stop / Replay Play-Pause · <span style="font-family:var(--font-mono);">N</span> New Scramble · <span style="font-family:var(--font-mono);">R</span> Recenter 3D · <span style="font-family:var(--font-mono);">←/→</span> Step Replay · <span style="font-family:var(--font-mono);">1–6</span> Replay Speed · <span style="font-family:var(--font-mono);">Esc</span> Close / Cancel
         </div>
       </div>
       <div class="modal-foot">
@@ -2410,7 +2464,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.1';
+    const APP_VERSION = 'v1.3.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4200,7 +4254,7 @@
     };
 
     const timerState = {
-      phase: 'IDLE',       // IDLE | SCRAMBLING | READY | INSPECTING | MEMORIZING | BLD_CORRECTION | SOLVING | SOLVED
+      phase: 'IDLE',       // IDLE | SCRAMBLING | READY | INSPECTING | BLD_READY | BLD_HOLDING | BLD_HOLD_READY | MEMORIZING | SOLVING | SOLVED
       startTime: 0,
       elapsedMs: 0,
       rafId: null,
@@ -4213,12 +4267,18 @@
       spoke8: false,
       spoke12: false,
       // 3BLD state
-      bldVerifiedAt: 0,
+      bldHoldTimer: null,
+      bldHoldPrevPhase: 'IDLE',
+      bldHoldActive: false,
+      bldHoldReady: false,
+      spaceConsumedByStop: false,
       memoStart: 0,
       memoTimeMs: 0,
       execStart: 0,
       execTimeMs: 0
     };
+
+    const BLD_HOLD_DELAY_MS = 250;
 
     function computeTargetScrambleFacelets() {
       const sim = new CubeEngine();
@@ -4323,9 +4383,7 @@
       if (scrambleState.index >= scrambleState.moves.length && scrambleState.wrongStack.length === 0) {
         onScrambleVerified();
       } else {
-        if (timerState.phase !== 'BLD_CORRECTION') {
-          timerState.phase = 'SCRAMBLING';
-        }
+        timerState.phase = 'SCRAMBLING';
         renderScrambleBar();
         updateTimerUI();
       }
@@ -4338,12 +4396,78 @@
 
       const settings = getActiveUser().settings;
       if (settings.is3BLDMode) {
-        start3BLDMemo();
+        cancel3BLDHold(false);
+        stopTimerLoop();
+        timerState.phase = 'BLD_READY';
+        timerState.penalty = 'OK';
+        timerState.elapsedMs = 0;
+        timerState.memoTimeMs = 0;
+        timerState.execTimeMs = 0;
+        timerState.moves = [];
+        updateTimerUI();
       } else if (settings.inspectionEnabled) {
         startInspection();
       } else {
         timerState.phase = 'READY';
         timerState.penalty = 'OK';
+        updateTimerUI();
+      }
+    }
+
+    function canStart3BLDHold() {
+      if (!getActiveUser().settings.is3BLDMode || replayState.active) return false;
+      return ['BLD_READY', 'IDLE', 'SOLVED'].includes(timerState.phase);
+    }
+
+    function begin3BLDHold() {
+      if (!canStart3BLDHold() || timerState.bldHoldActive) return;
+      unlockAudioAndSpeech();
+      timerState.bldHoldActive = true;
+      timerState.bldHoldReady = false;
+      timerState.bldHoldPrevPhase = timerState.phase;
+      timerState.phase = 'BLD_HOLDING';
+      updateTimerUI();
+
+      if (timerState.bldHoldTimer) clearTimeout(timerState.bldHoldTimer);
+      timerState.bldHoldTimer = setTimeout(() => {
+        timerState.bldHoldTimer = null;
+        if (!timerState.bldHoldActive) return;
+        timerState.bldHoldReady = true;
+        timerState.phase = 'BLD_HOLD_READY';
+        updateTimerUI();
+      }, BLD_HOLD_DELAY_MS);
+    }
+
+    function release3BLDHold() {
+      if (!timerState.bldHoldActive) return;
+      if (timerState.bldHoldTimer) {
+        clearTimeout(timerState.bldHoldTimer);
+        timerState.bldHoldTimer = null;
+      }
+      const ready = timerState.bldHoldReady;
+      const prevPhase = timerState.bldHoldPrevPhase || 'BLD_READY';
+      timerState.bldHoldActive = false;
+      timerState.bldHoldReady = false;
+
+      if (ready) {
+        start3BLDMemo();
+      } else {
+        timerState.phase = prevPhase;
+        updateTimerUI();
+      }
+    }
+
+    function cancel3BLDHold(restorePhase = true) {
+      if (timerState.bldHoldTimer) {
+        clearTimeout(timerState.bldHoldTimer);
+        timerState.bldHoldTimer = null;
+      }
+      const wasActive = timerState.bldHoldActive;
+      const prevPhase = timerState.bldHoldPrevPhase || 'IDLE';
+      timerState.bldHoldActive = false;
+      timerState.bldHoldReady = false;
+      if (restorePhase && wasActive) {
+        timerState.phase = prevPhase;
         updateTimerUI();
       }
     }
@@ -4355,12 +4479,13 @@
 
       timerState.phase = 'MEMORIZING';
       timerState.penalty = 'OK';
-      timerState.bldVerifiedAt = performance.now();
-      timerState.memoStart = timerState.bldVerifiedAt;
+      timerState.startFacelets = liveCube.toString();
+      timerState.memoStart = performance.now();
       timerState.memoTimeMs = 0;
       timerState.execTimeMs = 0;
       timerState.elapsedMs = 0;
       timerState.moves = [];
+      playChime('start');
       updateTimerUI();
 
       const memoLoop = () => {
@@ -4375,6 +4500,71 @@
       timerState.rafId = requestAnimationFrame(memoLoop);
     }
 
+    function stop3BLDManually() {
+      if (!getActiveUser().settings.is3BLDMode) return;
+      if (timerState.phase !== 'MEMORIZING' && timerState.phase !== 'SOLVING') return;
+
+      stopTimerLoop();
+      const settings = getActiveUser().settings;
+      const bldType = settings.bldSubMode || 'full';
+      const now = performance.now();
+
+      if (timerState.phase === 'MEMORIZING') {
+        timerState.memoTimeMs = Math.max(10, Math.round(now - timerState.memoStart));
+        timerState.execTimeMs = 0;
+        timerState.elapsedMs = timerState.memoTimeMs;
+      } else {
+        timerState.execTimeMs = Math.max(10, Math.round(now - timerState.execStart));
+        timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
+      }
+
+      const isSolved = liveCube.isSolved();
+      timerState.penalty = isSolved ? 'OK' : 'DNF';
+      timerState.phase = 'SOLVED';
+
+      const solve = {
+        id: uid('slv'),
+        is3BLD: true,
+        bldType,
+        timeMs: timerState.elapsedMs,
+        memoTimeMs: timerState.memoTimeMs,
+        execTimeMs: timerState.execTimeMs,
+        penalty: timerState.penalty,
+        scramble: scrambleState.moves.join(' '),
+        startFacelets: timerState.startFacelets || liveCube.toString(),
+        moves: timerState.moves.slice(),
+        date: Date.now()
+      };
+
+      const session = getActiveSession();
+      const solveModeKey = getSolveModeKey(solve);
+      const sameModeSolves = session.solves.filter(s => getSolveModeKey(s) === solveModeKey);
+      const prevPb = computeSessionStats(sameModeSolves).pbSingle;
+
+      session.solves.push(solve);
+      timerState.lastSolveId = solve.id;
+      saveState();
+
+      if (isSolved) {
+        const eff = getEffectiveTimeMs(solve);
+        const isNewPb = eff !== Infinity && (prevPb === null || eff < prevPb);
+        playChime(isNewPb ? 'pb' : 'solved');
+        if (isNewPb) showToast(`New 3BLD Personal Best: ${formatSolveTime(solve)}!`, 'success');
+      } else {
+        showToast('3BLD stopped — saved as DNF', 'warn');
+      }
+
+      renderAllStatsAndSolves();
+      updateTimerUI();
+
+      generateWCAScramble(true, bldType).then(res => {
+        scrambleState.moves = res.moves;
+        scrambleState.source = res.source;
+        computeTargetScrambleFacelets();
+        resetScrambleTracking();
+      });
+    }
+
     function renderScrambleBar() {
       const container = document.getElementById('scramble-moves');
       const modeLabel = document.getElementById('scramble-mode-label');
@@ -4386,9 +4576,9 @@
       const s = getActiveUser().settings;
       if (modeLabel) {
         if (!s.is3BLDMode) modeLabel.textContent = 'WCA 3×3 Scramble';
-        else if (s.bldSubMode === 'corners') modeLabel.textContent = '3BLD Corners Scramble';
-        else if (s.bldSubMode === 'edges') modeLabel.textContent = '3BLD Edges Scramble';
-        else modeLabel.textContent = '3BLD Full Scramble';
+        else if (s.bldSubMode === 'corners') modeLabel.textContent = '3BLD Corners Only';
+        else if (s.bldSubMode === 'edges') modeLabel.textContent = '3BLD Edges Only';
+        else modeLabel.textContent = 'WCA 3BLD Scramble';
       }
 
       srcBadge.textContent = scrambleState.source;
@@ -4507,38 +4697,41 @@
       }
     }
 
-    function startSolve(firstMove, is3BLD = false) {
+    function startSolve(firstMove, is3BLDExec = false) {
       const preservedPenalty = timerState.phase === 'INSPECTING' ? timerState.penalty : 'OK';
       cancelInspection(false);
       stopTimerLoop();
 
-      timerState.phase = 'SOLVING';
-      timerState.penalty = preservedPenalty;
       const now = performance.now();
-      if (is3BLD) {
+      timerState.phase = 'SOLVING';
+      timerState.penalty = is3BLDExec ? 'OK' : preservedPenalty;
+      if (is3BLDExec) {
         timerState.memoTimeMs = Math.max(0, Math.round(now - timerState.memoStart));
         timerState.execStart = now;
+        timerState.execTimeMs = 0;
         timerState.startTime = timerState.memoStart;
       } else {
         timerState.memoTimeMs = 0;
-        timerState.execStart = now;
+        timerState.execTimeMs = 0;
         timerState.startTime = now;
+        timerState.elapsedMs = 0;
       }
-      timerState.elapsedMs = is3BLD ? timerState.memoTimeMs : 0;
       timerState.moves = [{ move: firstMove, t: 0 }];
       playChime('start');
       updateTimerUI();
 
       const loop = () => {
         if (timerState.phase !== 'SOLVING') return;
-        const tNow = performance.now();
-        if (is3BLD) {
-          timerState.execTimeMs = tNow - timerState.execStart;
+        const cur = performance.now();
+        if (is3BLDExec) {
+          timerState.execTimeMs = cur - timerState.execStart;
           timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
           document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-          document.getElementById('live-metrics').textContent = `Memo: ${formatTime(timerState.memoTimeMs)}s · Exec: ${formatTime(timerState.execTimeMs)}s · ${timerState.moves.length}m`;
+          const sec = Math.max(0.01, timerState.execTimeMs / 1000);
+          const tps = (timerState.moves.length / sec).toFixed(2);
+          document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${tps} TPS`;
         } else {
-          timerState.elapsedMs = tNow - timerState.startTime;
+          timerState.elapsedMs = cur - timerState.startTime;
           document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
           const sec = Math.max(0.01, timerState.elapsedMs / 1000);
           const tps = (timerState.moves.length / sec).toFixed(2);
@@ -4553,25 +4746,24 @@
       stopTimerLoop();
       const settings = getActiveUser().settings;
       const is3BLD = !!settings.is3BLDMode;
-      const bldType = is3BLD ? (settings.bldSubMode || 'full') : null;
+      const bldType = settings.bldSubMode || 'full';
       const now = performance.now();
+
       if (is3BLD) {
         timerState.execTimeMs = Math.max(10, Math.round(now - timerState.execStart));
         timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
       } else {
         timerState.elapsedMs = Math.max(10, Math.round(now - timerState.startTime));
-        timerState.memoTimeMs = 0;
-        timerState.execTimeMs = timerState.elapsedMs;
       }
       timerState.phase = 'SOLVED';
 
       const solve = {
         id: uid('slv'),
         is3BLD,
-        bldType,
+        bldType: is3BLD ? bldType : undefined,
         timeMs: timerState.elapsedMs,
         memoTimeMs: is3BLD ? timerState.memoTimeMs : 0,
-        execTimeMs: is3BLD ? timerState.execTimeMs : timerState.elapsedMs,
+        execTimeMs: is3BLD ? timerState.execTimeMs : 0,
         penalty: timerState.penalty,
         scramble: scrambleState.moves.join(' '),
         startFacelets: timerState.startFacelets,
@@ -4580,8 +4772,8 @@
       };
 
       const session = getActiveSession();
-      const solveModeKey = getSolveModeKey(solve);
-      const sameModeSolves = session.solves.filter(s => getSolveModeKey(s) === solveModeKey);
+      const modeKey = getSolveModeKey(solve);
+      const sameModeSolves = session.solves.filter(s => getSolveModeKey(s) === modeKey);
       const prevPb = computeSessionStats(sameModeSolves).pbSingle;
 
       session.solves.push(solve);
@@ -4591,13 +4783,12 @@
       const eff = getEffectiveTimeMs(solve);
       const isNewPb = eff !== Infinity && (prevPb === null || eff < prevPb);
       playChime(isNewPb ? 'pb' : 'solved');
-      const pbLabel = solveModeKey === 'corners' ? '3BLD Corners ' : solveModeKey === 'edges' ? '3BLD Edges ' : solveModeKey === '3bld' ? '3BLD ' : '';
-      if (isNewPb) showToast(`New ${pbLabel}Personal Best: ${formatSolveTime(solve)}!`, 'success');
+      if (isNewPb) showToast(`New Personal Best: ${formatSolveTime(solve)}!`, 'success');
 
       renderAllStatsAndSolves();
       updateTimerUI();
 
-      generateWCAScramble(is3BLD, bldType || 'full').then(res => {
+      generateWCAScramble(is3BLD, bldType).then(res => {
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
         computeTargetScrambleFacelets();
@@ -4615,17 +4806,12 @@
       cube3d.enqueueMove(move, postFacelets, source === 'bluetooth' ? 85 : 110);
       updateCubeStatusBadge();
 
+      if (timerState.phase === 'BLD_READY' || timerState.phase === 'BLD_HOLDING' || timerState.phase === 'BLD_HOLD_READY') {
+        // Ignore cube bumps before hold-to-start is released
+        return;
+      }
+
       if (timerState.phase === 'MEMORIZING') {
-        // 1-second post-scramble correction window for 3BLD
-        if (performance.now() - timerState.bldVerifiedAt <= 1000) {
-          stopTimerLoop();
-          timerState.phase = 'BLD_CORRECTION';
-          scrambleState.verified = false;
-          pushWrongMove(move);
-          renderScrambleBar();
-          updateTimerUI();
-          return;
-        }
         timerState.startFacelets = preFacelets;
         startSolve(move, true);
         if (liveCube.isSolved()) finishSolve();
@@ -4672,10 +4858,15 @@
       const replayLastBtn = document.getElementById('btn-replay-last');
       const favLastBtn = document.getElementById('btn-fav-last');
       const metricsEl = document.getElementById('live-metrics');
+      const bldWrap = document.getElementById('bld-action-wrap');
+      const bldHoldBtn = document.getElementById('btn-bld-hold');
+      const bldStopBtn = document.getElementById('btn-bld-stop');
 
+      const is3BLD = !!getActiveUser().settings.is3BLDMode;
       const session = getActiveSession();
       const lastSolve = session.solves.length ? session.solves[session.solves.length - 1] : null;
-      const showLastActions = (!replayState.active && lastSolve && timerState.phase !== 'SOLVING' && timerState.phase !== 'INSPECTING');
+      const isActiveRun = ['SOLVING', 'INSPECTING', 'MEMORIZING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase);
+      const showLastActions = (!replayState.active && lastSolve && !isActiveRun);
       replayLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
       if (favLastBtn) {
         favLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
@@ -4687,6 +4878,25 @@
         }
       }
 
+      // Show Hold-to-Start or Stop button in 3BLD mode
+      if (bldWrap && bldHoldBtn && bldStopBtn) {
+        const showHold = is3BLD && !replayState.active && ['BLD_READY', 'BLD_HOLDING', 'BLD_HOLD_READY', 'IDLE', 'SOLVED'].includes(timerState.phase);
+        const showStop = is3BLD && !replayState.active && ['MEMORIZING', 'SOLVING'].includes(timerState.phase);
+        bldWrap.classList.toggle('visible', showHold || showStop);
+        bldHoldBtn.style.display = showHold ? 'inline-flex' : 'none';
+        bldStopBtn.style.display = showStop ? 'inline-flex' : 'none';
+
+        bldHoldBtn.classList.toggle('holding', timerState.phase === 'BLD_HOLDING');
+        bldHoldBtn.classList.toggle('hold-ready', timerState.phase === 'BLD_HOLD_READY');
+        if (timerState.phase === 'BLD_HOLDING') {
+          bldHoldBtn.textContent = 'Keep Holding...';
+        } else if (timerState.phase === 'BLD_HOLD_READY') {
+          bldHoldBtn.textContent = 'Release to Start Memo!';
+        } else {
+          bldHoldBtn.textContent = 'Hold to Start Memo (or Space)';
+        }
+      }
+
       if (replayState.active) {
         statusEl.textContent = '3D SOLVE REPLAY';
         statusEl.className = 'timer-status solving';
@@ -4694,16 +4904,26 @@
         return;
       }
 
-      if (timerState.phase === 'MEMORIZING') {
+      if (timerState.phase === 'BLD_READY') {
+        statusEl.textContent = 'SCRAMBLE VERIFIED — HOLD BUTTON OR SPACE TO START';
+        statusEl.className = 'timer-status ready';
+        dispEl.textContent = '0.00';
+        dispEl.className = 'timer-display ready';
+        metricsEl.textContent = 'Take a breath · Hold to start Memo';
+      } else if (timerState.phase === 'BLD_HOLDING') {
+        statusEl.textContent = 'HOLDING — WAIT FOR GREEN...';
+        statusEl.className = 'timer-status inspecting';
+        dispEl.textContent = '0.00';
+        dispEl.className = 'timer-display inspecting';
+      } else if (timerState.phase === 'BLD_HOLD_READY') {
+        statusEl.textContent = 'READY — RELEASE TO START MEMO';
+        statusEl.className = 'timer-status ready';
+        dispEl.textContent = '0.00';
+        dispEl.className = 'timer-display ready';
+      } else if (timerState.phase === 'MEMORIZING') {
         statusEl.textContent = '3BLD MEMORIZING — TURN CUBE TO EXECUTE';
         statusEl.className = 'timer-status inspecting';
         dispEl.className = 'timer-display inspecting';
-      } else if (timerState.phase === 'BLD_CORRECTION') {
-        statusEl.textContent = 'CORRECTION NEEDED — UNDO EXTRA MOVE';
-        statusEl.className = 'timer-status danger';
-        dispEl.textContent = '0.00';
-        dispEl.className = 'timer-display danger';
-        metricsEl.textContent = 'Fix last scramble move to start Memo';
       } else if (timerState.phase === 'READY') {
         statusEl.textContent = 'SCRAMBLE VERIFIED — TURN CUBE TO START';
         statusEl.className = 'timer-status ready';
@@ -4711,19 +4931,21 @@
         dispEl.className = 'timer-display ready';
         metricsEl.textContent = '0 moves · 0.00 TPS';
       } else if (timerState.phase === 'SOLVING') {
-        const is3BLD = !!getActiveUser().settings.is3BLDMode;
-        statusEl.textContent = is3BLD ? '3BLD EXECUTING...' : (timerState.penalty === '+2' ? 'SOLVING (+2 INSPECTION)' : 'SOLVING...');
+        statusEl.textContent = is3BLD ? '3BLD EXECUTING — SOLVE OR PRESS STOP' : (timerState.penalty === '+2' ? 'SOLVING (+2 INSPECTION)' : 'SOLVING...');
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
       } else if (timerState.phase === 'SOLVED' && lastSolve) {
-        statusEl.textContent = lastSolve.is3BLD ? '3BLD SOLVED — SCRAMBLE FOR NEXT' : 'SOLVED — SCRAMBLE FOR NEXT';
-        statusEl.className = 'timer-status ready';
+        statusEl.textContent = lastSolve.is3BLD
+          ? (lastSolve.penalty === 'DNF' ? '3BLD DNF — SCRAMBLE FOR NEXT' : '3BLD SOLVED — SCRAMBLE FOR NEXT')
+          : 'SOLVED — SCRAMBLE FOR NEXT';
+        statusEl.className = lastSolve.penalty === 'DNF' ? 'timer-status danger' : 'timer-status ready';
         dispEl.textContent = formatSolveTime(lastSolve);
         dispEl.className = 'timer-display' + (lastSolve.penalty === 'DNF' ? ' danger' : '');
         const norm = normalizeMoves(lastSolve.moves || [], getActiveUser().settings.doubleFlickWindowMs);
         if (lastSolve.is3BLD) {
-          const execSec = Math.max(0.01, (lastSolve.execTimeMs || lastSolve.timeMs) / 1000);
-          metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${(norm.length / execSec).toFixed(2)} TPS)`;
+          const execSec = Math.max(0.01, (lastSolve.execTimeMs || 1) / 1000);
+          const execTps = lastSolve.execTimeMs > 0 ? (norm.length / execSec).toFixed(2) : '0.00';
+          metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${execTps} TPS)`;
         } else {
           const sec = Math.max(0.01, lastSolve.timeMs / 1000);
           metricsEl.textContent = `${norm.length} moves · ${(norm.length / sec).toFixed(2)} TPS`;
@@ -4733,7 +4955,7 @@
         statusEl.className = 'timer-status';
         dispEl.className = 'timer-display';
       } else if (timerState.phase === 'IDLE') {
-        statusEl.textContent = getActiveUser().settings.is3BLDMode ? '3BLD READY — SCRAMBLE CUBE TO BEGIN' : 'SCRAMBLE CUBE TO BEGIN';
+        statusEl.textContent = is3BLD ? '3BLD READY — SCRAMBLE OR HOLD TO START' : 'SCRAMBLE CUBE TO BEGIN';
         statusEl.className = 'timer-status';
         dispEl.textContent = lastSolve ? formatSolveTime(lastSolve) : '0.00';
         dispEl.className = 'timer-display';
@@ -5921,10 +6143,19 @@
     }
 
     /* Favorites Helpers & Modal */
-    let sessionModeFilter = 'all'; // 'all' | '3x3' | '3bld'
+    let statsModeTab = '3x3';      // '3x3' | '3bld' | 'corners' | 'edges'
+    let sessionModeFilter = 'all'; // 'all' | '3x3' | '3bld' | 'corners' | 'edges'
     let sessionFavFilter = false;
     let favModalFilter = 'user'; // 'user' | 'session' | 'all'
     let favModalSort = 'newest'; // 'newest' | 'fastest'
+
+    function getActiveTimerModeKey() {
+      const s = getActiveUser().settings;
+      if (!s.is3BLDMode) return '3x3';
+      if (s.bldSubMode === 'corners') return 'corners';
+      if (s.bldSubMode === 'edges') return 'edges';
+      return '3bld';
+    }
 
     function getFavoriteSolves(filter = 'user', sort = 'newest') {
       const list = [];
@@ -6118,7 +6349,14 @@
         sel.appendChild(opt);
       });
 
-      const st = computeSessionStats(session.solves);
+      document.querySelectorAll('#stats-mode-tabs button').forEach(b => {
+        const isActive = b.dataset.statsMode === statsModeTab;
+        b.classList.toggle('active', isActive && statsModeTab === '3x3');
+        b.classList.toggle('active-violet', isActive && statsModeTab !== '3x3');
+      });
+
+      const statsSolves = session.solves.filter(s => getSolveModeKey(s) === statsModeTab);
+      const st = computeSessionStats(statsSolves);
       document.getElementById('stat-cur-single').textContent = formatTime(st.curSingle);
       document.getElementById('stat-pb-single').textContent = formatTime(st.pbSingle);
       document.getElementById('stat-cur-ao5').textContent = formatTime(st.ao5.cur);
@@ -6132,7 +6370,13 @@
       document.getElementById('stat-count').textContent = `Solves: ${st.count}`;
       document.getElementById('stat-mean').textContent = `Mean: ${formatTime(st.mean)}`;
 
-      renderSparkline(session.solves);
+      renderSparkline(statsSolves);
+
+      // Compute PB per mode so each solve row highlights its own mode's PB accurately
+      const pbByMode = {};
+      for (const mk of ['3x3', '3bld', 'corners', 'edges']) {
+        pbByMode[mk] = computeSessionStats(session.solves.filter(s => getSolveModeKey(s) === mk)).pbSingle;
+      }
 
       // Update header & sidebar favorite counts
       const userFavCount = getFavoriteSolves('user', 'newest').length;
@@ -6160,11 +6404,12 @@
       const flickWin = user.settings.doubleFlickWindowMs || 160;
       for (let i = session.solves.length - 1; i >= 0; i--) {
         const slv = session.solves[i];
-        if (sessionModeFilter !== 'all' && getSolveModeKey(slv) !== sessionModeFilter) continue;
+        const mk = getSolveModeKey(slv);
+        if (sessionModeFilter !== 'all' && mk !== sessionModeFilter) continue;
         if (sessionFavFilter && !slv.favorite) continue;
         renderedCount++;
         const eff = getEffectiveTimeMs(slv);
-        const isPb = st.pbSingle !== null && eff === st.pbSingle;
+        const isPb = pbByMode[mk] !== null && eff === pbByMode[mk];
         const isFav = !!slv.favorite;
         const normMv = normalizeMoves(slv.moves || [], flickWin).length;
         const tps = (normMv / Math.max(0.01, (slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs) / 1000)).toFixed(2);
@@ -6537,6 +6782,12 @@
         renderAllStatsAndSolves();
       };
     });
+    document.querySelectorAll('#stats-mode-tabs button').forEach(btn => {
+      btn.onclick = () => {
+        statsModeTab = btn.dataset.statsMode;
+        renderAllStatsAndSolves();
+      };
+    });
     document.querySelectorAll('#analytics-mode-seg button').forEach(btn => {
       btn.onclick = () => {
         analyticsModeFilter = btn.dataset.anMode;
@@ -6601,15 +6852,19 @@
 
     const toggle3BLDMode = () => {
       const u = getActiveUser();
+      cancel3BLDHold(false);
+      stopTimerLoop();
       u.settings.is3BLDMode = !u.settings.is3BLDMode;
       if (u.settings.is3BLDMode) {
         u.settings.inspectionEnabled = false;
         cancelInspection(true);
       }
+      statsModeTab = getActiveTimerModeKey();
       saveState();
       applySettingsToApp();
+      renderAllStatsAndSolves();
       loadNewScramble();
-      showToast(u.settings.is3BLDMode ? '3BLD Mode enabled (15s Inspection off)' : '3BLD Mode disabled', 'info');
+      showToast(u.settings.is3BLDMode ? '3BLD Mode enabled (Hold button or Space to start)' : '3BLD Mode disabled', 'info');
     };
 
     document.getElementById('toggle-inspection-pill').onclick = toggleInspection;
@@ -6621,18 +6876,39 @@
         const sub = btn.dataset.bldSub;
         const u = getActiveUser();
         if (u.settings.bldSubMode === sub) return;
+        cancel3BLDHold(false);
         u.settings.bldSubMode = sub;
+        statsModeTab = getActiveTimerModeKey();
         saveState();
         applySettingsToApp();
+        renderAllStatsAndSolves();
         loadNewScramble();
       };
     });
 
+    // 3BLD Hold-to-Start & Manual Stop Buttons (touch + mouse safe)
+    const bldHoldBtnEl = document.getElementById('btn-bld-hold');
+    bldHoldBtnEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (bldHoldBtnEl.setPointerCapture) {
+        try { bldHoldBtnEl.setPointerCapture(e.pointerId); } catch {}
+      }
+      begin3BLDHold();
+    });
+    bldHoldBtnEl.addEventListener('pointerup', (e) => {
+      e.preventDefault();
+      release3BLDHold();
+    });
+    bldHoldBtnEl.addEventListener('pointercancel', () => cancel3BLDHold(true));
+    bldHoldBtnEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    document.getElementById('btn-bld-stop').onclick = () => stop3BLDManually();
+
+    // Cube & Replay Controls
     document.getElementById('btn-recenter').onclick = recenter3DCube;
     document.getElementById('btn-reset-solved').onclick = resetPhysicalAndVirtualCube;
     document.getElementById('btn-exit-replay').onclick = exitReplay;
 
-    // Replay Controls
     document.getElementById('replay-play-btn').onclick = () => toggleReplayPlay();
     document.getElementById('replay-prev-btn').onclick = () => {
       if (replayState.playing) toggleReplayPlay();
@@ -6901,6 +7177,8 @@
           exitReplay();
         } else if (timerState.phase === 'INSPECTING') {
           cancelInspection(true);
+        } else if (timerState.bldHoldActive) {
+          cancel3BLDHold(true);
         }
         return;
       }
@@ -6909,7 +7187,19 @@
 
       if (e.code === 'Space') {
         e.preventDefault();
-        if (replayState.active) toggleReplayPlay();
+        if (replayState.active) {
+          if (!e.repeat) toggleReplayPlay();
+          return;
+        }
+        if (getActiveUser().settings.is3BLDMode) {
+          if (e.repeat) return;
+          if (timerState.phase === 'MEMORIZING' || timerState.phase === 'SOLVING') {
+            timerState.spaceConsumedByStop = true;
+            stop3BLDManually();
+          } else if (canStart3BLDHold()) {
+            begin3BLDHold();
+          }
+        }
       } else if (e.key === 'n' || e.key === 'N') {
         loadNewScramble();
       } else if (e.key === 'r' || e.key === 'R') {
@@ -6926,8 +7216,21 @@
       }
     });
 
+    window.addEventListener('keyup', (e) => {
+      if (e.code !== 'Space') return;
+      if (timerState.spaceConsumedByStop) {
+        timerState.spaceConsumedByStop = false;
+        return;
+      }
+      if (timerState.bldHoldActive) {
+        e.preventDefault();
+        release3BLDHold();
+      }
+    });
+
     // Boot Sequence
     preloadBluetoothDriver();
+    statsModeTab = getActiveTimerModeKey();
     applySettingsToApp();
     renderAllStatsAndSolves();
     renderSavedCubes();
