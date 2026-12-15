@@ -351,6 +351,9 @@
       flex-direction: column;
       gap: 12px;
       min-height: 0;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .card {
@@ -360,6 +363,8 @@
       display: flex;
       flex-direction: column;
       min-height: 0;
+      min-width: 0;
+      max-width: 100%;
     }
 
     /* Timer Card */
@@ -479,6 +484,7 @@
       flex: 1;
       position: relative;
       overflow: hidden;
+      min-width: 0;
     }
 
     .cube-header {
@@ -497,7 +503,8 @@
     .cube-stage {
       flex: 1;
       position: relative;
-      min-height: 140px;
+      min-height: 120px;
+      min-width: 0;
       width: 100%;
       background: radial-gradient(circle at 50% 45%, #131c2c 0%, #0d1420 68%, #0a0f18 100%);
       touch-action: none;
@@ -574,6 +581,9 @@
       border-top: 1px solid var(--border);
       background: var(--bg-elev);
       flex-shrink: 0;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
       z-index: 5;
     }
 
@@ -585,19 +595,23 @@
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
+      min-width: 0;
     }
 
     .replay-controls {
       display: flex;
       align-items: center;
       gap: 5px;
+      flex-shrink: 0;
     }
 
     .replay-speeds {
       display: flex;
       align-items: center;
       gap: 4px;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
     }
 
     .replay-scrubber {
@@ -635,7 +649,11 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 4px 0 2px;
       font-family: var(--font-mono);
       font-size: 12px;
@@ -1215,6 +1233,11 @@
       .cube-footer { bottom: 7px; left: 8px; right: 8px; }
       .moves-strip-mini { font-size: 10.5px; padding: 3px 7px; }
 
+      /* Compact replay controls on iPhone portrait */
+      .replay-panel { padding: 6px 8px; gap: 5px; }
+      .replay-panel .btn-sm { height: 24px; padding: 0 6px; font-size: 11px; }
+      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; }
+
       .mobile-tabs {
         padding: 4px 10px calc(4px + var(--safe-bottom));
         gap: 6px;
@@ -1327,6 +1350,11 @@
       .cube-footer { bottom: 6px; left: 8px; right: 8px; }
       .moves-strip-mini { font-size: 10px; padding: 2px 6px; }
 
+      /* Compact replay controls in landscape */
+      .replay-panel { padding: 5px 8px; gap: 4px; }
+      .replay-panel .btn-sm { height: 22px; padding: 0 5px; font-size: 10.5px; }
+      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; }
+
       /* When switched to Stats tab in landscape, show 2-column stats + solves */
       .workspace[data-tab="stats"] .col-side {
         display: grid;
@@ -1354,7 +1382,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.1.0</span>
+        <span class="version-tag" id="header-version">v1.1.1</span>
       </div>
 
       <div class="header-actions">
@@ -1852,7 +1880,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.0</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.1</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1897,7 +1925,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.1.0';
+    const APP_VERSION = 'v1.1.1';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3870,6 +3898,8 @@
       updateReplayMetrics();
       updateTimerUI();
       updateCubeStatusBadge();
+
+      requestAnimationFrame(() => cube3d._resize());
     }
 
     function exitReplay() {
@@ -3888,6 +3918,8 @@
       cube3d.clearAnimationsAndSync(liveCube.toString());
       updateTimerUI();
       updateCubeStatusBadge();
+
+      requestAnimationFrame(() => cube3d._resize());
     }
 
     function replayJumpTo(index, animateSingle = false) {
@@ -4000,7 +4032,11 @@
         if (children[i].className !== cls) children[i].className = cls;
       }
       if (replayState.currentIndex > 0 && children[replayState.currentIndex - 1]) {
-        children[replayState.currentIndex - 1].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        const activeEl = children[replayState.currentIndex - 1];
+        const targetScroll = activeEl.offsetLeft - (strip.clientWidth / 2) + (activeEl.offsetWidth / 2);
+        strip.scrollLeft = Math.max(0, targetScroll);
+      } else {
+        strip.scrollLeft = 0;
       }
     }
 
@@ -4580,7 +4616,7 @@
     };
 
     // Replay Controls
-    document.getElementById('replay-play-btn').onclick = toggleReplayPlay;
+    document.getElementById('replay-play-btn').onclick = () => toggleReplayPlay();
     document.getElementById('replay-prev-btn').onclick = () => {
       if (replayState.playing) toggleReplayPlay();
       replayJumpTo(replayState.currentIndex - 1, false);
