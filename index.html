@@ -1071,6 +1071,149 @@
       line-height: 1.45;
     }
 
+    /* CFOP Solve Analysis & Session Analytics */
+    .cfop-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      min-width: 0;
+    }
+
+    .cfop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cfop-overview {
+      display: grid;
+      grid-template-columns: 148px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .cfop-chart-wrap {
+      width: 144px;
+      height: 144px;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    .cfop-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .cfop-legend-row {
+      display: grid;
+      grid-template-columns: 10px minmax(42px, auto) 1fr auto;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    .cfop-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .cfop-bar-track {
+      height: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 30px;
+    }
+
+    .cfop-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .cfop-phases-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .cfop-phase-card {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .cfop-phase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cfop-phase-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .cfop-phase-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .cfop-phase-metrics strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .cfop-phase-moves {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .analytics-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .analytics-trend-svg {
+      width: 100%;
+      height: 112px;
+      display: block;
+    }
+
     /* Toasts */
     .toast-stack {
       position: fixed;
@@ -1119,6 +1262,7 @@
       .brand-title { font-size: 14px; }
       .hide-xs { display: none; }
       .detail-grid { grid-template-columns: repeat(2, 1fr); }
+      .analytics-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
       /* Prevent iOS Safari / Bluefy auto-zoom on input focus */
       .input, .select {
@@ -1152,8 +1296,23 @@
       #header-username { display: none; }
       #btn-top100 { padding: 0 8px; }
       #btn-top100 span { display: none; }
+      #btn-analytics { padding: 0 8px; }
+      #btn-analytics span { display: none; }
       #btn-bluetooth { padding: 0 9px; max-width: 138px; }
       #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
+
+      .cfop-overview {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .cfop-chart-wrap {
+        width: 132px;
+        height: 132px;
+      }
+      .cfop-phase-metrics {
+        gap: 7px;
+        font-size: 11px;
+      }
 
       .scramble-bar {
         padding: 6px 10px 6px;
@@ -1370,7 +1529,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.1.5</span>
+        <span class="version-tag" id="header-version">v1.2.0</span>
       </div>
 
       <div class="header-actions">
@@ -1384,6 +1543,11 @@
         <button class="btn btn-pill btn-amber" id="btn-top100" title="Overall Top 100 Highscores">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           <span>Top 100</span>
+        </button>
+
+        <button class="btn btn-pill btn-accent" id="btn-analytics" title="Session Statistics &amp; CFOP Analytics">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>Analytics</span>
         </button>
 
         <button class="btn btn-pill" id="btn-bluetooth" title="Smart Cube Bluetooth Manager">
@@ -1541,7 +1705,10 @@
           <div class="sparkline-box">
             <div class="sparkline-head">
               <span class="micro-label" style="font-size:9.5px;">Session Trend</span>
-              <span><span style="color:var(--accent);">●</span> Time &nbsp; <span style="color:var(--amber);">●</span> PB</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span><span style="color:var(--accent);">●</span> Time &nbsp; <span style="color:var(--amber);">●</span> PB</span>
+                <button class="btn btn-sm" id="btn-side-analytics" style="height:20px; padding:0 6px; font-size:10px;" title="Open full Session Statistics &amp; CFOP Analytics">Expand</button>
+              </div>
             </div>
             <svg class="sparkline-svg" id="sparkline-svg" viewBox="0 0 280 46" preserveAspectRatio="none"></svg>
           </div>
@@ -1682,7 +1849,7 @@
 
   <!-- Solve Details Modal -->
   <div class="modal-backdrop" id="modal-solve-detail">
-    <div class="modal">
+    <div class="modal modal-lg">
       <div class="modal-head">
         <div class="modal-title" id="detail-title">Solve Details</div>
         <button class="btn btn-icon btn-sm" data-close-modal="modal-solve-detail">✕</button>
@@ -1698,21 +1865,35 @@
             <div class="detail-val" id="detail-tps">-</div>
           </div>
           <div class="detail-box">
+            <div class="micro-label">Flow Index</div>
+            <div class="detail-val" id="detail-flow">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">Total Pause</div>
+            <div class="detail-val" id="detail-pause">-</div>
+          </div>
+          <div class="detail-box">
             <div class="micro-label">Overall Rank</div>
             <div class="detail-val" id="detail-rank">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">User</div>
-            <div class="detail-val" style="font-size:13px;" id="detail-user">-</div>
+            <div class="micro-label">User · Session</div>
+            <div class="detail-val" style="font-size:12.5px; font-weight:600;" id="detail-user-session">-</div>
+            <div style="font-size:10.5px; color:var(--text-dim); margin-top:2px;" id="detail-date">-</div>
           </div>
-          <div class="detail-box">
-            <div class="micro-label">Session</div>
-            <div class="detail-val" style="font-size:13px;" id="detail-session">-</div>
+        </div>
+
+        <!-- CFOP Phase Analysis & Donut Chart -->
+        <div class="cfop-section" id="detail-cfop-section">
+          <div class="cfop-header">
+            <span class="micro-label">CFOP Solve Breakdown</span>
+            <span class="badge badge-accent" id="detail-cfop-cross-badge">Cross: —</span>
           </div>
-          <div class="detail-box">
-            <div class="micro-label">Date</div>
-            <div class="detail-val" style="font-size:12px;" id="detail-date">-</div>
+          <div class="cfop-overview" id="detail-cfop-overview">
+            <div class="cfop-chart-wrap" id="detail-cfop-chart"></div>
+            <div class="cfop-legend" id="detail-cfop-legend"></div>
           </div>
+          <div class="cfop-phases-list" id="detail-cfop-phases"></div>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:5px;">
@@ -1736,6 +1917,105 @@
       <div class="modal-foot">
         <button class="btn" data-close-modal="modal-solve-detail">Close</button>
         <button class="btn btn-indigo" id="detail-replay-btn">3D Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Statistics & CFOP Analytics Modal -->
+  <div class="modal-backdrop" id="modal-analytics">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title">
+          <span>Session Statistics &amp; Analytics</span>
+        </div>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-analytics">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="session-row">
+          <select class="select" id="analytics-session-select" aria-label="Select Session for Analytics"></select>
+          <span class="badge" id="analytics-solve-count">0 solves</span>
+        </div>
+
+        <div class="analytics-kpi-grid">
+          <div class="detail-box">
+            <div class="micro-label">Session Mean</div>
+            <div class="detail-val" id="an-mean">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">PB Single</div>
+            <div class="detail-val" style="color:var(--amber);" id="an-pb-single">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">Avg Flow Index</div>
+            <div class="detail-val" style="color:var(--green);" id="an-avg-flow">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">Avg Total Pause</div>
+            <div class="detail-val" style="color:var(--accent);" id="an-avg-pause">-</div>
+          </div>
+        </div>
+
+        <!-- WCA Averages Table -->
+        <div class="cfop-section" style="padding:10px 12px;">
+          <div class="cfop-header">
+            <span class="micro-label">WCA Averages</span>
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-muted);" id="an-avg-tps">Avg: — moves · — TPS</span>
+          </div>
+          <table class="stats-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Current</th>
+                <th>PB (Best)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Single</td><td id="an-cur-single">-</td><td class="pb-val" id="an-tbl-pb-single">-</td></tr>
+              <tr><td>Ao5</td><td id="an-cur-ao5">-</td><td class="pb-val" id="an-pb-ao5">-</td></tr>
+              <tr><td>Ao12</td><td id="an-cur-ao12">-</td><td class="pb-val" id="an-pb-ao12">-</td></tr>
+              <tr><td>Ao50</td><td id="an-cur-ao50">-</td><td class="pb-val" id="an-pb-ao50">-</td></tr>
+              <tr><td>Ao100</td><td id="an-cur-ao100">-</td><td class="pb-val" id="an-pb-ao100">-</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Average CFOP Breakdown & Pie Chart -->
+        <div class="cfop-section" id="an-cfop-section">
+          <div class="cfop-header">
+            <span class="micro-label">Average CFOP Breakdown</span>
+            <span class="badge" id="an-cfop-count">0 analyzed</span>
+          </div>
+          <div class="cfop-overview" id="an-cfop-overview">
+            <div class="cfop-chart-wrap" id="an-cfop-chart"></div>
+            <div class="cfop-legend" id="an-cfop-legend"></div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="data-table" id="an-cfop-table">
+              <thead>
+                <tr>
+                  <th>Phase</th>
+                  <th>Avg Time</th>
+                  <th>Avg Moves</th>
+                  <th>Avg TPS</th>
+                  <th>Avg Pause</th>
+                </tr>
+              </thead>
+              <tbody id="an-cfop-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Expanded Session Trend -->
+        <div class="sparkline-box" style="padding:10px 12px;">
+          <div class="sparkline-head">
+            <span class="micro-label" style="font-size:10px;">Session Progression</span>
+            <span><span style="color:var(--accent);">●</span> Solve &nbsp; <span style="color:var(--green);">―</span> Ao5 &nbsp; <span style="color:var(--amber);">●</span> PB</span>
+          </div>
+          <svg class="analytics-trend-svg" id="analytics-trend-svg" viewBox="0 0 640 112" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-analytics">Close</button>
       </div>
     </div>
   </div>
@@ -1850,7 +2130,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.5</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.2.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1895,7 +2175,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.1.5';
+    const APP_VERSION = 'v1.2.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4074,8 +4354,489 @@
     }
 
     /* =========================================================================
-       12. WCA STATISTICS ENGINE, SPARKLINE & OVERALL TOP 100
+       12. WCA STATISTICS ENGINE, CFOP ANALYZER, SPARKLINE & OVERALL TOP 100
        ========================================================================= */
+    const PAUSE_THRESHOLD_MS = 350;
+
+    const CFOP_PHASE_META = [
+      { key: 'cross', label: 'Cross', color: '#38bdf8' },
+      { key: 'f2l',   label: 'F2L',   color: '#22c55e' },
+      { key: 'oll',   label: 'OLL',   color: '#f59e0b' },
+      { key: 'pll',   label: 'PLL',   color: '#818cf8' }
+    ];
+
+    // Color-neutral 6-face definitions for exact 54-facelet Cross / F2L / OLL detection
+    const CFOP_FACE_DEFS = [
+      {
+        face: 'D', name: 'Yellow', center: 31, oppBase: 0, oppCenter: 4, base: 27,
+        crossEdges: [[28, 25, 22], [32, 16, 13], [34, 52, 49], [30, 43, 40]],
+        f2lSides: [
+          [22, [21, 22, 23, 24, 25, 26]],
+          [13, [12, 13, 14, 15, 16, 17]],
+          [49, [48, 49, 50, 51, 52, 53]],
+          [40, [39, 40, 41, 42, 43, 44]]
+        ]
+      },
+      {
+        face: 'U', name: 'White', center: 4, oppBase: 27, oppCenter: 31, base: 0,
+        crossEdges: [[7, 19, 22], [5, 10, 13], [1, 46, 49], [3, 37, 40]],
+        f2lSides: [
+          [22, [18, 19, 20, 21, 22, 23]],
+          [13, [9, 10, 11, 12, 13, 14]],
+          [49, [45, 46, 47, 48, 49, 50]],
+          [40, [36, 37, 38, 39, 40, 41]]
+        ]
+      },
+      {
+        face: 'F', name: 'Green', center: 22, oppBase: 45, oppCenter: 49, base: 18,
+        crossEdges: [[19, 7, 4], [23, 12, 13], [25, 28, 31], [21, 41, 40]],
+        f2lSides: [
+          [4,  [3, 4, 5, 6, 7, 8]],
+          [13, [9, 10, 12, 13, 15, 16]],
+          [31, [27, 28, 29, 30, 31, 32]],
+          [40, [37, 38, 40, 41, 43, 44]]
+        ]
+      },
+      {
+        face: 'B', name: 'Blue', center: 49, oppBase: 18, oppCenter: 22, base: 45,
+        crossEdges: [[46, 1, 4], [48, 14, 13], [52, 34, 31], [50, 39, 40]],
+        f2lSides: [
+          [4,  [0, 1, 2, 3, 4, 5]],
+          [13, [10, 11, 13, 14, 16, 17]],
+          [31, [30, 31, 32, 33, 34, 35]],
+          [40, [36, 37, 39, 40, 42, 43]]
+        ]
+      },
+      {
+        face: 'R', name: 'Red', center: 13, oppBase: 36, oppCenter: 40, base: 9,
+        crossEdges: [[10, 5, 4], [12, 23, 22], [16, 32, 31], [14, 48, 49]],
+        f2lSides: [
+          [4,  [1, 2, 4, 5, 7, 8]],
+          [22, [19, 20, 22, 23, 25, 26]],
+          [31, [28, 29, 31, 32, 34, 35]],
+          [49, [45, 46, 48, 49, 51, 52]]
+        ]
+      },
+      {
+        face: 'L', name: 'Orange', center: 40, oppBase: 9, oppCenter: 13, base: 36,
+        crossEdges: [[37, 3, 4], [41, 21, 22], [43, 30, 31], [39, 50, 49]],
+        f2lSides: [
+          [4,  [0, 1, 3, 4, 6, 7]],
+          [22, [18, 19, 21, 22, 24, 25]],
+          [31, [27, 28, 30, 31, 33, 34]],
+          [49, [46, 47, 49, 50, 52, 53]]
+        ]
+      }
+    ];
+
+    function checkCFOPStates(f, def) {
+      const cColor = f[def.center];
+      let cross = true;
+      for (let i = 0; i < 4; i++) {
+        const [cIdx, sIdx, sCtr] = def.crossEdges[i];
+        if (f[cIdx] !== cColor || f[sIdx] !== f[sCtr]) {
+          cross = false;
+          break;
+        }
+      }
+      if (!cross) return { cross: false, f2l: false, oll: false };
+
+      let f2l = true;
+      for (let i = 0; i < 9; i++) {
+        if (f[def.base + i] !== cColor) { f2l = false; break; }
+      }
+      if (f2l) {
+        for (let s = 0; s < 4; s++) {
+          const [sCtr, idxs] = def.f2lSides[s];
+          const sc = f[sCtr];
+          for (let j = 0; j < idxs.length; j++) {
+            if (f[idxs[j]] !== sc) { f2l = false; break; }
+          }
+          if (!f2l) break;
+        }
+      }
+      if (!f2l) return { cross: true, f2l: false, oll: false };
+
+      let oll = true;
+      const oppColor = f[def.oppCenter];
+      for (let i = 0; i < 9; i++) {
+        if (f[def.oppBase + i] !== oppColor) { oll = false; break; }
+      }
+      return { cross: true, f2l: true, oll };
+    }
+
+    /**
+     * Analyzes a recorded solve into Cross, F2L, OLL, PLL with moves, time, TPS,
+     * pause time (gaps > 350ms), and overall Flow Index (0-100%).
+     */
+    function analyzeSolveCFOP(solve) {
+      if (!solve || !solve.startFacelets || !Array.isArray(solve.moves) || solve.moves.length === 0) {
+        return null;
+      }
+
+      const moves = solve.moves;
+      const n = moves.length;
+      const totalTimeMs = Math.max(1, solve.timeMs || (moves[n - 1]?.t || 1));
+      const eng = new CubeEngine(solve.startFacelets);
+
+      // Track first move index (0-based, or -1 if already solved at start) for each candidate cross face
+      const trackers = CFOP_FACE_DEFS.map((def, idx) => {
+        const st0 = checkCFOPStates(eng.f, def);
+        return {
+          def,
+          prefOrder: idx,
+          crossIdx: st0.cross ? -1 : null,
+          f2lIdx: st0.f2l ? -1 : null,
+          ollIdx: st0.oll ? -1 : null
+        };
+      });
+
+      for (let i = 0; i < n; i++) {
+        eng.applyMove(moves[i].move);
+        for (let k = 0; k < trackers.length; k++) {
+          const tr = trackers[k];
+          const st = checkCFOPStates(eng.f, tr.def);
+          if (tr.crossIdx === null && st.cross) tr.crossIdx = i;
+          if (tr.f2lIdx === null && st.f2l) {
+            tr.f2lIdx = i;
+            if (tr.crossIdx === null) tr.crossIdx = i;
+          }
+          if (tr.ollIdx === null && st.oll) {
+            tr.ollIdx = i;
+            if (tr.f2lIdx === null) tr.f2lIdx = i;
+            if (tr.crossIdx === null) tr.crossIdx = i;
+          }
+        }
+      }
+
+      // Select the true cross face: earliest F2L completion, tie-break by earliest Cross, then D/U preference
+      const valid = trackers.filter(tr => tr.f2lIdx !== null);
+      valid.sort((a, b) => {
+        if (a.f2lIdx !== b.f2lIdx) return a.f2lIdx - b.f2lIdx;
+        if (a.crossIdx !== b.crossIdx) return a.crossIdx - b.crossIdx;
+        return a.prefOrder - b.prefOrder;
+      });
+      const best = valid[0] || trackers[0];
+
+      const cEnd = best.crossIdx !== null ? best.crossIdx : -1;
+      const fEnd = best.f2lIdx !== null ? Math.max(cEnd, best.f2lIdx) : n - 1;
+      const oEnd = best.ollIdx !== null ? Math.max(fEnd, best.ollIdx) : n - 1;
+      const pEnd = n - 1;
+
+      const phaseRanges = [
+        { meta: CFOP_PHASE_META[0], start: 0,        end: cEnd },
+        { meta: CFOP_PHASE_META[1], start: cEnd + 1, end: fEnd },
+        { meta: CFOP_PHASE_META[2], start: fEnd + 1, end: oEnd },
+        { meta: CFOP_PHASE_META[3], start: oEnd + 1, end: pEnd }
+      ];
+
+      // Calculate inter-move gaps for pauses & Flow Index
+      const gaps = [];
+      let prevEndT = 0;
+      let totalPauseMs = 0;
+
+      const phases = phaseRanges.map((pr, pIdx) => {
+        const phaseMoves = [];
+        let phasePauseMs = 0;
+        const hasMoves = pr.end >= pr.start && pr.start < n;
+
+        if (hasMoves) {
+          for (let i = pr.start; i <= Math.min(pr.end, n - 1); i++) {
+            phaseMoves.push(moves[i].move);
+            if (i > 0) {
+              const gap = Math.max(0, moves[i].t - moves[i - 1].t);
+              gaps.push(gap);
+              if (gap > PAUSE_THRESHOLD_MS) {
+                const p = gap - PAUSE_THRESHOLD_MS;
+                phasePauseMs += p;
+                totalPauseMs += p;
+              }
+            }
+          }
+        }
+
+        let endT = prevEndT;
+        if (pIdx === 3) {
+          endT = totalTimeMs;
+        } else if (hasMoves) {
+          endT = Math.min(totalTimeMs, Math.max(prevEndT, moves[Math.min(pr.end, n - 1)].t));
+        }
+
+        const timeMs = Math.max(0, endT - prevEndT);
+        prevEndT = endT;
+
+        const moveCount = phaseMoves.length;
+        const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
+
+        return {
+          key: pr.meta.key,
+          label: pr.meta.label,
+          color: pr.meta.color,
+          moves: phaseMoves,
+          moveCount,
+          timeMs,
+          pct: totalTimeMs > 0 ? (timeMs / totalTimeMs) * 100 : 0,
+          tps,
+          pauseMs: phasePauseMs,
+          skipped: !hasMoves
+        };
+      });
+
+      // Compute Flow Index (0-100%): 65% active turning ratio + 35% cadence consistency
+      const activeRatio = Math.max(0, Math.min(1, 1 - (totalPauseMs / totalTimeMs)));
+      let consistency = 1;
+      if (gaps.length >= 2) {
+        const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        if (meanGap > 0) {
+          const variance = gaps.reduce((acc, g) => acc + Math.pow(g - meanGap, 2), 0) / gaps.length;
+          const cv = Math.sqrt(variance) / meanGap;
+          consistency = Math.max(0, 1 - Math.min(1, cv / 1.5));
+        }
+      }
+      const flowIndex = Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
+
+      return {
+        crossColor: best.def.name,
+        phases,
+        totalTimeMs,
+        totalPauseMs,
+        flowIndex,
+        totalMoves: n,
+        avgTps: n / Math.max(0.01, totalTimeMs / 1000)
+      };
+    }
+
+    function renderCFOPDonutSVG(phases, centerTop, centerBottom) {
+      const r = 50;
+      const circ = 2 * Math.PI * r;
+      const total = phases.reduce((acc, p) => acc + Math.max(0, p.timeMs), 0) || 1;
+      let offset = 0;
+
+      const arcs = phases.map(p => {
+        const frac = Math.max(0, p.timeMs) / total;
+        const len = frac * circ;
+        const dash = `${len.toFixed(2)} ${(circ - len).toFixed(2)}`;
+        const seg = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+        offset += len;
+        return seg;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 140 140" width="100%" height="100%" aria-label="CFOP Time Distribution">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#1e293b" stroke-width="18" />
+          ${arcs}
+          <text x="70" y="67" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="16" font-weight="700">${escapeHtml(centerTop)}</text>
+          <text x="70" y="84" text-anchor="middle" fill="#8b9bb4" font-family="ui-monospace, monospace" font-size="10.5">${escapeHtml(centerBottom)}</text>
+        </svg>
+      `;
+    }
+
+    function renderCFOPLegendHTML(phases) {
+      return phases.map(p => `
+        <div class="cfop-legend-row">
+          <span class="cfop-dot" style="background:${p.color};"></span>
+          <span style="font-weight:600; color:var(--text);">${p.label}</span>
+          <div class="cfop-bar-track"><div class="cfop-bar-fill" style="width:${Math.min(100, p.pct).toFixed(1)}%; background:${p.color};"></div></div>
+          <span style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted); white-space:nowrap;">${formatTime(p.timeMs)}s <span style="color:var(--text-dim);">(${Math.round(p.pct)}%)</span></span>
+        </div>
+      `).join('');
+    }
+
+    function renderSolveCFOPSection(solve) {
+      const section = document.getElementById('detail-cfop-section');
+      const chartEl = document.getElementById('detail-cfop-chart');
+      const legendEl = document.getElementById('detail-cfop-legend');
+      const phasesEl = document.getElementById('detail-cfop-phases');
+      const crossBadge = document.getElementById('detail-cfop-cross-badge');
+      const flowEl = document.getElementById('detail-flow');
+      const pauseEl = document.getElementById('detail-pause');
+
+      const analysis = analyzeSolveCFOP(solve);
+      if (!analysis) {
+        flowEl.textContent = '-';
+        flowEl.style.color = 'var(--text)';
+        pauseEl.textContent = '-';
+        crossBadge.textContent = 'Unavailable';
+        chartEl.innerHTML = '';
+        legendEl.innerHTML = '';
+        document.getElementById('detail-cfop-overview').style.display = 'none';
+        phasesEl.innerHTML = '<div class="empty-state" style="padding:12px;">Move-by-move CFOP data is unavailable for this solve.</div>';
+        return;
+      }
+
+      document.getElementById('detail-cfop-overview').style.display = 'grid';
+      flowEl.textContent = `${analysis.flowIndex}%`;
+      flowEl.style.color = analysis.flowIndex >= 75 ? 'var(--green)' : analysis.flowIndex >= 50 ? 'var(--amber)' : 'var(--red)';
+      pauseEl.textContent = `${formatTime(analysis.totalPauseMs)}s`;
+      crossBadge.textContent = `Cross: ${analysis.crossColor}`;
+
+      chartEl.innerHTML = renderCFOPDonutSVG(analysis.phases, `${formatTime(analysis.totalTimeMs)}s`, `Flow ${analysis.flowIndex}%`);
+      legendEl.innerHTML = renderCFOPLegendHTML(analysis.phases);
+
+      phasesEl.innerHTML = analysis.phases.map(p => `
+        <div class="cfop-phase-card">
+          <div class="cfop-phase-top">
+            <span class="cfop-phase-name">
+              <span class="cfop-dot" style="background:${p.color};"></span>
+              <span>${p.label}</span>
+              ${p.skipped ? '<span class="badge badge-green" style="font-size:9px; padding:1px 5px;">SKIP</span>' : ''}
+            </span>
+            <div class="cfop-phase-metrics">
+              <span><strong>${formatTime(p.timeMs)}s</strong> (${Math.round(p.pct)}%)</span>
+              <span><strong>${p.moveCount}</strong>m</span>
+              <span><strong>${p.tps.toFixed(2)}</strong> TPS</span>
+              <span>Pause <strong>${formatTime(p.pauseMs)}s</strong></span>
+            </div>
+          </div>
+          <div class="cfop-phase-moves">${p.moves.length ? escapeHtml(p.moves.join(' ')) : '<span style="color:var(--text-dim);">—</span>'}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderAnalyticsTrendSVG(solves) {
+      const svg = document.getElementById('analytics-trend-svg');
+      const valid = solves.map((s, idx) => ({ t: getEffectiveTimeMs(s), idx })).filter(x => x.t !== Infinity);
+      if (valid.length < 2) {
+        svg.innerHTML = '<text x="320" y="60" text-anchor="middle" fill="#5d6e87" font-size="12">Complete 2+ valid solves to view session progression</text>';
+        return;
+      }
+
+      const w = 640;
+      const h = 112;
+      const padX = 12;
+      const padY = 12;
+      const minT = Math.min(...valid.map(r => r.t));
+      const maxT = Math.max(...valid.map(r => r.t));
+      const range = Math.max(100, maxT - minT);
+
+      const pts = valid.map((r, i) => {
+        const x = padX + (i / (valid.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((r.t - minT) / range) * (h - padY * 2);
+        return { x, y, t: r.t };
+      });
+
+      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
+
+      // Moving Ao5 line
+      const ao5Pts = [];
+      for (let i = 4; i < valid.length; i++) {
+        const slice = valid.slice(i - 4, i + 1).map(v => v.t).sort((a, b) => a - b);
+        const avg = (slice[1] + slice[2] + slice[3]) / 3;
+        const x = pts[i].x;
+        const y = h - padY - ((avg - minT) / range) * (h - padY * 2);
+        ao5Pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+
+      let runningMin = Infinity;
+      let pbDots = '';
+      for (const p of pts) {
+        if (p.t < runningMin) {
+          runningMin = p.t;
+          pbDots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#f59e0b" />`;
+        }
+      }
+
+      svg.innerHTML = `
+        <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <line x1="${padX}" y1="${h / 2}" x2="${w - padX}" y2="${h / 2}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#1e293b" stroke-dasharray="3 3" />
+        <polygon points="${area}" fill="rgba(56,189,248,0.12)" />
+        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+        ${ao5Pts.length >= 2 ? `<polyline points="${ao5Pts.join(' ')}" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.9" />` : ''}
+        ${pbDots}
+      `;
+    }
+
+    function renderSessionAnalyticsModal() {
+      const user = getActiveUser();
+      const session = getActiveSession();
+
+      const sel = document.getElementById('analytics-session-select');
+      sel.innerHTML = '';
+      user.sessions.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = `${s.name} (${s.solves.length})`;
+        if (s.id === session.id) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      const st = computeSessionStats(session.solves);
+      document.getElementById('analytics-solve-count').textContent = `${st.count} solves`;
+      document.getElementById('an-mean').textContent = formatTime(st.mean);
+      document.getElementById('an-pb-single').textContent = formatTime(st.pbSingle);
+      document.getElementById('an-cur-single').textContent = formatTime(st.curSingle);
+      document.getElementById('an-tbl-pb-single').textContent = formatTime(st.pbSingle);
+      document.getElementById('an-cur-ao5').textContent = formatTime(st.ao5.cur);
+      document.getElementById('an-pb-ao5').textContent = formatTime(st.ao5.pb);
+      document.getElementById('an-cur-ao12').textContent = formatTime(st.ao12.cur);
+      document.getElementById('an-pb-ao12').textContent = formatTime(st.ao12.pb);
+      document.getElementById('an-cur-ao50').textContent = formatTime(st.ao50.cur);
+      document.getElementById('an-pb-ao50').textContent = formatTime(st.ao50.pb);
+      document.getElementById('an-cur-ao100').textContent = formatTime(st.ao100.cur);
+      document.getElementById('an-pb-ao100').textContent = formatTime(st.ao100.pb);
+
+      renderAnalyticsTrendSVG(session.solves);
+
+      // Aggregate CFOP analysis across all valid, analyzable solves in the session
+      const analyzed = [];
+      for (const s of session.solves) {
+        if (s.penalty === 'DNF') continue;
+        const res = analyzeSolveCFOP(s);
+        if (res) analyzed.push(res);
+      }
+
+      document.getElementById('an-cfop-count').textContent = `${analyzed.length} analyzed`;
+
+      if (!analyzed.length) {
+        document.getElementById('an-avg-flow').textContent = '-';
+        document.getElementById('an-avg-pause').textContent = '-';
+        document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
+        document.getElementById('an-cfop-overview').style.display = 'none';
+        document.getElementById('an-cfop-tbody').innerHTML = '<tr><td colspan="5" class="empty-state" style="padding:14px;">Complete a solve to see CFOP phase analytics.</td></tr>';
+        return;
+      }
+
+      document.getElementById('an-cfop-overview').style.display = 'grid';
+      const cnt = analyzed.length;
+      const avgFlow = Math.round(analyzed.reduce((a, r) => a + r.flowIndex, 0) / cnt);
+      const avgPause = analyzed.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
+      const avgMoves = analyzed.reduce((a, r) => a + r.totalMoves, 0) / cnt;
+      const avgTps = analyzed.reduce((a, r) => a + r.avgTps, 0) / cnt;
+      const avgTotalTime = analyzed.reduce((a, r) => a + r.totalTimeMs, 0) / cnt;
+
+      document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
+      document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
+      document.getElementById('an-avg-tps').textContent = `Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
+
+      const avgPhases = CFOP_PHASE_META.map((meta, pIdx) => {
+        const timeMs = analyzed.reduce((a, r) => a + r.phases[pIdx].timeMs, 0) / cnt;
+        const moveCount = analyzed.reduce((a, r) => a + r.phases[pIdx].moveCount, 0) / cnt;
+        const pauseMs = analyzed.reduce((a, r) => a + r.phases[pIdx].pauseMs, 0) / cnt;
+        const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
+        const pct = avgTotalTime > 0 ? (timeMs / avgTotalTime) * 100 : 0;
+        return { ...meta, timeMs, moveCount, pauseMs, tps, pct };
+      });
+
+      document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(avgPhases, `${formatTime(avgTotalTime)}s`, `Flow ${avgFlow}%`);
+      document.getElementById('an-cfop-legend').innerHTML = renderCFOPLegendHTML(avgPhases);
+
+      document.getElementById('an-cfop-tbody').innerHTML = avgPhases.map(p => `
+        <tr>
+          <td style="white-space:nowrap;">
+            <span style="display:inline-flex; align-items:center; gap:6px; font-weight:600;">
+              <span class="cfop-dot" style="background:${p.color};"></span>${p.label}
+            </span>
+          </td>
+          <td style="font-family:var(--font-mono); white-space:nowrap;">${formatTime(p.timeMs)}s <span style="color:var(--text-dim);">(${Math.round(p.pct)}%)</span></td>
+          <td style="font-family:var(--font-mono);">${p.moveCount.toFixed(1)}</td>
+          <td style="font-family:var(--font-mono);">${p.tps.toFixed(2)}</td>
+          <td style="font-family:var(--font-mono); color:var(--text-muted);">${formatTime(p.pauseMs)}s</td>
+        </tr>
+      `).join('');
+    }
+
     function getEffectiveTimeMs(solve) {
       if (!solve || solve.penalty === 'DNF') return Infinity;
       return solve.timeMs + (solve.penalty === '+2' ? 2000 : 0);
@@ -4304,8 +5065,7 @@
       document.getElementById('detail-time').textContent = formatSolveTime(solve);
       document.getElementById('detail-tps').textContent = `${mv} / ${tps}`;
       document.getElementById('detail-rank').textContent = rankIdx >= 0 ? `#${rankIdx + 1}` : 'Unranked';
-      document.getElementById('detail-user').textContent = user.name;
-      document.getElementById('detail-session').textContent = session.name;
+      document.getElementById('detail-user-session').textContent = `${user.name} · ${session.name}`;
       document.getElementById('detail-date').textContent = new Date(solve.date).toLocaleString();
       document.getElementById('detail-scramble').textContent = solve.scramble || '—';
 
@@ -4313,6 +5073,7 @@
       document.getElementById('detail-pen-p2').className = 'btn btn-sm' + (solve.penalty === '+2' ? ' btn-amber' : '');
       document.getElementById('detail-pen-dnf').className = 'btn btn-sm' + (solve.penalty === 'DNF' ? ' btn-red' : '');
 
+      renderSolveCFOPSection(solve);
       openModal('modal-solve-detail');
     }
 
@@ -4560,6 +5321,16 @@
     document.getElementById('btn-settings').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
     document.getElementById('btn-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
     document.getElementById('btn-side-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
+    const openAnalyticsModal = () => { renderSessionAnalyticsModal(); openModal('modal-analytics'); };
+    document.getElementById('btn-analytics').onclick = openAnalyticsModal;
+    document.getElementById('btn-side-analytics').onclick = openAnalyticsModal;
+    document.getElementById('analytics-session-select').onchange = (e) => {
+      getActiveUser().activeSessionId = e.target.value;
+      saveState();
+      renderAllStatsAndSolves();
+      updateTimerUI();
+      renderSessionAnalyticsModal();
+    };
     document.getElementById('btn-bluetooth').onclick = () => {
       document.getElementById('bt-support-notice').style.display = navigator.bluetooth ? 'none' : 'block';
       if (btState.connected && btState.conn) {
