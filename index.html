@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0f17" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -66,6 +66,7 @@
       font-family: var(--font-sans);
       font-size: 14px;
       line-height: 1.4;
+      touch-action: manipulation;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -1337,7 +1338,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.1.2</span>
+        <span class="version-tag" id="header-version">v1.1.3</span>
       </div>
 
       <div class="header-actions">
@@ -1817,7 +1818,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1862,7 +1863,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.1.2';
+    const APP_VERSION = 'v1.1.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2608,7 +2609,10 @@
 
         this.userQuat = getErgonomicTiltQuaternion();
         this.targetQuat = this.userQuat.clone();
-        this.gyroQuat = null;
+        this.gyroRawQuat = null;
+        this.gyroZeroInv = null;
+        this.gyroDelta = new THREE.Quaternion();
+        this.combinedQuat = new THREE.Quaternion();
         this.useGyro = false;
 
         this.buildCube(this.style);
@@ -2855,6 +2859,27 @@
         this.userZoomed = false;
         this.setOrientation(topFace, false);
         this.cameraDist = this.getResponsiveCameraDist();
+        // Recalibrate gyro zero reference so Recenter works immediately with Gyro ON
+        if (this.gyroRawQuat) {
+          this.gyroZeroInv = this.gyroRawQuat.clone().invert();
+        }
+      }
+
+      setGyroQuaternion(q) {
+        const norm = q.clone().normalize();
+        if (!this.gyroZeroInv) {
+          this.gyroZeroInv = norm.clone().invert();
+        }
+        this.gyroRawQuat = norm;
+      }
+
+      resetGyroReference() {
+        this.gyroZeroInv = this.gyroRawQuat ? this.gyroRawQuat.clone().invert() : null;
+      }
+
+      clearGyro() {
+        this.gyroRawQuat = null;
+        this.gyroZeroInv = null;
       }
 
       setGyroQuaternion(q) {
@@ -3003,10 +3028,14 @@
 
         this.camera.position.z += (this.cameraDist - this.camera.position.z) * 0.16;
 
-        if (this.useGyro && this.gyroQuat && !replayState.active) {
-          this.cubeRoot.quaternion.slerp(this.gyroQuat, 0.25);
+        this.userQuat.slerp(this.targetQuat, 0.18);
+
+        if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv && !replayState.active) {
+          // Apply relative physical gyro motion on top of user's manual/recentered view
+          this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
+          this.combinedQuat.copy(this.userQuat).multiply(this.gyroDelta).normalize();
+          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.28);
         } else {
-          this.userQuat.slerp(this.targetQuat, 0.18);
           this.cubeRoot.quaternion.copy(this.userQuat);
         }
 
@@ -3232,6 +3261,7 @@
       btState.conn = null;
       btState.sub = null;
       btState.battery = null;
+      cube3d.clearGyro();
       updateBluetoothUI();
       showToast('Smart Cube disconnected', 'warn');
     }
@@ -3269,6 +3299,7 @@
 
     function updateBluetoothUI() {
       const dot = document.getElementById('bt-status-dot');
+      const headerBtn = document.getElementById('btn-bluetooth');
       const headerLabel = document.getElementById('bt-header-label');
       const headerBatt = document.getElementById('bt-header-battery');
       const modalDev = document.getElementById('bt-modal-device');
@@ -3280,15 +3311,12 @@
 
       if (btState.connected) {
         dot.className = 'status-dot connected';
-        headerLabel.textContent = btState.deviceName || 'Smart Cube';
-        if (btState.battery !== null) {
-          headerBatt.style.display = 'inline';
-          headerBatt.textContent = `${btState.battery}%`;
-          battRow.textContent = `Battery: ${btState.battery}%`;
-        } else {
-          headerBatt.style.display = 'none';
-          battRow.textContent = 'Battery: Reading...';
-        }
+        // Show battery percentage instead of cube name in the top-right header pill
+        headerLabel.style.display = 'none';
+        headerBatt.style.display = 'inline';
+        headerBatt.textContent = btState.battery !== null ? `${btState.battery}%` : '--%';
+        headerBtn.title = `${btState.deviceName || 'Smart Cube'} (${btState.battery !== null ? btState.battery + '%' : 'Reading battery...'})`;
+        battRow.textContent = btState.battery !== null ? `Battery: ${btState.battery}%` : 'Battery: Reading...';
         modalDev.textContent = btState.deviceName || 'Smart Cube';
         modalSub.textContent = btState.mac ? `MAC: ${btState.mac}` : 'Connected via Bluetooth';
         btnConnect.style.display = 'none';
@@ -3296,15 +3324,19 @@
         connControls.style.display = 'flex';
       } else if (btState.connecting) {
         dot.className = 'status-dot connecting';
+        headerLabel.style.display = 'inline';
         headerLabel.textContent = 'Connecting...';
         headerBatt.style.display = 'none';
+        headerBtn.title = 'Connecting to Smart Cube...';
         modalDev.textContent = 'Connecting...';
         modalSub.textContent = 'Select your Smart Cube in the browser dialog';
         btnConnect.disabled = true;
       } else {
         dot.className = 'status-dot';
+        headerLabel.style.display = 'inline';
         headerLabel.textContent = 'Connect Cube';
         headerBatt.style.display = 'none';
+        headerBtn.title = 'Smart Cube Bluetooth Manager';
         modalDev.textContent = 'No Smart Cube Connected';
         modalSub.textContent = 'Scan and pair a compatible Bluetooth smart cube';
         btnConnect.style.display = 'inline-flex';
@@ -4311,7 +4343,10 @@
 
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
-      cube3d.useGyro = s.gyroEnabled;
+      if (cube3d.useGyro !== s.gyroEnabled) {
+        cube3d.useGyro = s.gyroEnabled;
+        if (s.gyroEnabled) cube3d.resetGyroReference();
+      }
 
       document.getElementById('set-audio-switch').classList.toggle('on', s.audioEnabled);
       document.getElementById('set-replay-top').value = s.replayTopFace || 'yellow';
