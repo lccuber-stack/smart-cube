@@ -1939,7 +1939,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.3</span>
+        <span class="version-tag" id="header-version">v1.4.4</span>
       </div>
 
       <div class="header-actions">
@@ -2676,7 +2676,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2721,7 +2721,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.3';
+    const APP_VERSION = 'v1.4.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4091,6 +4091,10 @@
         this.animQueue.push({ move, finalFacelets, durationMs });
       }
 
+      enqueueAnimSpec(animSpec, finalFacelets, durationMs = 115) {
+        this.animQueue.push({ animSpec, finalFacelets, durationMs });
+      }
+
       clearAnimationsAndSync(faceletsStr) {
         if (this.activeAnim) {
           this._finishActiveAnim(false);
@@ -4160,33 +4164,46 @@
       _startNextAnim() {
         if (this.activeAnim || this.animQueue.length === 0) return;
         const item = this.animQueue.shift();
-        const face = item.move[0];
-        const mod = item.move.slice(1);
-        const def = MOVE_AXES[face];
-        if (!def) {
-          this.syncFromFacelets(item.finalFacelets);
-          return;
+
+        let axis, layerCoord, layers, targetAngle;
+        if (item.animSpec) {
+          axis = item.animSpec.axis;
+          layerCoord = item.animSpec.layerCoord;
+          layers = item.animSpec.layers;
+          targetAngle = item.animSpec.targetAngle;
+        } else {
+          const face = item.move[0];
+          const mod = item.move.slice(1);
+          const def = MOVE_AXES[face];
+          if (!def) {
+            this.syncFromFacelets(item.finalFacelets);
+            return;
+          }
+          axis = def.axis;
+          layerCoord = def.layerCoord;
+          layers = [def.layerVal];
+          targetAngle = def.cwAngle;
+          if (mod === "'") targetAngle = -def.cwAngle;
+          else if (mod === '2') targetAngle = def.cwAngle * 2;
         }
 
-        let targetAngle = def.cwAngle;
-        if (mod === "'") targetAngle = -def.cwAngle;
-        else if (mod === '2') targetAngle = def.cwAngle * 2;
-
         const speedFactor = this.animQueue.length > 2 ? 0.55 : 1;
-        const duration = Math.max(40, item.durationMs * speedFactor);
+        const isDouble = Math.abs(Math.abs(targetAngle) - Math.PI) < 0.05;
+        const baseDur = isDouble ? item.durationMs * 1.25 : item.durationMs;
+        const duration = Math.max(40, baseDur * speedFactor);
 
         this.turnPivot.rotation.set(0, 0, 0);
         const moving = [];
         for (const c of this.cubies) {
-          const coord = def.layerCoord === 'x' ? c.userData.gx : def.layerCoord === 'y' ? c.userData.gy : c.userData.gz;
-          if (coord === def.layerVal) {
+          const coord = layerCoord === 'x' ? c.userData.gx : layerCoord === 'y' ? c.userData.gy : c.userData.gz;
+          if (layers.includes(coord)) {
             this.turnPivot.add(c);
             moving.push(c);
           }
         }
 
         this.activeAnim = {
-          axis: def.axis,
+          axis,
           targetAngle,
           duration,
           elapsed: 0,
@@ -5232,22 +5249,34 @@
       playChime('start');
       updateTimerUI();
 
+      let cachedRawLen = 0;
+      let cachedNormLen = 0;
+      const getLiveMoveCount = () => {
+        if (timerState.moves.length !== cachedRawLen) {
+          cachedRawLen = timerState.moves.length;
+          const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+          cachedNormLen = normalizeMoves(timerState.moves, flickWin).length;
+        }
+        return cachedNormLen;
+      };
+
       const loop = () => {
         if (timerState.phase !== 'SOLVING') return;
         const cur = performance.now();
+        const normCount = getLiveMoveCount();
         if (is3BLDExec) {
           timerState.execTimeMs = cur - timerState.execStart;
           timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
           document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
           const sec = Math.max(0.01, timerState.execTimeMs / 1000);
-          const tps = (timerState.moves.length / sec).toFixed(2);
+          const tps = (normCount / sec).toFixed(2);
           document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${tps} TPS`;
         } else {
           timerState.elapsedMs = cur - timerState.startTime;
           document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
           const sec = Math.max(0.01, timerState.elapsedMs / 1000);
-          const tps = (timerState.moves.length / sec).toFixed(2);
-          document.getElementById('live-metrics').textContent = `${timerState.moves.length} moves · ${tps} TPS`;
+          const tps = (normCount / sec).toFixed(2);
+          document.getElementById('live-metrics').textContent = `${normCount} moves · ${tps} TPS`;
         }
         timerState.rafId = requestAnimationFrame(loop);
       };
@@ -5501,6 +5530,7 @@
     const replayState = {
       active: false,
       solve: null,
+      steps: [],
       playing: false,
       speed: 1,
       currentIndex: 0,
@@ -5516,6 +5546,108 @@
       rafId: null,
       engine: new CubeEngine()
     };
+
+    /**
+     * Converts a normalized step's physical raw moves (single turn, double-flick R+R,
+     * or opposite-face slice R'+L / R'+L2+R') into a single smooth 3D rotation spec.
+     */
+    function computePhysicalAnimSpec(physMoves) {
+      if (!Array.isArray(physMoves) || !physMoves.length) return null;
+      const faceAxis = { R: 'x', L: 'x', U: 'y', D: 'y', F: 'z', B: 'z' };
+      const axisSet = new Set();
+      const layerAngles = new Map();
+
+      for (const mv of physMoves) {
+        if (!mv) continue;
+        const face = mv[0];
+        const mod = mv.slice(1);
+        const def = MOVE_AXES[face];
+        if (!def) return null;
+        axisSet.add(faceAxis[face]);
+        let angle = def.cwAngle;
+        if (mod === "'") angle = -def.cwAngle;
+        else if (mod === '2') angle = def.cwAngle * 2;
+        layerAngles.set(def.layerVal, (layerAngles.get(def.layerVal) || 0) + angle);
+      }
+
+      if (axisSet.size !== 1) return null;
+      const layerCoord = axisSet.values().next().value;
+      const axisVec = layerCoord === 'x'
+        ? new THREE.Vector3(1, 0, 0)
+        : layerCoord === 'y'
+          ? new THREE.Vector3(0, 1, 0)
+          : new THREE.Vector3(0, 0, 1);
+
+      const layers = [];
+      let targetAngle = null;
+      for (const [layerVal, rawAng] of layerAngles.entries()) {
+        const halfTurns = Math.round(rawAng / (Math.PI / 2));
+        if (halfTurns % 4 === 0) continue;
+        const mod4 = ((halfTurns % 4) + 4) % 4;
+        let ang;
+        if (mod4 === 1) ang = Math.PI / 2;
+        else if (mod4 === 3) ang = -Math.PI / 2;
+        else ang = rawAng < 0 ? -Math.PI : Math.PI;
+
+        layers.push(layerVal);
+        if (targetAngle === null) {
+          targetAngle = ang;
+        } else if (Math.abs(Math.abs(targetAngle) - Math.PI) < 0.01 && Math.abs(Math.abs(ang) - Math.PI) < 0.01) {
+          // Opposite 180° turns spin together in one unified direction
+        } else if (Math.abs(targetAngle - ang) > 0.01) {
+          return null;
+        }
+      }
+
+      if (!layers.length || targetAngle === null) return null;
+      return { axis: axisVec, layerCoord, layers, targetAngle };
+    }
+
+    function buildReplaySteps(solve) {
+      const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
+      if (!rawMoves.length) return [];
+      const settings = getActiveUser().settings;
+      const flickWin = settings.doubleFlickWindowMs || 160;
+      const ori = getReplayOrientation(solve);
+      const orientedRaw = ori.is3BLD
+        ? remapMovesForOrientation(rawMoves, ori.topColor, ori.frontColor)
+        : remapMovesForTopFace(rawMoves, ori.topFace);
+      const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true });
+      return norm.map(step => {
+        const physSlice = rawMoves.slice(step.rawStart, step.rawEnd + 1).map(m => m.move);
+        return {
+          move: step.move,
+          t: step.t,
+          startT: step.startT,
+          physMoves: physSlice,
+          animSpec: computePhysicalAnimSpec(physSlice)
+        };
+      });
+    }
+
+    function refreshReplaySteps() {
+      if (!replayState.active || !replayState.solve) return;
+      if (replayState.playing) toggleReplayPlay();
+      const prevIdx = replayState.currentIndex;
+      const prevLen = replayState.steps.length;
+      replayState.steps = buildReplaySteps(replayState.solve);
+      const scrubber = document.getElementById('replay-scrubber');
+      scrubber.min = '0';
+      scrubber.max = String(replayState.steps.length);
+
+      let newIdx = 0;
+      if (prevIdx === 0) {
+        newIdx = 0;
+      } else if (prevLen > 0 && prevIdx >= prevLen) {
+        newIdx = replayState.steps.length;
+      } else {
+        for (let i = 0; i < replayState.steps.length; i++) {
+          if ((replayState.steps[i].t || 0) <= replayState.currentExecMs) newIdx = i + 1;
+          else break;
+        }
+      }
+      replayJumpTo(newIdx, false);
+    }
 
     function getReplayOrientation(solve) {
       const settings = getActiveUser().settings;
@@ -5626,6 +5758,7 @@
       const frames = Array.isArray(solve.gyroFrames) && solve.gyroFrames.length > 0 ? solve.gyroFrames : null;
       replayState.active = true;
       replayState.solve = solve;
+      replayState.steps = buildReplaySteps(solve);
       replayState.playing = false;
       replayState.currentIndex = 0;
       replayState.memoOffsetMs = memoOffsetMs;
@@ -5654,7 +5787,7 @@
 
       const scrubber = document.getElementById('replay-scrubber');
       scrubber.min = '0';
-      scrubber.max = String((solve.moves || []).length);
+      scrubber.max = String(replayState.steps.length);
       scrubber.value = '0';
 
       renderReplayMoveStrip();
@@ -5671,6 +5804,7 @@
       if (replayState.rafId) cancelAnimationFrame(replayState.rafId);
       replayState.active = false;
       replayState.solve = null;
+      replayState.steps = [];
       replayState.hasGyro = false;
       replayState.gyroBaseInv = null;
       replayState.gyroOrientQuat = null;
@@ -5694,17 +5828,26 @@
 
     function replayJumpTo(index, animateSingle = false) {
       if (!replayState.active || !replayState.solve) return;
-      const moves = replayState.solve.moves || [];
-      const target = Math.max(0, Math.min(moves.length, index));
+      const steps = replayState.steps || [];
+      const target = Math.max(0, Math.min(steps.length, index));
 
       if (animateSingle && target === replayState.currentIndex + 1) {
-        const mv = moves[target - 1].move;
-        replayState.engine.applyMove(mv);
-        cube3d.enqueueMove(mv, replayState.engine.toString(), Math.max(45, 130 / replayState.speed));
+        const step = steps[target - 1];
+        for (const pm of step.physMoves) {
+          replayState.engine.applyMove(pm);
+        }
+        const dur = Math.max(45, 130 / replayState.speed);
+        if (step.animSpec) {
+          cube3d.enqueueAnimSpec(step.animSpec, replayState.engine.toString(), dur);
+        } else {
+          cube3d.clearAnimationsAndSync(replayState.engine.toString());
+        }
       } else {
         replayState.engine.setFacelets(replayState.solve.startFacelets);
         for (let i = 0; i < target; i++) {
-          replayState.engine.applyMove(moves[i].move);
+          for (const pm of steps[i].physMoves) {
+            replayState.engine.applyMove(pm);
+          }
         }
         cube3d.clearAnimationsAndSync(replayState.engine.toString());
       }
@@ -5712,7 +5855,7 @@
       replayState.currentIndex = target;
       replayState.currentExecMs = target === 0
         ? 0
-        : (target >= moves.length ? replayState.execDurationMs : Math.max(0, moves[target - 1].t || 0));
+        : (target >= steps.length ? replayState.execDurationMs : Math.max(0, steps[target - 1].t || 0));
       document.getElementById('replay-scrubber').value = String(target);
       updateReplayGyro(replayState.currentExecMs);
       renderReplayMoveStrip();
@@ -5721,8 +5864,8 @@
 
     function toggleReplayPlay() {
       if (!replayState.active || !replayState.solve) return;
-      const moves = replayState.solve.moves || [];
-      if (!moves.length) {
+      const steps = replayState.steps || [];
+      if (!steps.length) {
         showToast('No execution moves recorded for this solve', 'warn');
         return;
       }
@@ -5734,7 +5877,7 @@
         return;
       }
 
-      if (replayState.currentIndex >= moves.length) {
+      if (replayState.currentIndex >= steps.length) {
         replayJumpTo(0, false);
       }
 
@@ -5749,10 +5892,17 @@
         replayState.lastTick = now;
         replayState.currentExecMs = Math.min(replayState.execDurationMs, replayState.currentExecMs + dt);
 
-        while (replayState.currentIndex < moves.length && (moves[replayState.currentIndex].t || 0) <= replayState.currentExecMs) {
-          const mv = moves[replayState.currentIndex].move;
-          replayState.engine.applyMove(mv);
-          cube3d.enqueueMove(mv, replayState.engine.toString(), Math.max(40, 120 / replayState.speed));
+        while (replayState.currentIndex < steps.length && (steps[replayState.currentIndex].startT || 0) <= replayState.currentExecMs) {
+          const step = steps[replayState.currentIndex];
+          for (const pm of step.physMoves) {
+            replayState.engine.applyMove(pm);
+          }
+          const dur = Math.max(40, 120 / replayState.speed);
+          if (step.animSpec) {
+            cube3d.enqueueAnimSpec(step.animSpec, replayState.engine.toString(), dur);
+          } else {
+            cube3d.clearAnimationsAndSync(replayState.engine.toString());
+          }
           replayState.currentIndex++;
         }
 
@@ -5761,7 +5911,7 @@
         renderReplayMoveStrip();
         updateReplayMetrics();
 
-        if (replayState.currentExecMs >= replayState.execDurationMs && replayState.currentIndex >= moves.length) {
+        if (replayState.currentExecMs >= replayState.execDurationMs && replayState.currentIndex >= steps.length) {
           replayState.playing = false;
           document.getElementById('replay-play-btn').textContent = 'Play';
           return;
@@ -5785,7 +5935,7 @@
       document.getElementById('timer-display').textContent = formatTime(totalDisplayMs);
       const execSec = Math.max(0.01, replayState.currentExecMs / 1000);
       const tps = replayState.currentIndex > 0 ? (replayState.currentIndex / execSec).toFixed(2) : '0.00';
-      const totalMoves = (replayState.solve.moves || []).length;
+      const totalMoves = (replayState.steps || []).length;
       if (replayState.solve.is3BLD) {
         document.getElementById('live-metrics').textContent = `Memo ${formatTime(replayState.memoOffsetMs)}s · Exec ${formatTime(replayState.currentExecMs)}s · ${replayState.currentIndex}/${totalMoves}m · ${tps} TPS`;
       } else {
@@ -5796,22 +5946,21 @@
     function renderReplayMoveStrip() {
       const strip = document.getElementById('replay-moves-strip');
       if (!strip || !replayState.solve) return;
-      const moves = replayState.solve.moves || [];
+      const steps = replayState.steps || [];
       const ori = getReplayOrientation(replayState.solve);
-      const solveKey = `${replayState.solve.id || ''}|${ori.key}`;
-      if (strip.dataset.solveKey !== solveKey || strip.childElementCount !== moves.length) {
+      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+      const solveKey = `${replayState.solve.id || ''}|${ori.key}|${flickWin}`;
+      if (strip.dataset.solveKey !== solveKey || strip.childElementCount !== steps.length) {
         strip.dataset.solveKey = solveKey;
         strip.innerHTML = '';
-        if (!moves.length) {
+        if (!steps.length) {
           strip.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">No execution moves recorded</span>';
           return;
         }
-        moves.forEach((m, idx) => {
+        steps.forEach((step, idx) => {
           const el = document.createElement('span');
           el.className = 'r-move';
-          el.textContent = ori.is3BLD
-            ? remapMoveForOrientation(m.move, ori.topColor, ori.frontColor)
-            : remapMoveForTopFace(m.move, ori.topFace);
+          el.textContent = step.move;
           el.onclick = () => {
             if (replayState.playing) toggleReplayPlay();
             replayJumpTo(idx + 1, false);
@@ -5819,7 +5968,7 @@
           strip.appendChild(el);
         });
       }
-      if (!moves.length) return;
+      if (!steps.length) return;
       const children = strip.children;
       for (let i = 0; i < children.length; i++) {
         const cls = i === replayState.currentIndex - 1 ? 'r-move active' : (i < replayState.currentIndex ? 'r-move past' : 'r-move');
@@ -8451,7 +8600,7 @@
       if (replayState.active && !replayState.solve?.is3BLD) {
         applyReplayOrientation(replayState.solve, false);
         updateReplayGyro(replayState.currentExecMs);
-        renderReplayMoveStrip();
+        refreshReplaySteps();
       }
     };
 
@@ -8464,7 +8613,7 @@
       if (replayState.active && replayState.solve?.is3BLD) {
         applyReplayOrientation(replayState.solve, false);
         updateReplayGyro(replayState.currentExecMs);
-        renderReplayMoveStrip();
+        refreshReplaySteps();
       }
       if (activeDetailContext?.solve?.is3BLD && document.getElementById('modal-solve-detail')?.classList.contains('open')) {
         openSolveDetails(activeDetailContext.solve, activeDetailContext.userId, activeDetailContext.sessionId);
@@ -8487,6 +8636,9 @@
       document.getElementById('set-flick-val').textContent = `${val} ms`;
       saveState();
       renderAllStatsAndSolves();
+      if (replayState.active) {
+        refreshReplaySteps();
+      }
       if (activeDetailContext && document.getElementById('modal-solve-detail')?.classList.contains('open')) {
         openSolveDetails(activeDetailContext.solve, activeDetailContext.userId, activeDetailContext.sessionId);
       }
