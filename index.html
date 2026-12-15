@@ -521,56 +521,13 @@
       bottom: 10px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
       pointer-events: none;
       z-index: 4;
     }
 
     .cube-footer > * { pointer-events: auto; }
-
-    .moves-strip-mini {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text-muted);
-      background: rgba(11, 15, 23, 0.84);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 4px 9px;
-      max-width: 72%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    /* Collapsible Virtual Cube Test Toolbar */
-    .virtual-toolbar {
-      display: none;
-      flex-direction: column;
-      gap: 7px;
-      padding: 9px 12px;
-      border-top: 1px solid var(--border);
-      background: var(--bg-elev);
-      flex-shrink: 0;
-      z-index: 5;
-    }
-
-    .virtual-toolbar.open { display: flex; }
-
-    .virtual-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      align-items: center;
-    }
-
-    .v-move-btn {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      min-width: 34px;
-      height: 28px;
-      padding: 0 7px;
-    }
 
     /* Replay Bar */
     .replay-panel {
@@ -1231,7 +1188,6 @@
       }
 
       .cube-footer { bottom: 7px; left: 8px; right: 8px; }
-      .moves-strip-mini { font-size: 10.5px; padding: 3px 7px; }
 
       /* Compact replay controls on iPhone portrait */
       .replay-panel { padding: 6px 8px; gap: 5px; }
@@ -1348,7 +1304,6 @@
         background: rgba(18, 25, 39, 0.85);
       }
       .cube-footer { bottom: 6px; left: 8px; right: 8px; }
-      .moves-strip-mini { font-size: 10px; padding: 2px 6px; }
 
       /* Compact replay controls in landscape */
       .replay-panel { padding: 5px 8px; gap: 4px; }
@@ -1382,7 +1337,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.1.1</span>
+        <span class="version-tag" id="header-version">v1.1.2</span>
       </div>
 
       <div class="header-actions">
@@ -1402,10 +1357,6 @@
           <span class="status-dot" id="bt-status-dot"></span>
           <span id="bt-header-label">Connect Cube</span>
           <span id="bt-header-battery" style="display:none; font-family:var(--font-mono); font-size:11px; color:var(--green);"></span>
-        </button>
-
-        <button class="btn btn-icon" id="btn-virtual-toggle" title="Toggle Virtual Cube Test Toolbar">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>
         </button>
 
         <button class="btn btn-accent" id="btn-install-header" style="display:none;" title="Install Smart Cube">
@@ -1462,7 +1413,6 @@
             </div>
           </div>
           <div class="timer-controls">
-            <button class="btn btn-green btn-sm" id="btn-arm-timer">Arm Timer</button>
             <button class="btn btn-indigo btn-sm" id="btn-replay-last" style="display:none;">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               <span>Replay Solve</span>
@@ -1491,7 +1441,6 @@
 
           <div class="cube-stage" id="cube-stage">
             <div class="cube-footer">
-              <div class="moves-strip-mini" id="recent-moves-label">Moves: —</div>
               <span class="badge badge-green" id="cube-state-badge">SOLVED</span>
             </div>
           </div>
@@ -1516,18 +1465,6 @@
             </div>
             <input type="range" class="replay-scrubber" id="replay-scrubber" min="0" max="0" value="0" />
             <div class="replay-moves-strip" id="replay-moves-strip"></div>
-          </div>
-
-          <!-- Collapsible Virtual Cube Test Toolbar -->
-          <div class="virtual-toolbar" id="virtual-toolbar">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span class="micro-label">Virtual Cube Test Toolbar</span>
-              <div style="display:flex; gap:6px;">
-                <button class="btn btn-sm btn-accent" id="btn-virtual-scramble">Apply Scramble</button>
-                <button class="btn btn-sm btn-green" id="btn-virtual-finish">Finish Solve</button>
-              </div>
-            </div>
-            <div class="virtual-grid" id="virtual-moves-grid"></div>
           </div>
         </section>
       </div>
@@ -1608,7 +1545,7 @@
       </div>
       <div class="modal-body">
         <div class="notice-box" id="bt-support-notice" style="display:none;">
-          Web Bluetooth is not available in this browser. Use <strong>Chrome</strong> or <strong>Edge</strong> on desktop/Android, or <strong>Bluefy</strong> on iOS/iPadOS. You can also test all features using the Virtual Cube Test Toolbar.
+          Web Bluetooth is not available in this browser. Use <strong>Chrome</strong> or <strong>Edge</strong> on desktop/Android, or <strong>Bluefy</strong> on iOS/iPadOS.
         </div>
 
         <div class="setting-group">
@@ -1880,7 +1817,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1889,7 +1826,7 @@
 
         <!-- Shortcuts -->
         <div class="notice-box" style="font-size:11.5px;">
-          <strong>Desktop Shortcuts:</strong> <span style="font-family:var(--font-mono);">Space</span> Arm / Play-Pause · <span style="font-family:var(--font-mono);">N</span> New Scramble · <span style="font-family:var(--font-mono);">R</span> Recenter 3D · <span style="font-family:var(--font-mono);">←/→</span> Step Replay · <span style="font-family:var(--font-mono);">1–6</span> Replay Speed · <span style="font-family:var(--font-mono);">Esc</span> Close / Cancel
+          <strong>Desktop Shortcuts:</strong> <span style="font-family:var(--font-mono);">Space</span> Play/Pause Replay · <span style="font-family:var(--font-mono);">N</span> New Scramble · <span style="font-family:var(--font-mono);">R</span> Recenter 3D · <span style="font-family:var(--font-mono);">←/→</span> Step Replay · <span style="font-family:var(--font-mono);">1–6</span> Replay Speed · <span style="font-family:var(--font-mono);">Esc</span> Close / Cancel
         </div>
       </div>
       <div class="modal-foot">
@@ -1925,7 +1862,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.1.1';
+    const APP_VERSION = 'v1.1.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3317,7 +3254,6 @@
       }
       liveCube.reset();
       cube3d.clearAnimationsAndSync(liveCube.toString());
-      recentMoves = [];
       cancelInspection();
       if (timerState.phase === 'SOLVING') {
         stopTimerLoop();
@@ -3420,7 +3356,6 @@
        10. SCRAMBLE TRACKER, TIMER & 15s WCA INSPECTION STATE MACHINE
        ========================================================================= */
     const liveCube = new CubeEngine();
-    let recentMoves = [];
 
     const scrambleState = {
       moves: [],
@@ -3755,9 +3690,6 @@
       liveCube.applyMove(move);
       const postFacelets = liveCube.toString();
       cube3d.enqueueMove(move, postFacelets, source === 'bluetooth' ? 85 : 110);
-
-      recentMoves.push(move);
-      if (recentMoves.length > 18) recentMoves.shift();
       updateCubeStatusBadge();
 
       if (timerState.phase === 'READY' || timerState.phase === 'INSPECTING') {
@@ -3780,8 +3712,6 @@
 
     function updateCubeStatusBadge() {
       const badge = document.getElementById('cube-state-badge');
-      const strip = document.getElementById('recent-moves-label');
-      strip.textContent = recentMoves.length ? `Moves: ${recentMoves.slice(-12).join(' ')}` : 'Moves: —';
 
       if (replayState.active) {
         badge.className = 'badge badge-indigo';
@@ -3798,16 +3728,12 @@
     function updateTimerUI() {
       const statusEl = document.getElementById('timer-status');
       const dispEl = document.getElementById('timer-display');
-      const armBtn = document.getElementById('btn-arm-timer');
       const replayLastBtn = document.getElementById('btn-replay-last');
       const metricsEl = document.getElementById('live-metrics');
 
       const session = getActiveSession();
       const lastSolve = session.solves.length ? session.solves[session.solves.length - 1] : null;
       replayLastBtn.style.display = (!replayState.active && lastSolve && timerState.phase !== 'SOLVING' && timerState.phase !== 'INSPECTING') ? 'inline-flex' : 'none';
-
-      const inspOn = getActiveUser().settings.inspectionEnabled;
-      armBtn.textContent = timerState.phase === 'INSPECTING' ? 'Cancel Inspection' : (inspOn ? 'Start Inspection' : 'Arm Timer');
 
       if (replayState.active) {
         statusEl.textContent = '3D SOLVE REPLAY';
@@ -4510,16 +4436,6 @@
     const cube3d = new Cube3D(document.getElementById('cube-stage'));
     cube3d.syncFromFacelets(liveCube.toString());
 
-    // Build Virtual Cube Test Toolbar buttons
-    const virtualGrid = document.getElementById('virtual-moves-grid');
-    ['U', "U'", 'R', "R'", 'F', "F'", 'D', "D'", 'L', "L'", 'B', "B'"].forEach(mv => {
-      const btn = document.createElement('button');
-      btn.className = 'btn btn-sm v-move-btn';
-      btn.textContent = mv;
-      btn.onclick = () => handleCubeMove(mv, 'virtual');
-      virtualGrid.appendChild(btn);
-    });
-
     // Header actions
     document.getElementById('btn-landscape-tab').onclick = () => {
       const cur = document.getElementById('workspace').dataset.tab || 'cube';
@@ -4535,9 +4451,6 @@
       updateBluetoothUI();
       openModal('modal-bluetooth');
     };
-    document.getElementById('btn-virtual-toggle').onclick = () => {
-      document.getElementById('virtual-toolbar').classList.toggle('open');
-    };
     document.getElementById('btn-install-header').onclick = triggerAppInstall;
     document.getElementById('btn-install-settings').onclick = triggerAppInstall;
 
@@ -4549,22 +4462,6 @@
     document.getElementById('btn-new-scramble').onclick = () => loadNewScramble();
 
     // Timer & Cube card actions
-    document.getElementById('btn-arm-timer').onclick = () => {
-      unlockAudioAndSpeech();
-      if (replayState.active) exitReplay();
-      if (timerState.phase === 'INSPECTING') {
-        cancelInspection(true);
-        return;
-      }
-      if (getActiveUser().settings.inspectionEnabled) {
-        startInspection();
-      } else {
-        timerState.phase = 'READY';
-        timerState.penalty = 'OK';
-        updateTimerUI();
-      }
-    };
-
     document.getElementById('btn-replay-last').onclick = () => {
       const s = getActiveSession();
       if (s.solves.length) openReplay(s.solves[s.solves.length - 1]);
@@ -4582,38 +4479,6 @@
     document.getElementById('btn-recenter').onclick = recenter3DCube;
     document.getElementById('btn-reset-solved').onclick = resetPhysicalAndVirtualCube;
     document.getElementById('btn-exit-replay').onclick = exitReplay;
-
-    // Virtual Toolbar Apply Scramble & Finish Solve
-    document.getElementById('btn-virtual-scramble').onclick = () => {
-      if (replayState.active) exitReplay();
-      liveCube.reset();
-      liveCube.applyAlg(scrambleState.moves);
-      cube3d.clearAnimationsAndSync(liveCube.toString());
-      scrambleState.index = scrambleState.moves.length;
-      scrambleState.halfPending = null;
-      scrambleState.wrongStack = [];
-      updateCubeStatusBadge();
-      onScrambleVerified();
-    };
-
-    document.getElementById('btn-virtual-finish').onclick = () => {
-      if (replayState.active) return;
-      if (timerState.phase === 'READY' || timerState.phase === 'INSPECTING') {
-        timerState.startFacelets = liveCube.toString();
-        startSolve('U');
-      }
-      if (timerState.phase === 'SOLVING') {
-        const inv = scrambleState.moves.slice().reverse().map(invertMove);
-        const nowRel = Math.round(performance.now() - timerState.startTime);
-        inv.forEach((m, i) => timerState.moves.push({ move: m, t: nowRel + i * 35 }));
-        liveCube.reset();
-        cube3d.clearAnimationsAndSync(liveCube.toString());
-        updateCubeStatusBadge();
-        finishSolve();
-      } else {
-        showToast('Arm timer or apply scramble first', 'warn');
-      }
-    };
 
     // Replay Controls
     document.getElementById('replay-play-btn').onclick = () => toggleReplayPlay();
@@ -4872,7 +4737,6 @@
       if (e.code === 'Space') {
         e.preventDefault();
         if (replayState.active) toggleReplayPlay();
-        else document.getElementById('btn-arm-timer').click();
       } else if (e.key === 'n' || e.key === 'N') {
         loadNewScramble();
       } else if (e.key === 'r' || e.key === 'R') {
