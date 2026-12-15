@@ -877,7 +877,7 @@
 
     .solve-item {
       display: grid;
-      grid-template-columns: 32px 66px minmax(0, 1fr) 26px 26px;
+      grid-template-columns: 30px minmax(64px, auto) minmax(0, 1fr) 26px 26px;
       align-items: center;
       gap: 5px;
       padding: 7px 8px;
@@ -1939,7 +1939,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.2</span>
+        <span class="version-tag" id="header-version">v1.4.3</span>
       </div>
 
       <div class="header-actions">
@@ -2676,7 +2676,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2721,7 +2721,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.2';
+    const APP_VERSION = 'v1.4.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5378,8 +5378,12 @@
       const bldWrap = document.getElementById('bld-action-wrap');
       const bldHoldBtn = document.getElementById('btn-bld-hold');
       const bldStopBtn = document.getElementById('btn-bld-stop');
+      const inspPill = document.getElementById('toggle-inspection-pill');
+      const bldPill = document.getElementById('toggle-3bld-pill');
+      const bldSubSeg = document.getElementById('bld-submode-seg');
 
-      const is3BLD = !!getActiveUser().settings.is3BLDMode;
+      const settings = getActiveUser().settings;
+      const is3BLD = !!settings.is3BLDMode;
       const session = getActiveSession();
       const lastSolve = session.solves.length ? session.solves[session.solves.length - 1] : null;
       const isActiveRun = ['SOLVING', 'INSPECTING', 'MEMORIZING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase);
@@ -5394,6 +5398,11 @@
           if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
         }
       }
+
+      // Hide live mode switches during 3D Replay to keep the Replay bar clean and prevent accidental toggles
+      if (inspPill) inspPill.style.display = (replayState.active || is3BLD) ? 'none' : 'inline-flex';
+      if (bldPill) bldPill.style.display = replayState.active ? 'none' : 'inline-flex';
+      if (bldSubSeg) bldSubSeg.classList.toggle('visible', !replayState.active && is3BLD);
 
       // Show Hold-to-Start or Stop button in 3BLD mode
       if (bldWrap && bldHoldBtn && bldStopBtn) {
@@ -5422,6 +5431,7 @@
         statusEl.textContent = `3D SOLVE REPLAY · ${modeTag}`;
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
+        updateDesktopTimerFont();
         return;
       }
 
@@ -5462,7 +5472,7 @@
         statusEl.className = lastSolve.penalty === 'DNF' ? 'timer-status danger' : 'timer-status ready';
         dispEl.textContent = formatSolveTime(lastSolve);
         dispEl.className = 'timer-display' + (lastSolve.penalty === 'DNF' ? ' danger' : '');
-        const norm = normalizeMoves(lastSolve.moves || [], getActiveUser().settings.doubleFlickWindowMs);
+        const norm = getNormalizedSolveMoves(lastSolve, settings);
         if (lastSolve.is3BLD) {
           const execSec = Math.max(0.01, (lastSolve.execTimeMs || 1) / 1000);
           const execTps = lastSolve.execTimeMs > 0 ? (norm.length / execSec).toFixed(2) : '0.00';
@@ -5890,32 +5900,41 @@
     /**
      * Normalizes raw timestamped moves:
      * 1) Merges identical quarter-turns within thresholdMs (e.g. R + R -> R2).
-     * 2) Detects near-simultaneous opposite-face slice turns within thresholdMs (M, M', M2, E, E', E2, S, S', S2).
+     * 2) Detects opposite-face slice turns (M, E, S) AND 3-token split-flick M2/E2/S2
+     *    sandwiches (e.g. R' + L2 + R' -> M2, L + R2 + L -> M2).
+     * 3) Merges consecutive identical quarter slices (e.g. M' + M' -> M2, M + M -> M2).
+     * 4) Optionally tracks virtual M-slice core rotation (trackMCore) so U/F/D/B turns
+     *    after odd M/M'/M2 moves stay in human hand coordinates (e.g. D' L2 D M2 D' L2 D).
      */
-    function normalizeMoves(rawMoves, thresholdMs = 160) {
+    function normalizeMoves(rawMoves, thresholdMs = 160, options = {}) {
       if (!Array.isArray(rawMoves) || rawMoves.length === 0) return [];
       const win = Math.max(60, Math.min(400, Number(thresholdMs) || 160));
+      const sliceWin = Math.max(win, 180);
+      const doubleSliceWin = Math.max(Math.round(win * 1.8), 280);
+      const trackMCore = !!options.trackMCore;
 
       // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2)
       const pass1 = [];
       for (let i = 0; i < rawMoves.length; i++) {
         const cur = rawMoves[i];
         if (!cur || !cur.move) continue;
+        const curT = Number(cur.t) || 0;
         const prev = pass1.length ? pass1[pass1.length - 1] : null;
         if (
           prev &&
           prev.move === cur.move &&
           !cur.move.endsWith('2') &&
-          (cur.t - prev.t) <= win
+          (curT - prev.t) <= win
         ) {
           prev.move = cur.move[0] + '2';
-          prev.t = cur.t;
+          prev.t = curT;
+          prev.rawEnd = i;
         } else {
-          pass1.push({ move: cur.move, t: cur.t, startT: cur.t });
+          pass1.push({ move: cur.move, t: curT, startT: curT, rawStart: i, rawEnd: i });
         }
       }
 
-      // Pass 2: Slice move detection (M, E, S — relative to stationary smart-cube core)
+      // Pass 2: 3-token M2/E2/S2 sandwich merge (e.g. R' + L2 + R' -> M2) & 2-token slice merge
       const slicePairs = {
         "R|L'": "M",  "L'|R": "M",
         "R'|L": "M'", "L|R'": "M'",
@@ -5927,22 +5946,296 @@
         "F|B'": "S'", "B'|F": "S'",
         "F2|B2": "S2","B2|F2": "S2"
       };
+      const oppAxisSlice2 = {
+        'R|L': 'M2', 'L|R': 'M2',
+        'U|D': 'E2', 'D|U': 'E2',
+        'F|B': 'S2', 'B|F': 'S2'
+      };
 
-      const out = [];
+      const pass2 = [];
       for (let i = 0; i < pass1.length; i++) {
         const cur = pass1[i];
         const next = pass1[i + 1];
-        if (next && (next.startT - cur.t) <= win) {
+        const next2 = pass1[i + 2];
+
+        // Check 3-token split double-slice sandwich first (e.g. R' L2 R' -> M2, L R2 L -> M2)
+        if (
+          next && next2 &&
+          !cur.move.endsWith('2') &&
+          cur.move === next2.move &&
+          next.move.endsWith('2') &&
+          oppAxisSlice2[`${cur.move[0]}|${next.move[0]}`] &&
+          (next.startT - cur.t) <= sliceWin &&
+          (next2.startT - next.t) <= sliceWin
+        ) {
+          pass2.push({
+            move: oppAxisSlice2[`${cur.move[0]}|${next.move[0]}`],
+            t: next2.t,
+            startT: cur.startT,
+            rawStart: cur.rawStart,
+            rawEnd: next2.rawEnd
+          });
+          i += 2;
+          continue;
+        }
+
+        // Check 2-token opposite-face slice pair (e.g. R' + L -> M', R2 + L2 -> M2)
+        if (next && (next.startT - cur.t) <= sliceWin) {
           const key = `${cur.move}|${next.move}`;
           if (slicePairs[key]) {
-            out.push({ move: slicePairs[key], t: next.t, startT: cur.startT });
+            pass2.push({
+              move: slicePairs[key],
+              t: next.t,
+              startT: cur.startT,
+              rawStart: cur.rawStart,
+              rawEnd: next.rawEnd
+            });
             i++;
             continue;
           }
         }
-        out.push(cur);
+
+        pass2.push({ ...cur });
       }
-      return out;
+
+      // Pass 3: Merge consecutive identical quarter slices (e.g. M' + M' -> M2, M + M -> M2)
+      const pass3 = [];
+      for (let i = 0; i < pass2.length; i++) {
+        const cur = pass2[i];
+        const prev = pass3.length ? pass3[pass3.length - 1] : null;
+        if (
+          prev &&
+          'MES'.includes(cur.move[0]) &&
+          !cur.move.endsWith('2') &&
+          prev.move === cur.move &&
+          (cur.startT - prev.t) <= doubleSliceWin
+        ) {
+          prev.move = cur.move[0] + '2';
+          prev.t = cur.t;
+          prev.rawEnd = cur.rawEnd;
+        } else {
+          pass3.push(cur);
+        }
+      }
+
+      if (!trackMCore) return pass3;
+
+      // Pass 4: Compensate for physical smart-cube core rotation during M / M' / M2 flicks
+      // mQuarter counts net M' quarter-turns (0=normal, 1=F->U, 2=U<->D & F<->B, 3=B->U)
+      const mCoreMaps = [
+        { U: 'U', F: 'F', D: 'D', B: 'B', R: 'R', L: 'L' },
+        { F: 'U', U: 'B', B: 'D', D: 'F', R: 'R', L: 'L' },
+        { D: 'U', U: 'D', B: 'F', F: 'B', R: 'R', L: 'L' },
+        { B: 'U', D: 'B', F: 'D', U: 'F', R: 'R', L: 'L' }
+      ];
+
+      let mQuarter = 0;
+      return pass3.map(item => {
+        const mv = item.move;
+        const face = mv[0];
+        const mod = mv.slice(1);
+        let mappedMove = mv;
+
+        if (face === 'M') {
+          if (mod === "'") mQuarter = (mQuarter + 1) % 4;
+          else if (mod === '2') mQuarter = (mQuarter + 2) % 4;
+          else mQuarter = (mQuarter + 3) % 4;
+        } else if (mQuarter !== 0) {
+          if (face === 'E' || face === 'S') {
+            if (mQuarter === 2 && mod !== '2') {
+              mappedMove = mod === "'" ? face : `${face}'`;
+            }
+          } else {
+            const mappedFace = mCoreMaps[mQuarter][face];
+            if (mappedFace) mappedMove = mappedFace + mod;
+          }
+        }
+        return { ...item, move: mappedMove };
+      });
+    }
+
+    /**
+     * Returns consistently normalized moves for any solve (3x3 or 3BLD)
+     * so Solve Details, Session Solves, Top 100, Favorites, and CSV agree 100%.
+     */
+    function getNormalizedSolveMoves(solve, settings = getActiveUser().settings) {
+      if (!solve || !Array.isArray(solve.moves) || !solve.moves.length) return [];
+      const flickWin = settings?.doubleFlickWindowMs || 160;
+      if (solve.is3BLD) {
+        const { topColor, frontColor } = getValid3BLDOrientation(settings);
+        const oriented = remapMovesForOrientation(solve.moves, topColor, frontColor);
+        return normalizeMoves(oriented, flickWin, { trackMCore: true });
+      }
+      return normalizeMoves(solve.moves, flickWin, { trackMCore: true });
+    }
+
+    function cornersMatchFacelets(fA, fB) {
+      for (const [a, b, c] of CORNER_FACELETS) {
+        if (fA[a] !== fB[a] || fA[b] !== fB[b] || fA[c] !== fB[c]) return false;
+      }
+      return true;
+    }
+
+    /**
+     * Uses exact 54-facelet simulation from startFacelets to find true raw move
+     * boundaries for Full 3BLD (Edges -> Corners, Edges -> Parity -> Corners,
+     * Corners -> Edges, and Corners -> Parity -> Edges).
+     */
+    function detect3BLDPhaseBoundaries(solve, topColor, frontColor) {
+      if (!solve?.startFacelets || solve.startFacelets.length !== 54 || !Array.isArray(solve.moves) || !solve.moves.length) {
+        return null;
+      }
+
+      const rawMoves = solve.moves;
+      const startF = solve.startFacelets;
+      const userMap = getMoveMapForOrientation(topColor, frontColor);
+      let physR = 'R';
+      let physL = 'L';
+      for (const [phys, user] of Object.entries(userMap)) {
+        if (user === 'R') physR = phys;
+        if (user === 'L') physL = phys;
+      }
+      const m2PhysA = physR + '2';
+      const m2PhysB = physL + '2';
+
+      const sim = new CubeEngine(startF);
+      const startE0 = countUnsolvedEdges(sim);
+      const startC0 = countUnsolvedCorners(sim);
+      if (startE0 === 0 || startC0 === 0) return null;
+
+      let firstE0WithStartCorners = null;
+      let firstE0UnsolvedCorners = null;
+      let lastEM2Parity = null;
+      let lastE2WithStartCorners = null;
+      let firstC0UnsolvedEdges = null;
+      const e0Steps = [];
+
+      const checkStep = (stepIdx) => {
+        const e0 = countUnsolvedEdges(sim);
+        const c0 = countUnsolvedCorners(sim);
+        const cMatch = cornersMatchFacelets(sim.f, startF);
+
+        if (e0 === 0) {
+          e0Steps.push(stepIdx);
+          if (firstE0WithStartCorners === null && cMatch && c0 > 0) firstE0WithStartCorners = stepIdx;
+          if (firstE0UnsolvedCorners === null && c0 > 0) firstE0UnsolvedCorners = stepIdx;
+        }
+        if (e0 === 2 && cMatch) {
+          lastE2WithStartCorners = stepIdx;
+        }
+        if (firstC0UnsolvedEdges === null && c0 === 0 && e0 > 0) {
+          firstC0UnsolvedEdges = stepIdx;
+        }
+
+        // Check M2-shifted state (exact signature at end of odd M2 Edges before Parity alg)
+        const simM2 = sim.clone();
+        simM2.applyMove(m2PhysA);
+        simM2.applyMove(m2PhysB);
+        if (countUnsolvedEdges(simM2) === 2 && cornersMatchFacelets(simM2.f, startF)) {
+          lastEM2Parity = stepIdx;
+        }
+      };
+
+      for (let i = 0; i < rawMoves.length; i++) {
+        sim.applyMove(rawMoves[i].move);
+        checkStep(i + 1);
+      }
+
+      // Case 1: Edges -> Parity (D' L2 D M2 D' L2 D / M2 parity) -> Corners
+      if (lastEM2Parity !== null && lastE2WithStartCorners !== null && lastE2WithStartCorners > lastEM2Parity) {
+        return {
+          order: 'Edges → Corners',
+          hasParity: true,
+          edgesEndRaw: lastEM2Parity,
+          parityEndRaw: lastE2WithStartCorners
+        };
+      }
+
+      // Case 2: Edges -> Parity (M2 + Ra/T/J-perm straight to e0 === 0) -> Corners
+      if (lastEM2Parity !== null) {
+        const nextE0 = e0Steps.find(st => st > lastEM2Parity && (st - lastEM2Parity) <= 32);
+        if (nextE0 !== undefined) {
+          return {
+            order: 'Edges → Corners',
+            hasParity: true,
+            edgesEndRaw: lastEM2Parity,
+            parityEndRaw: nextE0
+          };
+        }
+      }
+
+      // Case 3: Edges -> Corners (No Parity)
+      if (firstE0WithStartCorners !== null && (firstC0UnsolvedEdges === null || firstE0WithStartCorners < firstC0UnsolvedEdges)) {
+        return {
+          order: 'Edges → Corners',
+          hasParity: false,
+          edgesEndRaw: firstE0WithStartCorners,
+          parityEndRaw: firstE0WithStartCorners
+        };
+      }
+
+      // Case 4: Edges (OP / non-M2 parity) -> Corners
+      if (lastE2WithStartCorners !== null && (firstC0UnsolvedEdges === null || lastE2WithStartCorners < firstC0UnsolvedEdges)) {
+        return {
+          order: 'Edges → Corners',
+          hasParity: false,
+          edgesEndRaw: lastE2WithStartCorners,
+          parityEndRaw: lastE2WithStartCorners
+        };
+      }
+
+      // Case 5: Corners -> Edges (No Parity or OP-shared parity)
+      if (firstC0UnsolvedEdges !== null) {
+        return {
+          order: 'Corners → Edges',
+          hasParity: false,
+          cornersEndRaw: firstC0UnsolvedEdges,
+          parityEndRaw: firstC0UnsolvedEdges
+        };
+      }
+
+      // Case 6: Edges -> Corners fallback (e0 reached 0 before solve end)
+      if (firstE0UnsolvedCorners !== null) {
+        return {
+          order: 'Edges → Corners',
+          hasParity: false,
+          edgesEndRaw: firstE0UnsolvedCorners,
+          parityEndRaw: firstE0UnsolvedCorners
+        };
+      }
+
+      return null;
+    }
+
+    function countM2EdgeTargets(slice) {
+      if (!slice.length) return 0;
+      let m2Count = 0;
+      let quarterBursts = 0;
+      let lastQuarterIdx = -99;
+      for (let i = 0; i < slice.length; i++) {
+        const mv = slice[i].move;
+        if (mv === 'M2') {
+          m2Count++;
+        } else if (mv === 'M' || mv === "M'") {
+          if (i - lastQuarterIdx > 3) quarterBursts++;
+          lastQuarterIdx = i;
+        }
+      }
+      const total = m2Count + quarterBursts;
+      return total > 0 ? total : Math.max(1, Math.round(slice.length / 6));
+    }
+
+    function countOPCornerTargets(slice) {
+      if (!slice.length) return 0;
+      const movesStr = slice.map(x => x.move).join(' ');
+      // Match core Y-perm execution motif used in Old Pochmann corners
+      const yMatches = movesStr.match(/R U' R' U' R U R' F'|R U R' U' R' F R/g);
+      if (yMatches && yMatches.length > 0) {
+        // Each full Y-perm contains both halves; divide by 2 cleanly or count first-half occurrences
+        const firstHalf = movesStr.match(/R U' R' U' R U R' F'/g);
+        return firstHalf && firstHalf.length > 0 ? firstHalf.length : Math.ceil(yMatches.length / 2);
+      }
+      return Math.max(1, Math.round(slice.length / 12));
     }
 
     const CFOP_PHASE_META = [
@@ -5953,10 +6246,10 @@
     ];
 
     const BLD_PHASE_META = [
-      { key: 'memo',    label: 'Memo',          color: '#a855f7' },
-      { key: 'edges',   label: 'Edges (M2)',    color: '#38bdf8' },
-      { key: 'parity',  label: 'Parity',        color: '#f59e0b' },
-      { key: 'corners', label: 'Corners (OP)',  color: '#22c55e' }
+      { key: 'memo',    label: 'Memo',         color: '#a855f7' },
+      { key: 'edges',   label: 'Edges (M2)',   color: '#38bdf8' },
+      { key: 'parity',  label: 'Parity',       color: '#f59e0b' },
+      { key: 'corners', label: 'Corners (OP)', color: '#22c55e' }
     ];
 
     // Color-neutral 6-face definitions for exact 54-facelet Cross / F2L / OLL detection
@@ -6060,19 +6353,20 @@
     }
 
     /**
-     * Analyzes a 3BLD solve into Memo + Edges (M2) / Parity / Corners (OP)
-     * adapting automatically to Full, Corners-only, and Edges-only practice modes.
+     * Analyzes a 3BLD solve into Memo + Edges (M2) / Parity / Corners (OP),
+     * using exact 54-facelet simulation for Full 3BLD and core-compensated M2/OP normalization.
      */
     function analyzeSolve3BLD(solve) {
       if (!solve || !solve.is3BLD) return null;
-      const bldType = solve.bldType || 'full';
       const settings = getActiveUser().settings;
+      const bldType = solve.bldType || 'full';
       const flickWin = settings.doubleFlickWindowMs || 160;
       const { topColor, frontColor } = getValid3BLDOrientation(settings);
-      const orientationLabel = `${CUBE_COLOR_META[topColor].label}/${CUBE_COLOR_META[frontColor].label}`;
+      const orientLabel = `${CUBE_COLOR_META[topColor].label}/${CUBE_COLOR_META[frontColor].label}`;
+
       const rawMoves = Array.isArray(solve.moves) ? solve.moves : [];
-      const orientedMoves = remapMovesForOrientation(rawMoves, topColor, frontColor);
-      const norm = normalizeMoves(orientedMoves, flickWin);
+      const orientedRaw = remapMovesForOrientation(rawMoves, topColor, frontColor);
+      const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true });
 
       const memoMs = Math.max(0, solve.memoTimeMs || 0);
       const execMs = Math.max(1, solve.execTimeMs || Math.max(1, (solve.timeMs || 1) - memoMs));
@@ -6104,10 +6398,7 @@
       // Corners-only or Edges-only dedicated breakdown
       if (bldType === 'corners' || bldType === 'edges') {
         const isCorners = bldType === 'corners';
-        const m2Count = norm.filter(m => m.move === 'M2').length;
-        const estTargets = isCorners
-          ? Math.max(1, Math.round(norm.length / 16))
-          : (m2Count > 0 ? m2Count : Math.max(1, Math.round(norm.length / 6)));
+        const estTargets = isCorners ? countOPCornerTargets(norm) : countM2EdgeTargets(norm);
 
         const phases = [
           {
@@ -6132,7 +6423,7 @@
         return {
           is3BLD: true,
           bldType,
-          orientationLabel,
+          orientLabel,
           order: isCorners ? 'Corners Only (OP)' : 'Edges Only (M2)',
           hasParity: false,
           phases,
@@ -6146,62 +6437,81 @@
         };
       }
 
-      // Find M-slice indices to distinguish M2 (Edges) from OP (Corners)
-      const mIndices = [];
-      norm.forEach((m, idx) => {
-        if (m.move[0] === 'M') mIndices.push(idx);
-      });
-
-      const n = norm.length;
+      // Full 3BLD: prefer exact 54-facelet boundary detection, fall back to M-slice heuristic on DNFs
+      const bounds = detect3BLDPhaseBoundaries(solve, topColor, frontColor);
       let order = 'Edges → Corners';
       let edgeSlice = [];
       let paritySlice = [];
       let cornerSlice = [];
 
-      if (mIndices.length === 0) {
-        // Fallback split if no M-slices were detected
-        const mid = Math.floor(n * 0.55);
-        edgeSlice = norm.slice(0, mid);
-        cornerSlice = norm.slice(mid);
-      } else {
-        const firstM = mIndices[0];
-        const lastM = mIndices[mIndices.length - 1];
-        const edgesFirst = firstM < n - 1 - lastM;
-
-        if (edgesFirst) {
-          order = 'Edges → Corners';
-          const splitIdx = Math.min(n, lastM + 2);
-          edgeSlice = norm.slice(0, splitIdx);
-          cornerSlice = norm.slice(splitIdx);
+      if (bounds) {
+        order = bounds.order;
+        if (bounds.order === 'Edges → Corners') {
+          const eEnd = bounds.edgesEndRaw;
+          const pEnd = bounds.parityEndRaw;
+          edgeSlice = norm.filter(m => m.rawEnd < eEnd);
+          paritySlice = bounds.hasParity ? norm.filter(m => m.rawEnd >= eEnd && m.rawEnd < pEnd) : [];
+          cornerSlice = norm.filter(m => m.rawEnd >= pEnd);
         } else {
-          order = 'Corners → Edges';
-          const splitIdx = Math.max(0, firstM - 1);
-          cornerSlice = norm.slice(0, splitIdx);
-          edgeSlice = norm.slice(splitIdx);
+          const cEnd = bounds.cornersEndRaw;
+          const pEnd = bounds.parityEndRaw;
+          cornerSlice = norm.filter(m => m.rawEnd < cEnd);
+          paritySlice = bounds.hasParity ? norm.filter(m => m.rawEnd >= cEnd && m.rawEnd < pEnd) : [];
+          edgeSlice = norm.filter(m => m.rawEnd >= pEnd);
         }
+      } else {
+        const mIndices = [];
+        norm.forEach((m, idx) => {
+          if (m.move[0] === 'M') mIndices.push(idx);
+        });
+        const n = norm.length;
+        if (mIndices.length === 0) {
+          const mid = Math.floor(n * 0.55);
+          edgeSlice = norm.slice(0, mid);
+          cornerSlice = norm.slice(mid);
+        } else {
+          const firstM = mIndices[0];
+          const lastM = mIndices[mIndices.length - 1];
+          const edgesFirst = firstM < n - 1 - lastM;
 
-        // Detect Parity (odd M2 count & enough transition moves)
-        const m2Count = mIndices.filter(i => norm[i].move === 'M2').length;
-        if (m2Count % 2 === 1 && cornerSlice.length >= 14) {
           if (edgesFirst) {
-            paritySlice = cornerSlice.slice(0, 12);
-            cornerSlice = cornerSlice.slice(12);
+            order = 'Edges → Corners';
+            const splitIdx = Math.min(n, lastM + 2);
+            edgeSlice = norm.slice(0, splitIdx);
+            cornerSlice = norm.slice(splitIdx);
           } else {
-            paritySlice = edgeSlice.slice(0, 12);
-            edgeSlice = edgeSlice.slice(12);
+            order = 'Corners → Edges';
+            const splitIdx = Math.max(0, firstM - 1);
+            cornerSlice = norm.slice(0, splitIdx);
+            edgeSlice = norm.slice(splitIdx);
+          }
+
+          const m2Count = mIndices.filter(i => norm[i].move === 'M2').length;
+          if (m2Count % 2 === 1 && cornerSlice.length >= 14) {
+            if (edgesFirst) {
+              paritySlice = cornerSlice.slice(0, 12);
+              cornerSlice = cornerSlice.slice(12);
+            } else {
+              paritySlice = edgeSlice.slice(0, 12);
+              edgeSlice = edgeSlice.slice(12);
+            }
           }
         }
       }
 
-      const calcSliceStats = (slice, prevT, endOverride = null) => {
+      const calcSliceStats = (slice, prevEndT, endOverride = null) => {
         if (!slice.length) return { moves: [], moveCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
         let pauseMs = 0;
+        if (prevEndT > 0) {
+          const entryGap = Math.max(0, slice[0].startT - prevEndT);
+          if (entryGap > PAUSE_THRESHOLD_MS) pauseMs += (entryGap - PAUSE_THRESHOLD_MS);
+        }
         for (let i = 1; i < slice.length; i++) {
           const gap = Math.max(0, slice[i].startT - slice[i - 1].t);
           if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
         }
         const endT = endOverride !== null ? endOverride : slice[slice.length - 1].t;
-        const timeMs = Math.max(0, endT - prevT);
+        const timeMs = Math.max(0, endT - prevEndT);
         const moveCount = slice.length;
         const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
         return { moves: slice.map(x => x.move), moveCount, timeMs, tps, pauseMs };
@@ -6213,49 +6523,54 @@
 
       if (edgesFirstFlag) {
         edgeStats = calcSliceStats(edgeSlice, cursorT, !paritySlice.length && !cornerSlice.length ? execMs : null);
-        cursorT += edgeStats.timeMs;
+        cursorT = edgeSlice.length ? edgeSlice[edgeSlice.length - 1].t : cursorT;
         parityStats = calcSliceStats(paritySlice, cursorT, !cornerSlice.length ? execMs : null);
-        cursorT += parityStats.timeMs;
+        cursorT = paritySlice.length ? paritySlice[paritySlice.length - 1].t : cursorT;
         cornerStats = calcSliceStats(cornerSlice, cursorT, execMs);
       } else {
         cornerStats = calcSliceStats(cornerSlice, cursorT, !paritySlice.length && !edgeSlice.length ? execMs : null);
-        cursorT += cornerStats.timeMs;
+        cursorT = cornerSlice.length ? cornerSlice[cornerSlice.length - 1].t : cursorT;
         parityStats = calcSliceStats(paritySlice, cursorT, !edgeSlice.length ? execMs : null);
-        cursorT += parityStats.timeMs;
+        cursorT = paritySlice.length ? paritySlice[paritySlice.length - 1].t : cursorT;
         edgeStats = calcSliceStats(edgeSlice, cursorT, execMs);
       }
 
-      const estEdgeTargets = mIndices.length ? mIndices.filter(i => norm[i].move === 'M2').length : Math.round(edgeStats.moveCount / 6);
-      const estCornerTargets = Math.max(0, Math.round(cornerStats.moveCount / 16));
+      const estEdgeTargets = countM2EdgeTargets(edgeSlice);
+      const estCornerTargets = countOPCornerTargets(cornerSlice);
 
-      const phases = [
-        {
-          key: 'memo', label: 'Memo', color: '#a855f7',
-          moves: [], moveCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
-          tps: 0, pauseMs: 0, targets: null, isMemo: true
-        },
-        {
-          key: 'edges', label: 'Edges (M2)', color: '#38bdf8',
-          ...edgeStats, pct: (edgeStats.timeMs / totalTimeMs) * 100, targets: estEdgeTargets
-        }
-      ];
-
-      if (parityStats.moveCount > 0) {
-        phases.push({
-          key: 'parity', label: 'Parity', color: '#f59e0b',
-          ...parityStats, pct: (parityStats.timeMs / totalTimeMs) * 100, targets: 1
-        });
-      }
-
-      phases.push({
+      const memoPhase = {
+        key: 'memo', label: 'Memo', color: '#a855f7',
+        moves: [], moveCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
+        tps: 0, pauseMs: 0, targets: null, isMemo: true
+      };
+      const edgesPhase = {
+        key: 'edges', label: 'Edges (M2)', color: '#38bdf8',
+        ...edgeStats, pct: (edgeStats.timeMs / totalTimeMs) * 100, targets: estEdgeTargets
+      };
+      const parityPhase = {
+        key: 'parity', label: 'Parity', color: '#f59e0b',
+        ...parityStats, pct: (parityStats.timeMs / totalTimeMs) * 100, targets: 1
+      };
+      const cornersPhase = {
         key: 'corners', label: 'Corners (OP)', color: '#22c55e',
         ...cornerStats, pct: (cornerStats.timeMs / totalTimeMs) * 100, targets: estCornerTargets
-      });
+      };
+
+      const phases = [memoPhase];
+      if (edgesFirstFlag) {
+        phases.push(edgesPhase);
+        if (parityStats.moveCount > 0) phases.push(parityPhase);
+        phases.push(cornersPhase);
+      } else {
+        phases.push(cornersPhase);
+        if (parityStats.moveCount > 0) phases.push(parityPhase);
+        phases.push(edgesPhase);
+      }
 
       return {
         is3BLD: true,
         bldType: 'full',
-        orientationLabel,
+        orientLabel,
         order,
         hasParity: parityStats.moveCount > 0,
         phases,
@@ -6282,7 +6597,6 @@
       const totalTimeMs = Math.max(1, solve.timeMs || (rawMoves[rawMoves.length - 1]?.t || 1));
       const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
 
-      // Track earliest milestone indices for each of the 6 possible cross colors
       const trackers = CFOP_FACE_DEFS.map((def, idx) => ({
         def,
         prefOrder: idx,
@@ -6315,7 +6629,6 @@
       }
 
       const n = rawMoves.length;
-      // Pick the cross color that achieved F2L (and Cross) earliest
       let best = trackers[0];
       let bestScore = Infinity;
       for (const tr of trackers) {
@@ -6333,8 +6646,6 @@
       const f2lEnd = best.f2lIdx !== null ? Math.max(crossEnd, best.f2lIdx) : n;
       const ollEnd = best.ollIdx !== null ? Math.max(f2lEnd, best.ollIdx) : n;
 
-      // Remap moves to Cross-on-bottom orientation (e.g. White Cross -> Yellow Top, Blue Front)
-      // before double-flick & slice normalization so U/D/F/B and M/E/S match user perspective.
       const orientedTopFace = CROSS_TO_TOP_FACE[best.def.face] || 'yellow';
       const orientedMoves = remapMovesForTopFace(rawMoves, orientedTopFace);
 
@@ -6345,8 +6656,7 @@
         orientedMoves.slice(ollEnd, n)
       ];
 
-      // Compute overall normalized moves, pauses, and Flow Index
-      const allNorm = normalizeMoves(orientedMoves, flickWin);
+      const allNorm = normalizeMoves(orientedMoves, flickWin, { trackMCore: true });
       const allGaps = [];
       let totalPauseMs = 0;
       for (let i = 1; i < allNorm.length; i++) {
@@ -6369,7 +6679,7 @@
       let prevEndTime = 0;
       const phases = CFOP_PHASE_META.map((meta, idx) => {
         const slice = rawSlices[idx];
-        const normSlice = normalizeMoves(slice, flickWin);
+        const normSlice = normalizeMoves(slice, flickWin, { trackMCore: true });
         const isLast = idx === 3;
         const endTime = isLast
           ? totalTimeMs
@@ -6423,17 +6733,22 @@
         const frac = Math.max(0, p.timeMs) / total;
         const len = frac * circ;
         const dash = `${len.toFixed(2)} ${(circ - len).toFixed(2)}`;
-        const seg = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
+        const seg = `<circle cx="70" cy="70" r="${r}" fill="none" stroke="${p.color}" stroke-width="17" stroke-dasharray="${dash}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 70 70)" />`;
         offset += len;
         return seg;
       }).join('');
 
+      const topStr = String(centerTop || '');
+      const botStr = String(centerBottom || '');
+      const topFs = topStr.length >= 8 ? 13 : topStr.length >= 7 ? 14.5 : 16;
+      const botFs = botStr.length >= 12 ? 9 : botStr.length >= 10 ? 9.8 : 10.5;
+
       return `
-        <svg viewBox="0 0 140 140" width="100%" height="100%" aria-label="CFOP Time Distribution">
-          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#1e293b" stroke-width="18" />
+        <svg viewBox="0 0 140 140" width="100%" height="100%" aria-label="Solve Phase Time Distribution">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#1e293b" stroke-width="17" />
           ${arcs}
-          <text x="70" y="67" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="16" font-weight="700">${escapeHtml(centerTop)}</text>
-          <text x="70" y="84" text-anchor="middle" fill="#8b9bb4" font-family="ui-monospace, monospace" font-size="10.5">${escapeHtml(centerBottom)}</text>
+          <text x="70" y="67" text-anchor="middle" fill="#f1f5f9" font-family="ui-monospace, monospace" font-size="${topFs}" font-weight="700">${escapeHtml(topStr)}</text>
+          <text x="70" y="83" text-anchor="middle" fill="#8b9bb4" font-family="ui-monospace, monospace" font-size="${botFs}">${escapeHtml(botStr)}</text>
         </svg>
       `;
     }
@@ -6472,8 +6787,7 @@
         flowEl.style.color = bld.flowIndex >= 75 ? 'var(--green)' : bld.flowIndex >= 50 ? 'var(--amber)' : 'var(--red)';
         pauseEl.textContent = `${formatTime(bld.totalPauseMs)}s`;
         crossBadge.className = 'badge badge-violet';
-        const oriPrefix = bld.orientationLabel ? `${bld.orientationLabel} · ` : '';
-        crossBadge.textContent = bld.hasParity ? `${oriPrefix}${bld.order} · Parity` : `${oriPrefix}${bld.order}`;
+        crossBadge.textContent = `${bld.orientLabel} · ${bld.order}${bld.hasParity ? ' · Parity' : ''}`;
 
         chartEl.innerHTML = renderCFOPDonutSVG(bld.phases, `${formatTime(bld.totalTimeMs)}s`, `Exec ${formatTime(bld.execMs)}s`);
         legendEl.innerHTML = renderCFOPLegendHTML(bld.phases);
@@ -6583,7 +6897,6 @@
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
 
-      // Ao5 overlay line
       const ao5Pts = [];
       for (let i = 4; i < valid.length; i++) {
         const slice = valid.slice(i - 4, i + 1).map(v => v.t).sort((a, b) => a - b);
@@ -6610,7 +6923,7 @@
       `;
     }
 
-    let analyticsModeFilter = 'all'; // 'all' | '3x3' | '3bld'
+    let analyticsModeFilter = 'all'; // 'all' | '3x3' | '3bld' | 'corners' | 'edges'
 
     function computeMo3(solvesSlice) {
       if (solvesSlice.length < 3) return null;
@@ -6665,7 +6978,7 @@
       const isBldAnalytics = ['3bld', 'corners', 'edges'].includes(analyticsModeFilter);
       if (isBldAnalytics) {
         const modeLabel = analyticsModeFilter === 'corners' ? '3BLD Corners' : analyticsModeFilter === 'edges' ? '3BLD Edges' : '3BLD Full';
-        if (anTitle) anTitle.textContent = `Average ${modeLabel}: Memo vs Exec`;
+        if (anTitle) anTitle.textContent = analyticsModeFilter === '3bld' ? 'Average 3BLD M2 / OP Breakdown' : `Average ${modeLabel}: Memo vs Exec`;
         const analyzedBld = filteredSolves.filter(s => s.penalty !== 'DNF').map(analyzeSolve3BLD).filter(Boolean);
         document.getElementById('an-cfop-count').textContent = `${analyzedBld.length} analyzed`;
         if (!analyzedBld.length) {
@@ -6690,12 +7003,35 @@
         document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
         document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
 
-        const execColor = analyticsModeFilter === 'corners' ? '#818cf8' : analyticsModeFilter === 'edges' ? '#14b8a6' : '#38bdf8';
-        const bldSummaryPhases = [
-          { label: 'Memo', color: '#a855f7', timeMs: avgMemo, pct: (avgMemo / avgTotal) * 100, moveCount: 0, tps: 0, pauseMs: 0 },
-          { label: 'Exec', color: execColor, timeMs: avgExec, pct: (avgExec / avgTotal) * 100, moveCount: avgMoves, tps: avgTps, pauseMs: avgPause }
-        ];
-        document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(bldSummaryPhases, `${formatTime(avgTotal)}s`, `Flow ${avgFlow}%`);
+        let bldSummaryPhases;
+        if (analyticsModeFilter === '3bld') {
+          bldSummaryPhases = BLD_PHASE_META.map(meta => {
+            let sumTime = 0, sumMoves = 0, sumPause = 0;
+            for (const r of analyzedBld) {
+              const found = r.phases.find(p => p.key === meta.key);
+              if (found) {
+                sumTime += found.timeMs;
+                sumMoves += found.moveCount;
+                sumPause += found.pauseMs;
+              }
+            }
+            const timeMs = sumTime / cnt;
+            const moveCount = sumMoves / cnt;
+            const pauseMs = sumPause / cnt;
+            const tps = (meta.key !== 'memo' && timeMs > 0) ? moveCount / (timeMs / 1000) : 0;
+            const pct = avgTotal > 0 ? (timeMs / avgTotal) * 100 : 0;
+            return { ...meta, timeMs, moveCount, pauseMs, tps, pct };
+          }).filter(p => p.key !== 'parity' || p.timeMs > 0);
+        } else {
+          const execColor = analyticsModeFilter === 'corners' ? '#818cf8' : '#14b8a6';
+          const execLbl = analyticsModeFilter === 'corners' ? 'Corners (OP)' : 'Edges (M2)';
+          bldSummaryPhases = [
+            { label: 'Memo', color: '#a855f7', timeMs: avgMemo, pct: (avgMemo / avgTotal) * 100, moveCount: 0, tps: 0, pauseMs: 0 },
+            { label: execLbl, color: execColor, timeMs: avgExec, pct: (avgExec / avgTotal) * 100, moveCount: avgMoves, tps: avgTps, pauseMs: avgPause }
+          ];
+        }
+
+        document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(bldSummaryPhases, `${formatTime(avgTotal)}s`, `Exec ${formatTime(avgExec)}s`);
         document.getElementById('an-cfop-legend').innerHTML = renderCFOPLegendHTML(bldSummaryPhases);
         document.getElementById('an-cfop-tbody').innerHTML = bldSummaryPhases.map(p => `
           <tr>
@@ -6710,7 +7046,6 @@
       }
 
       if (anTitle) anTitle.textContent = 'Average CFOP Breakdown';
-      // Aggregate CFOP analysis across all valid 3x3 solves in the filtered set
       const analyzed = [];
       for (const s of filteredSolves) {
         if (s.penalty === 'DNF' || s.is3BLD) continue;
@@ -6886,8 +7221,8 @@
     let statsModeTab = '3x3';      // '3x3' | '3bld' | 'corners' | 'edges'
     let sessionModeFilter = 'all'; // 'all' | '3x3' | '3bld' | 'corners' | 'edges'
     let sessionFavFilter = false;
-    let favModalFilter = 'user'; // 'user' | 'session' | 'all'
-    let favModalSort = 'newest'; // 'newest' | 'fastest'
+    let favModalFilter = 'user';   // 'user' | 'session' | 'all'
+    let favModalSort = 'newest';   // 'newest' | 'fastest'
 
     function getActiveTimerModeKey() {
       const s = getActiveUser().settings;
@@ -6978,10 +7313,10 @@
       }
 
       listEl.innerHTML = '';
-      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+      const activeSettings = getActiveUser().settings;
       for (const item of items) {
         const slv = item.solve;
-        const mv = normalizeMoves(slv.moves || [], flickWin).length;
+        const mv = getNormalizedSolveMoves(slv, activeSettings).length;
         const denomMs = slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const analysis = slv.is3BLD ? analyzeSolve3BLD(slv) : analyzeSolveCFOP(slv);
@@ -7112,13 +7447,11 @@
 
       renderSparkline(statsSolves);
 
-      // Compute PB per mode so each solve row highlights its own mode's PB accurately
       const pbByMode = {};
       for (const mk of ['3x3', '3bld', 'corners', 'edges']) {
         pbByMode[mk] = computeSessionStats(session.solves.filter(s => getSolveModeKey(s) === mk)).pbSingle;
       }
 
-      // Update header & sidebar favorite counts
       const userFavCount = getFavoriteSolves('user', 'newest').length;
       const headerFavCountEl = document.getElementById('header-fav-count');
       if (headerFavCountEl) headerFavCountEl.textContent = userFavCount > 0 ? String(userFavCount) : '';
@@ -7141,7 +7474,6 @@
 
       listEl.innerHTML = '';
       let renderedCount = 0;
-      const flickWin = user.settings.doubleFlickWindowMs || 160;
       for (let i = session.solves.length - 1; i >= 0; i--) {
         const slv = session.solves[i];
         const mk = getSolveModeKey(slv);
@@ -7151,7 +7483,7 @@
         const eff = getEffectiveTimeMs(slv);
         const isPb = pbByMode[mk] !== null && eff === pbByMode[mk];
         const isFav = !!slv.favorite;
-        const normMv = normalizeMoves(slv.moves || [], flickWin).length;
+        const normMv = getNormalizedSolveMoves(slv, user.settings).length;
         const tps = (normMv / Math.max(0.01, (slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs) / 1000)).toFixed(2);
         const metaText = slv.is3BLD
           ? `${getSolveModeBadgeHtml(slv, true)}${formatTime(slv.memoTimeMs)}/${formatTime(slv.execTimeMs)}`
@@ -7203,13 +7535,12 @@
       const allRanked = getAllValidSolvesRanked('all', modeKey);
       const rankIdx = allRanked.findIndex(item => item.solve.id === solve.id);
 
-      const flickWin = user.settings.doubleFlickWindowMs || 160;
-      const mv = normalizeMoves(solve.moves || [], flickWin).length;
+      const mv = getNormalizedSolveMoves(solve, user.settings).length;
       const denomMs = solve.is3BLD ? (solve.execTimeMs || solve.timeMs) : solve.timeMs;
       const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
-      const gyroBadge = Array.isArray(solve.gyroFrames) && solve.gyroFrames.length > 0
-        ? ' <span class="badge badge-accent" style="font-size:9.5px;">Gyro</span>'
-        : '';
+      const hasGyro = Array.isArray(solve.gyroFrames) && solve.gyroFrames.length >= 2;
+      const gyroBadge = hasGyro ? ' <span class="badge badge-accent">Gyro</span>' : '';
+
       document.getElementById('detail-title').innerHTML = solve.is3BLD
         ? `Solve Details ${getSolveModeBadgeHtml(solve)}${gyroBadge}`
         : `Solve Details${gyroBadge}`;
@@ -7262,10 +7593,10 @@
       }
 
       tbody.innerHTML = '';
-      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+      const activeSettings = getActiveUser().settings;
       ranked.forEach((item, idx) => {
         const rank = idx + 1;
-        const mv = normalizeMoves(item.solve.moves || [], flickWin).length;
+        const mv = getNormalizedSolveMoves(item.solve, activeSettings).length;
         const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
@@ -7302,7 +7633,7 @@
     }
 
     /* =========================================================================
-       13. SETTINGS, PROFILES, BACKUP & PWA INSTALL
+       13. SETTINGS, PROFILES, DESKTOP LAYOUT SPLITTERS, BACKUP & PWA INSTALL
        ========================================================================= */
     let deferredInstallPrompt = null;
 
@@ -7331,17 +7662,238 @@
       }
     }
 
+    function isDesktopLayout() {
+      return window.innerWidth >= 901 && window.innerHeight >= 501;
+    }
+
+    function getDesktopLayout() {
+      const s = getActiveUser().settings;
+      if (!s.desktopLayout || typeof s.desktopLayout !== 'object') {
+        s.desktopLayout = { ...DEFAULT_DESKTOP_LAYOUT };
+      }
+      return s.desktopLayout;
+    }
+
+    function fitDesktopScrambleFont() {
+      const root = document.documentElement;
+      if (!isDesktopLayout()) {
+        root.style.removeProperty('--desk-scramble-fs');
+        return;
+      }
+      const row = document.querySelector('.scramble-row');
+      const movesEl = document.getElementById('scramble-moves');
+      if (!row || !movesEl) return;
+
+      const availH = row.clientHeight;
+      if (availH <= 0) return;
+
+      const maxFs = Math.max(14, Math.min(38, Math.round(availH * 0.56)));
+      let lo = 11;
+      let hi = maxFs;
+      let best = lo;
+
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        root.style.setProperty('--desk-scramble-fs', `${mid}px`);
+        if (movesEl.scrollHeight <= availH - 2) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      root.style.setProperty('--desk-scramble-fs', `${best}px`);
+    }
+
+    function updateDesktopTimerFont() {
+      const root = document.documentElement;
+      if (!isDesktopLayout()) {
+        root.style.removeProperty('--desk-timer-fs');
+        return;
+      }
+      const card = document.querySelector('.timer-card');
+      if (!card) return;
+
+      const cardH = card.clientHeight;
+      if (cardH <= 0) return;
+
+      const statusEl = document.getElementById('timer-status');
+      const inspWrap = document.getElementById('inspection-bar-wrap');
+      const bldWrap = document.getElementById('bld-action-wrap');
+      const ctrlEl = card.querySelector('.timer-controls');
+
+      const usedH =
+        24 +
+        (statusEl ? statusEl.offsetHeight + 7 : 0) +
+        (inspWrap && inspWrap.classList.contains('active') ? inspWrap.offsetHeight + 7 : 0) +
+        (bldWrap && bldWrap.classList.contains('visible') ? bldWrap.offsetHeight + 7 : 0) +
+        (ctrlEl ? ctrlEl.offsetHeight + 7 : 0);
+
+      const freeH = Math.max(36, cardH - usedH);
+      const fs = Math.max(36, Math.min(168, Math.round(freeH * 0.88)));
+      root.style.setProperty('--desk-timer-fs', `${fs}px`);
+    }
+
+    function applyDesktopLayout() {
+      const root = document.documentElement;
+      const layout = getDesktopLayout();
+
+      const maxScrambleH = Math.max(120, Math.round(window.innerHeight * 0.34));
+      const scrambleH = Math.max(84, Math.min(maxScrambleH, Number(layout.scrambleHeight) || DEFAULT_DESKTOP_LAYOUT.scrambleHeight));
+      const maxTimerH = Math.max(180, Math.round(window.innerHeight * 0.56));
+      const timerH = Math.max(136, Math.min(maxTimerH, Number(layout.timerHeight) || DEFAULT_DESKTOP_LAYOUT.timerHeight));
+      const maxSidebarW = Math.max(340, Math.round(window.innerWidth * 0.48));
+      const sidebarW = Math.max(280, Math.min(maxSidebarW, Number(layout.sidebarWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth));
+
+      root.style.setProperty('--desk-scramble-h', `${scrambleH}px`);
+      root.style.setProperty('--desk-timer-h', `${timerH}px`);
+      root.style.setProperty('--desk-sidebar-w', `${sidebarW}px`);
+
+      const statsCard = document.querySelector('.stats-card');
+      if (layout.statsHeight && Number.isFinite(Number(layout.statsHeight))) {
+        const maxStatsH = Math.max(260, Math.round(window.innerHeight * 0.62));
+        const statsH = Math.max(230, Math.min(maxStatsH, Number(layout.statsHeight)));
+        root.style.setProperty('--desk-stats-h', `${statsH}px`);
+        statsCard?.classList.add('custom-height');
+      } else {
+        root.style.setProperty('--desk-stats-h', 'auto');
+        statsCard?.classList.remove('custom-height');
+      }
+
+      requestAnimationFrame(() => {
+        fitDesktopScrambleFont();
+        updateDesktopTimerFont();
+        cube3d._resize();
+      });
+    }
+
+    function resetDesktopLayout() {
+      getActiveUser().settings.desktopLayout = { ...DEFAULT_DESKTOP_LAYOUT };
+      saveState();
+      applyDesktopLayout();
+      showToast('Desktop layout reset to defaults', 'success');
+    }
+
+    function setupDesktopSplitters() {
+      const bindSplitter = (id, axis, getStartVal, onDelta, onReset) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+
+        el.addEventListener('pointerdown', (e) => {
+          if (!isDesktopLayout()) return;
+          e.preventDefault();
+          if (el.setPointerCapture) {
+            try { el.setPointerCapture(e.pointerId); } catch {}
+          }
+          const startPos = axis === 'y' ? e.clientY : e.clientX;
+          const startVal = getStartVal();
+          el.classList.add('dragging');
+          document.body.classList.add(axis === 'y' ? 'is-resizing-row' : 'is-resizing-col');
+
+          const onMove = (ev) => {
+            const curPos = axis === 'y' ? ev.clientY : ev.clientX;
+            onDelta(startVal, curPos - startPos);
+            applyDesktopLayout();
+          };
+          const onUp = () => {
+            el.classList.remove('dragging');
+            document.body.classList.remove('is-resizing-row', 'is-resizing-col');
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            window.removeEventListener('pointercancel', onUp);
+            saveState();
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+          window.addEventListener('pointercancel', onUp);
+        });
+
+        el.addEventListener('dblclick', (e) => {
+          if (!isDesktopLayout()) return;
+          e.preventDefault();
+          onReset();
+          saveState();
+          applyDesktopLayout();
+        });
+
+        el.addEventListener('keydown', (e) => {
+          if (!isDesktopLayout()) return;
+          const step = e.shiftKey ? 24 : 10;
+          if (axis === 'y' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            const cur = getStartVal();
+            onDelta(cur, e.key === 'ArrowDown' ? step : -step);
+            saveState();
+            applyDesktopLayout();
+          } else if (axis === 'x' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.preventDefault();
+            const cur = getStartVal();
+            onDelta(cur, e.key === 'ArrowRight' ? step : -step);
+            saveState();
+            applyDesktopLayout();
+          }
+        });
+      };
+
+      bindSplitter(
+        'split-scramble', 'y',
+        () => document.querySelector('.scramble-bar')?.getBoundingClientRect().height || DEFAULT_DESKTOP_LAYOUT.scrambleHeight,
+        (start, delta) => {
+          const maxH = Math.max(120, Math.round(window.innerHeight * 0.34));
+          getDesktopLayout().scrambleHeight = Math.round(Math.max(84, Math.min(maxH, start + delta)));
+        },
+        () => { getDesktopLayout().scrambleHeight = DEFAULT_DESKTOP_LAYOUT.scrambleHeight; }
+      );
+
+      bindSplitter(
+        'split-timer', 'y',
+        () => document.querySelector('.timer-card')?.getBoundingClientRect().height || DEFAULT_DESKTOP_LAYOUT.timerHeight,
+        (start, delta) => {
+          const maxH = Math.max(180, Math.round(window.innerHeight * 0.56));
+          getDesktopLayout().timerHeight = Math.round(Math.max(136, Math.min(maxH, start + delta)));
+        },
+        () => { getDesktopLayout().timerHeight = DEFAULT_DESKTOP_LAYOUT.timerHeight; }
+      );
+
+      bindSplitter(
+        'split-sidebar', 'x',
+        () => document.querySelector('.col-side')?.getBoundingClientRect().width || DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
+        (start, delta) => {
+          const maxW = Math.max(340, Math.round(window.innerWidth * 0.48));
+          getDesktopLayout().sidebarWidth = Math.round(Math.max(280, Math.min(maxW, start - delta)));
+        },
+        () => { getDesktopLayout().sidebarWidth = DEFAULT_DESKTOP_LAYOUT.sidebarWidth; }
+      );
+
+      bindSplitter(
+        'split-stats', 'y',
+        () => document.querySelector('.stats-card')?.getBoundingClientRect().height || 310,
+        (start, delta) => {
+          const maxH = Math.max(260, Math.round(window.innerHeight * 0.62));
+          getDesktopLayout().statsHeight = Math.round(Math.max(230, Math.min(maxH, start + delta)));
+        },
+        () => { getDesktopLayout().statsHeight = null; }
+      );
+
+      const scrambleRow = document.querySelector('.scramble-row');
+      if (scrambleRow) new ResizeObserver(() => fitDesktopScrambleFont()).observe(scrambleRow);
+      const timerCard = document.querySelector('.timer-card');
+      if (timerCard) new ResizeObserver(() => updateDesktopTimerFont()).observe(timerCard);
+      window.addEventListener('resize', () => applyDesktopLayout());
+    }
+
     function sync3BLDOrientationControls() {
+      const s = getActiveUser().settings;
+      const valid = getValid3BLDOrientation(s);
+      s.bldTopColor = valid.topColor;
+      s.bldFrontColor = valid.frontColor;
+
       const uSel = document.getElementById('set-bld-u');
       const fSel = document.getElementById('set-bld-f');
       if (!uSel || !fSel) return;
 
-      const s = getActiveUser().settings;
-      const { topColor, frontColor } = getValid3BLDOrientation(s);
-      s.bldTopColor = topColor;
-      s.bldFrontColor = frontColor;
-
-      if (uSel.options.length !== CUBE_COLOR_ORDER.length) {
+      if (uSel.childElementCount !== CUBE_COLOR_ORDER.length) {
         uSel.innerHTML = '';
         CUBE_COLOR_ORDER.forEach(c => {
           const opt = document.createElement('option');
@@ -7350,321 +7902,17 @@
           uSel.appendChild(opt);
         });
       }
-      uSel.value = topColor;
+      uSel.value = valid.topColor;
 
-      const validFronts = getAdjacentColors(topColor);
+      const adj = getAdjacentColors(valid.topColor);
       fSel.innerHTML = '';
-      validFronts.forEach(c => {
+      adj.forEach(c => {
         const opt = document.createElement('option');
         opt.value = c;
         opt.textContent = CUBE_COLOR_META[c].label;
-        if (c === frontColor) opt.selected = true;
         fSel.appendChild(opt);
       });
-    }
-
-    function clampNum(val, min, max) {
-      return Math.max(min, Math.min(max, val));
-    }
-
-    function getUserDesktopLayout() {
-      const s = getActiveUser().settings;
-      if (!s.desktopLayout || typeof s.desktopLayout !== 'object') {
-        s.desktopLayout = { ...DEFAULT_DESKTOP_LAYOUT };
-      }
-      return s.desktopLayout;
-    }
-
-    function getDesktopLayoutBounds() {
-      const vw = window.innerWidth || 1280;
-      const vh = window.innerHeight || 800;
-      const headerH = 52;
-      const handleSize = 10;
-      const layout = getUserDesktopLayout();
-      const is3BLD = !!getActiveUser().settings.is3BLDMode && !replayState.active;
-
-      const minScrambleH = 84;
-      const maxScrambleH = Math.max(114, Math.min(260, Math.round(vh * 0.30)));
-      const effScrambleH = clampNum(
-        Number.isFinite(layout.scrambleHeight) ? layout.scrambleHeight : DEFAULT_DESKTOP_LAYOUT.scrambleHeight,
-        minScrambleH,
-        maxScrambleH
-      );
-
-      const wsH = Math.max(300, vh - headerH - effScrambleH - handleSize - 16);
-      const minTimerH = is3BLD ? 176 : 128;
-      const maxTimerH = Math.max(minTimerH + 20, wsH - 200);
-      const minSidebarW = 260;
-      const maxSidebarW = Math.max(290, Math.min(580, Math.round(vw * 0.48)));
-      const minStatsH = 170;
-      const maxStatsH = Math.max(220, wsH - 160);
-
-      return {
-        minScrambleH, maxScrambleH, effScrambleH,
-        minTimerH, maxTimerH,
-        minSidebarW, maxSidebarW,
-        minStatsH, maxStatsH
-      };
-    }
-
-    function fitDesktopScrambleFont() {
-      const movesEl = document.getElementById('scramble-moves');
-      const rowEl = document.querySelector('.scramble-row');
-      if (!movesEl || !rowEl) return;
-
-      const isDesktop = window.innerWidth > 900 && window.innerHeight > 500;
-      if (!isDesktop) {
-        movesEl.style.fontSize = '';
-        return;
-      }
-
-      const b = getDesktopLayoutBounds();
-      const maxFs = clampNum(Math.round(15 + (b.effScrambleH - 84) * 0.24), 15, 40);
-      const minFs = 12;
-      const availH = rowEl.clientHeight;
-
-      if (availH <= 0) {
-        movesEl.style.fontSize = `${maxFs}px`;
-        return;
-      }
-
-      // Fast path: check if desired max size fits completely without vertical clipping
-      movesEl.style.fontSize = `${maxFs}px`;
-      if (movesEl.offsetHeight <= availH) {
-        rowEl.scrollTop = 0;
-        return;
-      }
-
-      // Binary search largest readable font size that keeps all wrapped lines inside availH
-      let lo = minFs;
-      let hi = maxFs;
-      let best = minFs;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        movesEl.style.fontSize = `${mid}px`;
-        if (movesEl.offsetHeight <= availH) {
-          best = mid;
-          lo = mid + 1;
-        } else {
-          hi = mid - 1;
-        }
-      }
-      movesEl.style.fontSize = `${best}px`;
-
-      // If an extremely long scramble still overflows at 12px, keep the active move scrolled into view
-      if (movesEl.offsetHeight > availH) {
-        const activeTok = movesEl.querySelector('.move-tok.undo, .move-tok.current, .move-tok.half');
-        if (activeTok) {
-          const targetTop = activeTok.offsetTop - (availH / 2) + (activeTok.offsetHeight / 2);
-          rowEl.scrollTop = Math.max(0, targetTop);
-        }
-      } else {
-        rowEl.scrollTop = 0;
-      }
-    }
-
-    function updateDesktopTimerFont() {
-      const isDesktop = window.innerWidth > 900 && window.innerHeight > 500;
-      if (!isDesktop) return;
-
-      const root = document.documentElement;
-      const layout = getUserDesktopLayout();
-      const b = getDesktopLayoutBounds();
-      const effTimerH = clampNum(
-        Number.isFinite(layout.timerHeight) ? layout.timerHeight : DEFAULT_DESKTOP_LAYOUT.timerHeight,
-        b.minTimerH,
-        b.maxTimerH
-      );
-
-      const statusEl = document.getElementById('timer-status');
-      const controlsEl = document.querySelector('.timer-controls');
-      const bldWrap = document.getElementById('bld-action-wrap');
-      const inspWrap = document.getElementById('inspection-bar-wrap');
-
-      const statusH = statusEl?.offsetHeight || 16;
-      const controlsH = controlsEl?.offsetHeight || 30;
-      const bldH = (bldWrap && bldWrap.classList.contains('visible')) ? (bldWrap.offsetHeight || 40) + 7 : 0;
-      const inspH = (inspWrap && inspWrap.classList.contains('active')) ? (inspWrap.offsetHeight || 6) + 7 : 0;
-      const chromeH = 20 + statusH + controlsH + bldH + inspH + 20;
-
-      const availDigitH = Math.max(38, effTimerH - chromeH);
-      const timerFs = clampNum(Math.round(availDigitH * 0.72), 38, 168);
-
-      root.style.setProperty('--desk-timer-h', `${effTimerH}px`);
-      root.style.setProperty('--desk-timer-fs', `${timerFs}px`);
-    }
-
-    function applyDesktopLayout() {
-      const root = document.documentElement;
-      const layout = getUserDesktopLayout();
-      const b = getDesktopLayoutBounds();
-
-      const effScrambleH = b.effScrambleH;
-      const scrambleFs = clampNum(Math.round(15 + (effScrambleH - 84) * 0.24), 15, 40);
-
-      const effSidebarW = clampNum(
-        Number.isFinite(layout.sidebarWidth) ? layout.sidebarWidth : DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
-        b.minSidebarW,
-        b.maxSidebarW
-      );
-
-      root.style.setProperty('--desk-scramble-h', `${effScrambleH}px`);
-      root.style.setProperty('--desk-scramble-fs', `${scrambleFs}px`);
-      root.style.setProperty('--desk-sidebar-w', `${effSidebarW}px`);
-
-      const statsCard = document.querySelector('.stats-card');
-      if (Number.isFinite(layout.statsHeight)) {
-        const effStatsH = clampNum(layout.statsHeight, b.minStatsH, b.maxStatsH);
-        root.style.setProperty('--desk-stats-h', `${effStatsH}px`);
-        if (statsCard) statsCard.classList.add('custom-height');
-      } else {
-        root.style.setProperty('--desk-stats-h', 'auto');
-        if (statsCard) statsCard.classList.remove('custom-height');
-      }
-
-      updateDesktopTimerFont();
-      fitDesktopScrambleFont();
-    }
-
-    function initDesktopSplitters() {
-      const configs = [
-        {
-          id: 'split-scramble',
-          axis: 'row',
-          label: 'Scramble bar',
-          getStart: () => document.querySelector('.scramble-bar').getBoundingClientRect().height,
-          applyDelta: (startVal, delta) => {
-            const b = getDesktopLayoutBounds();
-            getUserDesktopLayout().scrambleHeight = Math.round(clampNum(startVal + delta, b.minScrambleH, b.maxScrambleH));
-          },
-          reset: () => { getUserDesktopLayout().scrambleHeight = DEFAULT_DESKTOP_LAYOUT.scrambleHeight; }
-        },
-        {
-          id: 'split-timer',
-          axis: 'row',
-          label: 'Timer & 3D Cube',
-          getStart: () => document.querySelector('.timer-card').getBoundingClientRect().height,
-          applyDelta: (startVal, delta) => {
-            const b = getDesktopLayoutBounds();
-            getUserDesktopLayout().timerHeight = Math.round(clampNum(startVal + delta, b.minTimerH, b.maxTimerH));
-          },
-          reset: () => { getUserDesktopLayout().timerHeight = DEFAULT_DESKTOP_LAYOUT.timerHeight; }
-        },
-        {
-          id: 'split-sidebar',
-          axis: 'col',
-          label: 'Sidebar width',
-          getStart: () => document.querySelector('.col-side').getBoundingClientRect().width,
-          applyDelta: (startVal, delta) => {
-            const b = getDesktopLayoutBounds();
-            getUserDesktopLayout().sidebarWidth = Math.round(clampNum(startVal - delta, b.minSidebarW, b.maxSidebarW));
-          },
-          reset: () => { getUserDesktopLayout().sidebarWidth = DEFAULT_DESKTOP_LAYOUT.sidebarWidth; }
-        },
-        {
-          id: 'split-stats',
-          axis: 'row',
-          label: 'Stats & Solves',
-          getStart: () => document.querySelector('.stats-card').getBoundingClientRect().height,
-          applyDelta: (startVal, delta) => {
-            const b = getDesktopLayoutBounds();
-            getUserDesktopLayout().statsHeight = Math.round(clampNum(startVal + delta, b.minStatsH, b.maxStatsH));
-          },
-          reset: () => { getUserDesktopLayout().statsHeight = DEFAULT_DESKTOP_LAYOUT.statsHeight; }
-        }
-      ];
-
-      configs.forEach(cfg => {
-        const el = document.getElementById(cfg.id);
-        if (!el) return;
-
-        let activePointerId = null;
-        let startCoord = 0;
-        let startVal = 0;
-        let moved = false;
-
-        el.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0 && e.pointerType === 'mouse') return;
-          e.preventDefault();
-          activePointerId = e.pointerId;
-          startCoord = cfg.axis === 'row' ? e.clientY : e.clientX;
-          startVal = cfg.getStart();
-          moved = false;
-          el.classList.add('dragging');
-          document.body.classList.add(cfg.axis === 'row' ? 'is-resizing-row' : 'is-resizing-col');
-          if (el.setPointerCapture) {
-            try { el.setPointerCapture(e.pointerId); } catch {}
-          }
-        });
-
-        el.addEventListener('pointermove', (e) => {
-          if (activePointerId !== e.pointerId) return;
-          const curCoord = cfg.axis === 'row' ? e.clientY : e.clientX;
-          const delta = curCoord - startCoord;
-          if (Math.abs(delta) > 1) moved = true;
-          cfg.applyDelta(startVal, delta);
-          applyDesktopLayout();
-        });
-
-        const endDrag = (e) => {
-          if (activePointerId !== e.pointerId) return;
-          activePointerId = null;
-          el.classList.remove('dragging');
-          document.body.classList.remove('is-resizing-row', 'is-resizing-col');
-          if (moved) {
-            saveState();
-            requestAnimationFrame(() => cube3d._resize());
-          }
-        };
-
-        el.addEventListener('pointerup', endDrag);
-        el.addEventListener('pointercancel', endDrag);
-
-        el.addEventListener('dblclick', (e) => {
-          e.preventDefault();
-          cfg.reset();
-          saveState();
-          applyDesktopLayout();
-          requestAnimationFrame(() => cube3d._resize());
-          showToast(`Reset ${cfg.label} to default`, 'info');
-        });
-
-        el.addEventListener('keydown', (e) => {
-          const step = e.shiftKey ? 28 : 12;
-          let delta = 0;
-          if (cfg.axis === 'row' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-            delta = e.key === 'ArrowDown' ? step : -step;
-          } else if (cfg.axis === 'col' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-            delta = e.key === 'ArrowRight' ? step : -step;
-          } else if (e.key === 'Enter' || e.key === 'Home') {
-            e.preventDefault();
-            cfg.reset();
-            saveState();
-            applyDesktopLayout();
-            requestAnimationFrame(() => cube3d._resize());
-            showToast(`Reset ${cfg.label} to default`, 'info');
-            return;
-          } else {
-            return;
-          }
-          e.preventDefault();
-          cfg.applyDelta(cfg.getStart(), delta);
-          saveState();
-          applyDesktopLayout();
-          requestAnimationFrame(() => cube3d._resize());
-        });
-      });
-
-      window.addEventListener('resize', () => applyDesktopLayout());
-
-      const scrambleRowEl = document.querySelector('.scramble-row');
-      if (scrambleRowEl && typeof ResizeObserver !== 'undefined') {
-        new ResizeObserver(() => fitDesktopScrambleFont()).observe(scrambleRowEl);
-      }
-      const timerControlsEl = document.querySelector('.timer-controls');
-      if (timerControlsEl && typeof ResizeObserver !== 'undefined') {
-        new ResizeObserver(() => updateDesktopTimerFont()).observe(timerControlsEl);
-      }
+      fSel.value = valid.frontColor;
     }
 
     function applySettingsToApp() {
@@ -7681,7 +7929,7 @@
       const bldSub = s.bldSubMode || 'full';
       const effectiveInsp = !is3BLD && !!s.inspectionEnabled;
 
-      inspPill.style.display = is3BLD ? 'none' : 'inline-flex';
+      inspPill.style.display = (replayState.active || is3BLD) ? 'none' : 'inline-flex';
       inspPill.classList.toggle('active', effectiveInsp);
       inspPill.classList.toggle('disabled', is3BLD);
       inspPill.setAttribute('aria-checked', String(effectiveInsp));
@@ -7689,13 +7937,14 @@
       setInspTrack.classList.toggle('on', effectiveInsp);
 
       if (bldPill && bldTrack) {
+        bldPill.style.display = replayState.active ? 'none' : 'inline-flex';
         bldPill.classList.toggle('active-violet', is3BLD);
         bldPill.setAttribute('aria-checked', String(is3BLD));
         bldTrack.classList.toggle('on-violet', is3BLD);
       }
 
       if (bldSubSeg) {
-        bldSubSeg.classList.toggle('visible', is3BLD);
+        bldSubSeg.classList.toggle('visible', !replayState.active && is3BLD);
         bldSubSeg.querySelectorAll('button').forEach(b => {
           b.classList.toggle('active-violet', b.dataset.bldSub === bldSub);
         });
@@ -7709,12 +7958,13 @@
         flickVal.textContent = `${fw} ms`;
       }
 
+      sync3BLDOrientationControls();
+
       document.getElementById('set-audio-switch').classList.toggle('on', s.audioEnabled);
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
       cube3d.useGyro = !!s.gyroEnabled;
       document.getElementById('set-replay-top').value = s.replayTopFace || 'yellow';
-      sync3BLDOrientationControls();
 
       document.querySelectorAll('#seg-cube-style .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.style === s.cubeStyle);
@@ -7747,10 +7997,9 @@
     function exportSessionCSV() {
       const user = getActiveUser();
       const session = getActiveSession();
-      const flickWin = user.settings.doubleFlickWindowMs || 160;
       const rows = [['Index', 'Mode', 'Time', 'TimeMs', 'MemoMs', 'ExecMs', 'Penalty', 'Moves', 'TPS', 'Date', 'Scramble']];
       session.solves.forEach((s, idx) => {
-        const mv = normalizeMoves(s.moves || [], flickWin).length;
+        const mv = getNormalizedSolveMoves(s, user.settings).length;
         const denomMs = s.is3BLD ? (s.execTimeMs || s.timeMs) : s.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         rows.push([
@@ -7829,7 +8078,7 @@
     }
 
     function recenter3DCube() {
-      if (replayState.active) {
+      if (replayState.active && replayState.solve) {
         applyReplayOrientation(replayState.solve, true);
       } else {
         cube3d.recenter('white');
@@ -8109,8 +8358,7 @@
     document.getElementById('detail-copy-btn').onclick = async () => {
       if (!activeDetailContext) return;
       const s = activeDetailContext.solve;
-      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
-      const mv = normalizeMoves(s.moves || [], flickWin).length;
+      const mv = getNormalizedSolveMoves(s, getActiveUser().settings).length;
       const denomMs = s.is3BLD ? (s.execTimeMs || s.timeMs) : s.timeMs;
       const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
       const modeTag = s.is3BLD ? (s.bldType === 'corners' ? '3BLD Corners' : s.bldType === 'edges' ? '3BLD Edges' : '3BLD Full') : '3×3';
@@ -8145,6 +8393,7 @@
     // Settings Modal Controls
     document.getElementById('settings-profile-select').onchange = (e) => {
       appState.activeUserId = e.target.value;
+      statsModeTab = getActiveTimerModeKey();
       saveState();
       applySettingsToApp();
       renderAllStatsAndSolves();
@@ -8156,6 +8405,7 @@
       const u = createDefaultUser(name);
       appState.users.push(u);
       appState.activeUserId = u.id;
+      statsModeTab = getActiveTimerModeKey();
       saveState();
       applySettingsToApp();
       renderAllStatsAndSolves();
@@ -8181,6 +8431,7 @@
       if (!ok) return;
       appState.users = appState.users.filter(x => x.id !== u.id);
       appState.activeUserId = appState.users[0].id;
+      statsModeTab = getActiveTimerModeKey();
       saveState();
       applySettingsToApp();
       renderAllStatsAndSolves();
@@ -8205,34 +8456,33 @@
     };
 
     const handle3BLDOrientationChange = () => {
-      const uSel = document.getElementById('set-bld-u');
-      const fSel = document.getElementById('set-bld-f');
       const s = getActiveUser().settings;
-      const prevTop = s.bldTopColor;
-      s.bldTopColor = uSel.value;
-      if (s.bldTopColor === prevTop) {
-        s.bldFrontColor = fSel.value;
-      }
-      const valid = getValid3BLDOrientation(s);
-      s.bldTopColor = valid.topColor;
-      s.bldFrontColor = valid.frontColor;
-      saveState();
+      s.bldTopColor = document.getElementById('set-bld-u').value;
+      s.bldFrontColor = document.getElementById('set-bld-f').value;
       sync3BLDOrientationControls();
-
+      saveState();
       if (replayState.active && replayState.solve?.is3BLD) {
         applyReplayOrientation(replayState.solve, false);
         updateReplayGyro(replayState.currentExecMs);
         renderReplayMoveStrip();
       }
-      if (activeDetailContext && activeDetailContext.solve?.is3BLD && document.getElementById('modal-solve-detail')?.classList.contains('open')) {
-        renderSolveCFOPSection(activeDetailContext.solve);
+      if (activeDetailContext?.solve?.is3BLD && document.getElementById('modal-solve-detail')?.classList.contains('open')) {
+        openSolveDetails(activeDetailContext.solve, activeDetailContext.userId, activeDetailContext.sessionId);
       }
+      renderAllStatsAndSolves();
     };
     document.getElementById('set-bld-u').onchange = handle3BLDOrientationChange;
     document.getElementById('set-bld-f').onchange = handle3BLDOrientationChange;
 
+    document.getElementById('set-audio-switch').onclick = () => {
+      const u = getActiveUser();
+      u.settings.audioEnabled = !u.settings.audioEnabled;
+      saveState();
+      applySettingsToApp();
+    };
+
     document.getElementById('set-flick-range').oninput = (e) => {
-      const val = Number(e.target.value) || 160;
+      const val = Math.max(80, Math.min(300, Number(e.target.value) || 160));
       getActiveUser().settings.doubleFlickWindowMs = val;
       document.getElementById('set-flick-val').textContent = `${val} ms`;
       saveState();
@@ -8242,20 +8492,7 @@
       }
     };
 
-    document.getElementById('set-audio-switch').onclick = () => {
-      const u = getActiveUser();
-      u.settings.audioEnabled = !u.settings.audioEnabled;
-      saveState();
-      applySettingsToApp();
-    };
-
-    document.getElementById('btn-reset-layout').onclick = () => {
-      getActiveUser().settings.desktopLayout = { ...DEFAULT_DESKTOP_LAYOUT };
-      saveState();
-      applyDesktopLayout();
-      requestAnimationFrame(() => cube3d._resize());
-      showToast('Desktop panel layout reset to balanced defaults', 'success');
-    };
+    document.getElementById('btn-reset-layout').onclick = resetDesktopLayout;
 
     document.getElementById('btn-export-json').onclick = exportBackupJSON;
     document.getElementById('btn-export-csv').onclick = exportSessionCSV;
@@ -8387,8 +8624,8 @@
 
     // Boot Sequence
     preloadBluetoothDriver();
-    initDesktopSplitters();
     statsModeTab = getActiveTimerModeKey();
+    setupDesktopSplitters();
     applySettingsToApp();
     renderAllStatsAndSolves();
     renderSavedCubes();
