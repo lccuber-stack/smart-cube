@@ -1338,7 +1338,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.1.3</span>
+        <span class="version-tag" id="header-version">v1.1.4</span>
       </div>
 
       <div class="header-actions">
@@ -1818,7 +1818,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1863,7 +1863,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.1.3';
+    const APP_VERSION = 'v1.1.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2882,10 +2882,6 @@
         this.gyroZeroInv = null;
       }
 
-      setGyroQuaternion(q) {
-        this.gyroQuat = q;
-      }
-
       _startNextAnim() {
         if (this.activeAnim || this.animQueue.length === 0) return;
         const item = this.animQueue.shift();
@@ -3068,8 +3064,32 @@
       deviceName: '',
       mac: '',
       hardwareInfo: '',
-      battery: null
+      battery: null,
+      batteryRetryTimer: null,
+      batteryPollTimer: null
     };
+
+    const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function sendCubeCommandSafe(conn, cmd) {
+      if (!conn || btState.conn !== conn) return;
+      try {
+        await conn.sendCubeCommand(cmd);
+      } catch (err) {
+        console.warn(`Cube command ${cmd?.type} failed:`, err);
+      }
+    }
+
+    function clearBatteryTimers() {
+      if (btState.batteryRetryTimer) {
+        clearTimeout(btState.batteryRetryTimer);
+        btState.batteryRetryTimer = null;
+      }
+      if (btState.batteryPollTimer) {
+        clearInterval(btState.batteryPollTimer);
+        btState.batteryPollTimer = null;
+      }
+    }
 
     let btDriverModule = null;
     let btDriverPromise = null;
@@ -3209,8 +3229,12 @@
           if (ev.type === 'MOVE' && ev.move) {
             handleCubeMove(ev.move, 'bluetooth');
           } else if (ev.type === 'BATTERY') {
-            btState.battery = typeof ev.batteryLevel === 'number' ? ev.batteryLevel : null;
-            updateBluetoothUI();
+            const rawLevel = ev.batteryLevel ?? ev.level ?? ev.battery;
+            const parsedLevel = typeof rawLevel === 'number' ? rawLevel : Number(rawLevel);
+            if (Number.isFinite(parsedLevel)) {
+              btState.battery = Math.max(0, Math.min(100, Math.round(parsedLevel)));
+              updateBluetoothUI();
+            }
           } else if (ev.type === 'FACELETS' && ev.facelets) {
             if (!replayState.active && timerState.phase !== 'SOLVING') {
               liveCube.setFacelets(ev.facelets);
@@ -3229,11 +3253,29 @@
           }
         });
 
-        try {
-          await conn.sendCubeCommand({ type: 'REQUEST_HARDWARE' });
-          await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
-          await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
-        } catch {}
+        // Stagger initial GATT commands with isolated error handling (prevents drops on Bluefy / Gen4)
+        clearBatteryTimers();
+        (async () => {
+          await sleep(180);
+          await sendCubeCommandSafe(conn, { type: 'REQUEST_BATTERY' });
+          await sleep(220);
+          await sendCubeCommandSafe(conn, { type: 'REQUEST_FACELETS' });
+          await sleep(220);
+          await sendCubeCommandSafe(conn, { type: 'REQUEST_HARDWARE' });
+        })();
+
+        // Retry battery request if Gen4 cube needed extra time to settle, then poll every 60s
+        btState.batteryRetryTimer = setTimeout(() => {
+          if (btState.connected && btState.conn === conn && btState.battery === null) {
+            sendCubeCommandSafe(conn, { type: 'REQUEST_BATTERY' });
+          }
+        }, 2500);
+
+        btState.batteryPollTimer = setInterval(() => {
+          if (btState.connected && btState.conn === conn) {
+            sendCubeCommandSafe(conn, { type: 'REQUEST_BATTERY' });
+          }
+        }, 60000);
       } catch (err) {
         btState.connecting = false;
         btState.connected = false;
@@ -3256,6 +3298,7 @@
     }
 
     function handleBluetoothDisconnect() {
+      clearBatteryTimers();
       btState.connected = false;
       btState.connecting = false;
       btState.conn = null;
@@ -4482,6 +4525,9 @@
     document.getElementById('btn-side-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
     document.getElementById('btn-bluetooth').onclick = () => {
       document.getElementById('bt-support-notice').style.display = navigator.bluetooth ? 'none' : 'block';
+      if (btState.connected && btState.conn) {
+        sendCubeCommandSafe(btState.conn, { type: 'REQUEST_BATTERY' });
+      }
       renderSavedCubes();
       updateBluetoothUI();
       openModal('modal-bluetooth');
