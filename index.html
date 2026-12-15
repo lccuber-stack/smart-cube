@@ -145,6 +145,11 @@
       overflow-x: auto;
     }
 
+    /* Landscape-only view switcher button in header */
+    #btn-landscape-tab {
+      display: none;
+    }
+
     /* Flat 2D Buttons & Pills */
     .btn {
       appearance: none;
@@ -492,7 +497,7 @@
     .cube-stage {
       flex: 1;
       position: relative;
-      min-height: 220px;
+      min-height: 140px;
       width: 100%;
       background: radial-gradient(circle at 50% 45%, #131c2c 0%, #0d1420 68%, #0a0f18 100%);
       touch-action: none;
@@ -831,7 +836,7 @@
 
     .mobile-tab {
       flex: 1;
-      height: 38px;
+      height: 36px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--bg-card);
@@ -1109,21 +1114,231 @@
     .toast.warn { border-color: var(--amber-border); color: var(--amber); }
     .toast.error { border-color: var(--red-border); color: var(--red); }
 
-    /* Responsive Mobile & Tablet Portrait */
+    /* =========================================================================
+       RESPONSIVE MOBILE & TABLET (PORTRAIT + iOS KEYBOARD FIXES)
+       ========================================================================= */
     @media (max-width: 900px) {
       .workspace {
         grid-template-columns: 1fr;
-        padding: 10px;
+        padding: 8px 10px;
+        gap: 8px;
       }
+      .col-main, .col-side { gap: 8px; }
       .col-side { display: none; }
       .workspace[data-tab="stats"] .col-main { display: none; }
       .workspace[data-tab="stats"] .col-side { display: flex; }
       .mobile-tabs { display: flex; }
-      .toast-stack { bottom: calc(64px + var(--safe-bottom)); }
+      .toast-stack { bottom: calc(58px + var(--safe-bottom)); }
       .brand-title { font-size: 14px; }
       .hide-xs { display: none; }
-      .scramble-moves { font-size: 13.5px; }
       .detail-grid { grid-template-columns: repeat(2, 1fr); }
+
+      /* Prevent iOS Safari / Bluefy auto-zoom on input focus */
+      .input, .select {
+        font-size: 16px;
+      }
+
+      /* Keep dialogs with text inputs pinned cleanly near top above iOS keyboard */
+      #modal-dialog.modal-backdrop,
+      #modal-mac.modal-backdrop {
+        align-items: flex-start;
+        padding-top: calc(18px + var(--safe-top));
+      }
+
+      .modal {
+        max-height: calc(100dvh - 28px - var(--safe-top));
+      }
+    }
+
+    /* Compact iPhone Portrait Optimization (maximizes 3D Cube height in Bluefy) */
+    @media (max-width: 600px) and (orientation: portrait) {
+      .header {
+        height: 44px;
+        padding: 0 10px;
+        gap: 6px;
+      }
+      .brand-title, .version-tag { display: none; }
+      .header-actions { gap: 5px; overflow: visible; }
+      .header-actions .btn { height: 30px; font-size: 11.5px; }
+      .header-actions .btn-icon { width: 30px; }
+      #btn-profile { padding: 0 6px; }
+      #header-username { display: none; }
+      #btn-top100 { padding: 0 8px; }
+      #btn-top100 span { display: none; }
+      #btn-bluetooth { padding: 0 9px; max-width: 138px; }
+      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
+
+      .scramble-bar {
+        padding: 6px 10px 6px;
+        gap: 4px;
+      }
+      #scramble-source-badge { display: none; }
+      .scramble-moves {
+        font-size: 13px;
+        gap: 3px;
+        min-height: 22px;
+      }
+      .move-tok { padding: 1px 4px; }
+
+      .timer-card {
+        padding: 8px 10px 9px;
+        gap: 5px;
+      }
+      .timer-status { font-size: 10px; }
+      .timer-display { font-size: 36px; }
+      .timer-controls { gap: 5px; }
+      .timer-controls .btn-sm { height: 26px; padding: 0 8px; font-size: 11px; }
+      .live-metrics { height: 26px; padding: 0 7px; font-size: 11px; }
+      .switch-pill { height: 26px; padding: 0 7px; font-size: 11px; gap: 6px; }
+
+      /* Float Cube Header actions cleanly over the 3D stage to reclaim 40px */
+      .cube-header {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        height: auto;
+        padding: 0;
+        background: transparent;
+        border-bottom: none;
+        pointer-events: none;
+      }
+      .cube-header > * { pointer-events: auto; }
+      #cube-card-title { display: none; }
+      .cube-header .btn-sm {
+        height: 25px;
+        padding: 0 8px;
+        font-size: 11px;
+        background: rgba(18, 25, 39, 0.85);
+      }
+
+      .cube-footer { bottom: 7px; left: 8px; right: 8px; }
+      .moves-strip-mini { font-size: 10.5px; padding: 3px 7px; }
+
+      .mobile-tabs {
+        padding: 4px 10px calc(4px + var(--safe-bottom));
+        gap: 6px;
+      }
+      .mobile-tab { height: 32px; font-size: 12px; }
+    }
+
+    /* =========================================================================
+       MOBILE LANDSCAPE SPLIT-VIEW (iPhone / Bluefy Landscape)
+       3D Cube on Left | Timer & Controls on Right | Compact 1-Row Scramble
+       ========================================================================= */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .header {
+        height: 38px;
+        padding: 0 10px;
+        gap: 6px;
+      }
+      .brand-icon { width: 22px; height: 22px; padding: 3px; }
+      .brand-title { font-size: 13px; }
+      .version-tag { display: none; }
+      .header-actions { gap: 5px; }
+      .header-actions .btn { height: 28px; font-size: 11.5px; padding: 0 8px; }
+      .header-actions .btn-icon { width: 28px; padding: 0; }
+      #btn-landscape-tab { display: inline-flex; }
+
+      /* Single-row ultra-compact scramble bar */
+      .scramble-bar {
+        padding: 4px 10px 5px;
+        gap: 4px;
+        flex-direction: row;
+        align-items: center;
+      }
+      .scramble-top {
+        order: 2;
+        flex-shrink: 0;
+      }
+      .scramble-meta { display: none; }
+      .scramble-row {
+        order: 1;
+        flex: 1;
+        min-width: 0;
+        overflow-x: auto;
+      }
+      .scramble-moves {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        font-size: 13px;
+        gap: 3px;
+        min-height: 24px;
+      }
+      .move-tok { padding: 1px 5px; }
+      .scramble-bar .progress-track { display: none; }
+      .scramble-actions .btn-sm { height: 25px; padding: 0 7px; }
+
+      /* Hide bottom tab bar in landscape to give 100% height to split view */
+      .mobile-tabs { display: none !important; }
+      .toast-stack { bottom: 12px; }
+
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+
+      /* Left+Right split for Cube & Timer */
+      .col-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+        gap: 8px;
+        height: 100%;
+      }
+      .cube-card {
+        order: 1;
+        height: 100%;
+      }
+      .timer-card {
+        order: 2;
+        height: 100%;
+        justify-content: center;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .timer-status { font-size: 10px; }
+      .timer-display { font-size: clamp(32px, 8vh, 46px); }
+      .timer-controls { gap: 5px; }
+      .timer-controls .btn-sm { height: 26px; font-size: 11px; }
+      .live-metrics { height: 26px; font-size: 11px; padding: 0 7px; }
+      .switch-pill { height: 26px; font-size: 11px; padding: 0 7px; }
+
+      /* Float cube buttons over 3D stage in landscape */
+      .cube-header {
+        position: absolute;
+        top: 6px;
+        left: 8px;
+        right: 8px;
+        height: auto;
+        padding: 0;
+        background: transparent;
+        border-bottom: none;
+        pointer-events: none;
+      }
+      .cube-header > * { pointer-events: auto; }
+      #cube-card-title { display: none; }
+      .cube-header .btn-sm {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 10.5px;
+        background: rgba(18, 25, 39, 0.85);
+      }
+      .cube-footer { bottom: 6px; left: 8px; right: 8px; }
+      .moves-strip-mini { font-size: 10px; padding: 2px 6px; }
+
+      /* When switched to Stats tab in landscape, show 2-column stats + solves */
+      .workspace[data-tab="stats"] .col-side {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        height: 100%;
+      }
+      .workspace[data-tab="stats"] .stats-card {
+        overflow-y: auto;
+        padding: 8px 10px;
+        gap: 6px;
+      }
     }
   </style>
 </head>
@@ -1139,10 +1354,12 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.0.4</span>
+        <span class="version-tag" id="header-version">v1.1.0</span>
       </div>
 
       <div class="header-actions">
+        <button class="btn btn-pill btn-accent" id="btn-landscape-tab" title="Switch between Cube and Stats">Stats</button>
+
         <button class="btn btn-pill" id="btn-profile" title="Switch or manage user profile">
           <span class="avatar-dot" id="header-avatar">U</span>
           <span id="header-username">Player 1</span>
@@ -1635,7 +1852,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.0.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.1.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -1680,7 +1897,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.0.4';
+    const APP_VERSION = 'v1.1.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2107,13 +2324,11 @@
             utter.onerror = () => {
               if (activeUtterance === utter) activeUtterance = null;
             };
-            // Retain strong reference so Safari/Chrome cannot GC mid-utterance
             activeUtterance = utter;
             synth.speak(utter);
           } catch {}
         };
 
-        // Avoid Safari/Chrome bug where synchronous cancel() drops the next speak()
         if (synth.speaking || synth.pending) {
           synth.cancel();
           pendingSpeechTimer = setTimeout(() => {
@@ -2397,6 +2612,7 @@
         this.scene = new THREE.Scene();
 
         this.camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+        this.userZoomed = false;
         this.cameraDist = DEFAULT_CAMERA_DIST;
         this.camera.position.set(0, 0, this.cameraDist);
 
@@ -2440,8 +2656,20 @@
         this._loop();
       }
 
+      getResponsiveCameraDist() {
+        const w = this.container.clientWidth || 300;
+        const h = this.container.clientHeight || 300;
+        const aspect = w / h;
+        let dist = DEFAULT_CAMERA_DIST;
+        if (aspect < 0.92) {
+          dist = DEFAULT_CAMERA_DIST / Math.max(0.72, aspect);
+        } else if (h < 250) {
+          dist = DEFAULT_CAMERA_DIST * 1.05;
+        }
+        return Math.min(11.6, Math.max(DEFAULT_CAMERA_DIST, dist));
+      }
+
       _setupLights() {
-        // Balanced studio lighting (~10% darker than previous calibration)
         const ambient = new THREE.AmbientLight(0xffffff, 0.84);
         this.scene.add(ambient);
 
@@ -2551,7 +2779,6 @@
 
       buildCube(style = 'classic') {
         this.style = style;
-        // Clear existing cubies
         this.cubies.forEach(c => this.cubeRoot.remove(c));
         this.turnPivot.clear();
         this.cubies = [];
@@ -2569,7 +2796,6 @@
         const bodyMat = isStickerless ? this.coreMat : this.blackPlasticMat;
         const offset = isStickerless ? 0.468 : 0.486;
 
-        // Add subtle dark core sphere inside for zero light bleed
         if (!this.innerCore) {
           this.innerCore = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.15, 2.15), this.coreMat);
           this.cubeRoot.add(this.innerCore);
@@ -2604,7 +2830,6 @@
                 tile.rotation.set(fd.rot[0], fd.rot[1], fd.rot[2]);
                 cubie.add(tile);
 
-                // Subtle circular center cap on Stickerless (completely logo-free)
                 let cap = null;
                 if (isStickerless && fd.isCenter(x, y, z)) {
                   cap = new THREE.Mesh(centerCapGeo, matMap[fd.dir]);
@@ -2662,8 +2887,9 @@
       }
 
       recenter(topFace = 'white') {
+        this.userZoomed = false;
         this.setOrientation(topFace, false);
-        this.cameraDist = DEFAULT_CAMERA_DIST;
+        this.cameraDist = this.getResponsiveCameraDist();
       }
 
       setGyroQuaternion(q) {
@@ -2685,7 +2911,6 @@
         if (mod === "'") targetAngle = -def.cwAngle;
         else if (mod === '2') targetAngle = def.cwAngle * 2;
 
-        // Speed up animation slightly if queue has backlog
         const speedFactor = this.animQueue.length > 2 ? 0.55 : 1;
         const duration = Math.max(40, item.durationMs * speedFactor);
 
@@ -2756,7 +2981,6 @@
             const dy = e.clientY - lastPos.y;
             lastPos = { x: e.clientX, y: e.clientY };
 
-            // Free 360° quaternion trackball rotation (zero gimbal lock)
             const rotSpeed = 0.0075;
             const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * rotSpeed);
             const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * rotSpeed);
@@ -2767,7 +2991,8 @@
             const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
             if (lastPinchDist !== null) {
               const delta = lastPinchDist - dist;
-              this.cameraDist = Math.min(12.5, Math.max(4.5, this.cameraDist + delta * 0.015));
+              this.userZoomed = true;
+              this.cameraDist = Math.min(13.0, Math.max(4.5, this.cameraDist + delta * 0.015));
             }
             lastPinchDist = dist;
           }
@@ -2789,7 +3014,8 @@
 
         el.addEventListener('wheel', (e) => {
           e.preventDefault();
-          this.cameraDist = Math.min(12.5, Math.max(4.5, this.cameraDist + e.deltaY * 0.004));
+          this.userZoomed = true;
+          this.cameraDist = Math.min(13.0, Math.max(4.5, this.cameraDist + e.deltaY * 0.004));
         }, { passive: false });
       }
 
@@ -2799,6 +3025,9 @@
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(w, h, false);
+        if (!this.userZoomed) {
+          this.cameraDist = this.getResponsiveCameraDist();
+        }
       }
 
       _loop() {
@@ -2807,10 +3036,8 @@
         const dt = Math.min(50, now - this.lastFrame);
         this.lastFrame = now;
 
-        // Smooth camera zoom
         this.camera.position.z += (this.cameraDist - this.camera.position.z) * 0.16;
 
-        // Smooth quaternion orientation (gyro or user trackball)
         if (this.useGyro && this.gyroQuat && !replayState.active) {
           this.cubeRoot.quaternion.slerp(this.gyroQuat, 0.25);
         } else {
@@ -2818,14 +3045,12 @@
           this.cubeRoot.quaternion.copy(this.userQuat);
         }
 
-        // Layer turn animation
         if (!this.activeAnim && this.animQueue.length > 0) {
           this._startNextAnim();
         }
         if (this.activeAnim) {
           this.activeAnim.elapsed += dt;
           const t = Math.min(1, this.activeAnim.elapsed / this.activeAnim.duration);
-          // Smooth ease-out cubic
           const eased = 1 - Math.pow(1 - t, 3);
           this.turnPivot.setRotationFromAxisAngle(this.activeAnim.axis, this.activeAnim.targetAngle * eased);
           if (t >= 1) {
@@ -2852,8 +3077,6 @@
       battery: null
     };
 
-    // Preload Bluetooth driver at startup so connectGanCube() executes
-    // synchronously inside the user click gesture (required by Web Bluetooth).
     let btDriverModule = null;
     let btDriverPromise = null;
 
@@ -2960,7 +3183,6 @@
       updateBluetoothUI();
 
       try {
-        // Use preloaded driver synchronously when ready so user gesture is preserved
         const driver = btDriverModule || await preloadBluetoothDriver();
         if (!driver || typeof driver.connectGanCube !== 'function') {
           throw new Error('Could not load Bluetooth driver. Check your internet connection.');
@@ -3013,7 +3235,6 @@
           }
         });
 
-        // Request initial hardware, battery & facelets
         try {
           await conn.sendCubeCommand({ type: 'REQUEST_HARDWARE' });
           await conn.sendCubeCommand({ type: 'REQUEST_BATTERY' });
@@ -3177,8 +3398,8 @@
       moves: [],
       source: 'WCA Random-State',
       index: 0,
-      halfPending: null,   // If current move is e.g. U2 and user did U, halfPending = 'U'
-      wrongStack: [],      // Stack of undo moves required to get back on track
+      halfPending: null,
+      wrongStack: [],
       verified: false,
       targetFacelets: SOLVED_FACELETS
     };
@@ -3249,7 +3470,6 @@
     function trackScrambleMove(move) {
       if (scrambleState.verified) return;
 
-      // Check if physical/virtual cube matches target scrambled state directly
       if (liveCube.toString() === scrambleState.targetFacelets) {
         scrambleState.index = scrambleState.moves.length;
         scrambleState.halfPending = null;
@@ -3258,7 +3478,6 @@
         return;
       }
 
-      // If currently off-track, check if move undoes top of wrongStack
       if (scrambleState.wrongStack.length > 0) {
         const top = scrambleState.wrongStack[scrambleState.wrongStack.length - 1];
         if (move === top) {
@@ -3275,7 +3494,6 @@
       const expected = scrambleState.moves[scrambleState.index];
       if (!expected) return;
 
-      // Handle half-completed double move
       if (scrambleState.halfPending) {
         if (move === scrambleState.halfPending) {
           scrambleState.halfPending = null;
@@ -3334,7 +3552,6 @@
 
       container.innerHTML = '';
 
-      // Show red undo moves first if off-track
       if (scrambleState.wrongStack.length > 0) {
         for (let i = scrambleState.wrongStack.length - 1; i >= 0; i--) {
           const span = document.createElement('span');
@@ -3494,7 +3711,6 @@
       renderAllStatsAndSolves();
       updateTimerUI();
 
-      // Prepare next scramble automatically
       generateWCAScramble().then(res => {
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
@@ -3506,7 +3722,6 @@
     function handleCubeMove(move, source = 'virtual') {
       if (replayState.active) return;
 
-      // Capture start facelets right before first move of solve
       const preFacelets = liveCube.toString();
 
       liveCube.applyMove(move);
@@ -3532,7 +3747,6 @@
         return;
       }
 
-      // Otherwise track scramble progress
       trackScrambleMove(move);
     }
 
@@ -3612,7 +3826,7 @@
       solve: null,
       playing: false,
       speed: 1,
-      currentIndex: 0,     // Number of moves applied so far
+      currentIndex: 0,
       currentTimeMs: 0,
       lastTick: 0,
       rafId: null,
@@ -3628,17 +3842,15 @@
       cancelInspection();
       if (timerState.phase === 'SOLVING') stopTimerLoop();
 
-      // Switch to Timer & Cube tab on mobile
       setMobileTab('cube');
 
       replayState.active = true;
       replayState.solve = solve;
-      replayState.playing = false; // Manual start strictly enforced
+      replayState.playing = false;
       replayState.currentIndex = 0;
       replayState.currentTimeMs = 0;
       replayState.engine.setFacelets(solve.startFacelets);
 
-      // Apply configured Replay Default Top Face (default: Yellow top, Blue front)
       const topFace = getActiveUser().settings.replayTopFace || 'yellow';
       cube3d.setOrientation(topFace, false);
       cube3d.clearAnimationsAndSync(replayState.engine.toString());
@@ -3819,10 +4031,6 @@
       return solve.penalty === '+2' ? `${t}+` : t;
     }
 
-    /**
-     * Official WCA Trimmed Average (AoN):
-     * Drops top 5% and bottom 5% (rounded up): 1 each for Ao5/Ao12, 3 each for Ao50, 5 each for Ao100.
-     */
     function computeAoN(solvesSlice, n) {
       if (solvesSlice.length < n) return null;
       const trim = Math.ceil(n * 0.05);
@@ -3925,7 +4133,6 @@
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
 
-      // Highlight running PB points
       let runningMin = Infinity;
       let pbDots = '';
       for (const p of pts) {
@@ -3946,11 +4153,9 @@
       const user = getActiveUser();
       const session = getActiveSession();
 
-      // Header profile
       document.getElementById('header-username').textContent = user.name;
       document.getElementById('header-avatar').textContent = user.name.slice(0, 2).toUpperCase();
 
-      // Session dropdown
       const sel = document.getElementById('session-select');
       sel.innerHTML = '';
       user.sessions.forEach(s => {
@@ -3961,7 +4166,6 @@
         sel.appendChild(opt);
       });
 
-      // Stats table
       const st = computeSessionStats(session.solves);
       document.getElementById('stat-cur-single').textContent = formatTime(st.curSingle);
       document.getElementById('stat-pb-single').textContent = formatTime(st.pbSingle);
@@ -3978,7 +4182,6 @@
 
       renderSparkline(session.solves);
 
-      // Solves list (newest first)
       const listEl = document.getElementById('solves-list');
       if (!session.solves.length) {
         listEl.innerHTML = '<div class="empty-state">No solves yet in this session.</div>';
@@ -4127,7 +4330,7 @@
       } else {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         const guide = isIOS
-          ? 'On iOS/iPadOS: tap the Share button in Safari and select "Add to Home Screen".'
+          ? 'On iOS/iPadOS: tap the Share button in Safari and select "Add to Home Screen". For Bluetooth cube support on iOS, open this URL in Bluefy.'
           : 'In Chrome/Edge: open the browser menu (⋮) and choose "Save and share" → "Install Smart Cube" or "Create shortcut".';
         await showDialog({ title: 'Install Smart Cube', message: guide, okText: 'Got It' });
       }
@@ -4136,7 +4339,6 @@
     function applySettingsToApp() {
       const s = getActiveUser().settings;
 
-      // Inspection switch (timer card + settings)
       const inspPill = document.getElementById('toggle-inspection-pill');
       const inspTrack = document.getElementById('toggle-inspection-track');
       const setInspTrack = document.getElementById('set-inspection-switch');
@@ -4145,18 +4347,13 @@
       inspTrack.classList.toggle('on', s.inspectionEnabled);
       setInspTrack.classList.toggle('on', s.inspectionEnabled);
 
-      // Gyro switch (settings + bluetooth modal)
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
       cube3d.useGyro = s.gyroEnabled;
 
-      // Audio switch
       document.getElementById('set-audio-switch').classList.toggle('on', s.audioEnabled);
-
-      // Replay top face
       document.getElementById('set-replay-top').value = s.replayTopFace || 'yellow';
 
-      // Cube style segmented control + rebuild 3D if changed
       document.querySelectorAll('#seg-cube-style .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.style === s.cubeStyle);
       });
@@ -4165,7 +4362,6 @@
         cube3d.syncFromFacelets(replayState.active ? replayState.engine.toString() : liveCube.toString());
       }
 
-      // Profile selector in Settings
       const pSel = document.getElementById('settings-profile-select');
       pSel.innerHTML = '';
       appState.users.forEach(u => {
@@ -4248,10 +4444,18 @@
     }
 
     function setMobileTab(tab) {
-      document.getElementById('workspace').dataset.tab = tab;
+      const ws = document.getElementById('workspace');
+      ws.dataset.tab = tab;
       document.querySelectorAll('.mobile-tab').forEach(b => {
         b.classList.toggle('active', b.dataset.tabTarget === tab);
       });
+      const landBtn = document.getElementById('btn-landscape-tab');
+      if (landBtn) {
+        landBtn.textContent = tab === 'stats' ? 'Cube' : 'Stats';
+      }
+      if (tab === 'cube') {
+        requestAnimationFrame(() => cube3d._resize());
+      }
     }
 
     function recenter3DCube() {
@@ -4281,6 +4485,10 @@
     });
 
     // Header actions
+    document.getElementById('btn-landscape-tab').onclick = () => {
+      const cur = document.getElementById('workspace').dataset.tab || 'cube';
+      setMobileTab(cur === 'cube' ? 'stats' : 'cube');
+    };
     document.getElementById('btn-profile').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
     document.getElementById('btn-settings').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
     document.getElementById('btn-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
@@ -4359,7 +4567,6 @@
         startSolve('U');
       }
       if (timerState.phase === 'SOLVING') {
-        // Apply inverse of scramble to cleanly demonstrate solved completion
         const inv = scrambleState.moves.slice().reverse().map(invertMove);
         const nowRel = Math.round(performance.now() - timerState.startTime);
         inv.forEach((m, i) => timerState.moves.push({ move: m, t: nowRel + i * 35 }));
