@@ -1751,7 +1751,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.4</span>
+        <span class="version-tag" id="header-version">v1.3.5</span>
       </div>
 
       <div class="header-actions">
@@ -2454,7 +2454,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.5</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2499,7 +2499,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.4';
+    const APP_VERSION = 'v1.3.5';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3195,15 +3195,10 @@
     }
 
     function pick3BLDWideMoves(avoidFace = '') {
-      const wideOptions1 = ['Rw', "Rw'", 'Rw2', 'Fw', "Fw'", 'Fw2'];
-      const wideOptions2 = ['Uw', "Uw'", 'Uw2'];
-      const w1Pool = wideOptions1.filter(w => w[0] !== avoidFace);
-      const w1 = w1Pool[Math.floor(Math.random() * w1Pool.length)];
-      const out = [w1];
-      if (Math.random() < 0.75) {
-        out.push(wideOptions2[Math.floor(Math.random() * wideOptions2.length)]);
-      }
-      return out;
+      const wideOptions = ['Rw', "Rw'", 'Rw2', 'Fw', "Fw'", 'Fw2', 'Uw', "Uw'", 'Uw2'];
+      const pool = wideOptions.filter(w => w[0] !== avoidFace && toPhysicalMove(w)[0] !== avoidFace);
+      const list = pool.length ? pool : wideOptions;
+      return [list[Math.floor(Math.random() * list.length)]];
     }
 
     /**
@@ -3318,7 +3313,7 @@
       }
 
       if (bestCandidate) return bestCandidate;
-      return "D' L' U R' D' R U' R' D R B L' D' L U' L' D L U B' F D F' U F D' F' U' Rw Uw".split(' ');
+      return "L' U R' D' R U' R' D R B L' D' L U' L' D L U B' F D F' U F D' F' U' Rw".split(' ');
     }
 
     /**
@@ -3453,7 +3448,7 @@
       }
 
       if (is3BLD) {
-        // Append 1-2 non-redundant wide orientation moves (Rw, Uw, Fw)
+        // Append 1 non-redundant wide orientation move (Rw, Uw, Fw)
         const lastFace = moves[moves.length - 1]?.[0] || '';
         moves.push(...pick3BLDWideMoves(lastFace));
       }
