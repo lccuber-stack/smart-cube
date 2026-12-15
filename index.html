@@ -36,6 +36,9 @@
       --red: #ef4444;
       --red-soft: rgba(239, 68, 68, 0.14);
       --red-border: rgba(239, 68, 68, 0.45);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --rose-border: rgba(244, 63, 94, 0.45);
       --indigo: #818cf8;
       --indigo-soft: rgba(129, 140, 248, 0.14);
       --indigo-border: rgba(129, 140, 248, 0.42);
@@ -199,6 +202,25 @@
 
     .btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
     .btn-red:hover { background: rgba(239, 68, 68, 0.22); border-color: var(--red); }
+
+    .btn-rose { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
+    .btn-rose:hover { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); }
+
+    .btn-heart {
+      color: var(--text-dim);
+      background: transparent;
+      border-color: transparent;
+    }
+    .btn-heart:hover {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
+    .btn-heart.is-fav {
+      color: var(--rose);
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+    }
 
     .avatar-dot {
       width: 20px;
@@ -774,9 +796,9 @@
 
     .solve-item {
       display: grid;
-      grid-template-columns: 36px 74px 1fr 28px;
+      grid-template-columns: 32px 66px minmax(0, 1fr) 26px 26px;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       padding: 7px 8px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
@@ -788,10 +810,84 @@
     .solve-item:hover { background: var(--bg-hover); border-color: var(--border); }
 
     .solve-idx { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
-    .solve-time { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .solve-time { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
     .solve-time.pb { color: var(--amber); }
     .solve-time.dnf { color: var(--red); }
-    .solve-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); text-align: right; }
+    .solve-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Favorites Modal List */
+    .fav-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .fav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .fav-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      cursor: pointer;
+      min-width: 0;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+
+    .fav-card:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+
+    .fav-card-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .fav-card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fav-card-time {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .fav-card-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fav-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
 
     .empty-state {
       padding: 28px 14px;
@@ -1285,22 +1381,23 @@
     @media (max-width: 600px) and (orientation: portrait) {
       .header {
         height: 44px;
-        padding: 0 10px;
-        gap: 6px;
+        padding: 0 8px;
+        gap: 5px;
       }
       .brand-title, .version-tag { display: none; }
-      .header-actions { gap: 5px; overflow: visible; }
+      .header-actions { gap: 4px; overflow: visible; }
       .header-actions .btn { height: 30px; font-size: 11.5px; }
       .header-actions .btn-icon { width: 30px; }
-      #btn-profile { padding: 0 6px; }
+      #btn-profile { padding: 0 5px; }
       #header-username { display: none; }
-      #btn-top100 { padding: 0 8px; }
+      #btn-top100 { padding: 0 7px; }
       #btn-top100 span { display: none; }
-      #btn-analytics { padding: 0 8px; }
+      #btn-favorites { padding: 0 7px; }
+      #btn-favorites .fav-header-label { display: none; }
+      #btn-analytics { padding: 0 7px; }
       #btn-analytics span { display: none; }
-      #btn-bluetooth { padding: 0 9px; max-width: 138px; }
-      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
-
+      #btn-bluetooth { padding: 0 8px; max-width: 118px; }
+      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 72px; }
       .cfop-overview {
         grid-template-columns: 1fr;
         gap: 10px;
@@ -1529,7 +1626,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.2.0</span>
+        <span class="version-tag" id="header-version">v1.2.1</span>
       </div>
 
       <div class="header-actions">
@@ -1543,6 +1640,12 @@
         <button class="btn btn-pill btn-amber" id="btn-top100" title="Overall Top 100 Highscores">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
           <span>Top 100</span>
+        </button>
+
+        <button class="btn btn-pill btn-rose" id="btn-favorites" title="Favorite Solves">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span class="fav-header-label">Favorites</span>
+          <span id="header-fav-count" style="font-family:var(--font-mono); font-size:10.5px; opacity:0.9;"></span>
         </button>
 
         <button class="btn btn-pill btn-accent" id="btn-analytics" title="Session Statistics &amp; CFOP Analytics">
@@ -1613,6 +1716,9 @@
             <button class="btn btn-indigo btn-sm" id="btn-replay-last" style="display:none;">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               <span>Replay Solve</span>
+            </button>
+            <button class="btn btn-sm btn-heart" id="btn-fav-last" style="display:none; width:28px; padding:0; border:1px solid var(--border);" title="Favorite last solve">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </button>
             <div class="live-metrics" id="live-metrics">0 moves · 0.00 TPS</div>
             <div class="switch-pill" id="toggle-inspection-pill" role="switch" aria-checked="false" tabindex="0">
@@ -1717,7 +1823,11 @@
         <section class="card solves-card">
           <div class="card-header">
             <span class="micro-label">Session Solves</span>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:5px; align-items:center;">
+              <button class="btn btn-sm" id="btn-side-fav-filter" title="Filter favorite solves in this session">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span id="side-fav-count" style="font-family:var(--font-mono);">0</span>
+              </button>
               <button class="btn btn-sm btn-amber" id="btn-side-top100">Top 100</button>
               <button class="btn btn-sm" id="btn-clear-session">Clear</button>
             </div>
@@ -1847,6 +1957,39 @@
     </div>
   </div>
 
+  <!-- Favorite Solves Modal -->
+  <div class="modal-backdrop" id="modal-favorites">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div class="modal-title">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <span>Favorite Solves</span>
+          <span class="badge badge-accent" id="fav-modal-count">0</span>
+        </div>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-favorites">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="fav-toolbar">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;" id="fav-filter-tabs">
+            <button class="btn btn-sm btn-accent" data-fav-filter="user">My Favorites</button>
+            <button class="btn btn-sm" data-fav-filter="session">Current Session</button>
+            <button class="btn btn-sm" data-fav-filter="all">All Users</button>
+          </div>
+          <div class="segmented" id="fav-sort-seg">
+            <button class="seg-btn active" data-fav-sort="newest">Newest</button>
+            <button class="seg-btn" data-fav-sort="fastest">Fastest</button>
+          </div>
+        </div>
+        <div class="fav-list" id="favorites-list">
+          <div class="empty-state">No favorite solves yet. Tap the heart icon on any solve to save it here.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="modal-favorites">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Solve Details Modal -->
   <div class="modal-backdrop" id="modal-solve-detail">
     <div class="modal modal-lg">
@@ -1908,7 +2051,11 @@
             <button class="btn btn-sm" id="detail-pen-p2">+2</button>
             <button class="btn btn-sm" id="detail-pen-dnf">DNF</button>
           </div>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="detail-fav-btn" title="Toggle Favorite">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span id="detail-fav-label">Favorite</span>
+            </button>
             <button class="btn btn-sm" id="detail-copy-btn">Copy Summary</button>
             <button class="btn btn-sm btn-red" id="detail-delete-btn">Delete</button>
           </div>
@@ -2130,7 +2277,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.2.0</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.2.1</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2175,7 +2322,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.2.0';
+    const APP_VERSION = 'v1.2.1';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4116,11 +4263,23 @@
       const statusEl = document.getElementById('timer-status');
       const dispEl = document.getElementById('timer-display');
       const replayLastBtn = document.getElementById('btn-replay-last');
+      const favLastBtn = document.getElementById('btn-fav-last');
       const metricsEl = document.getElementById('live-metrics');
 
       const session = getActiveSession();
       const lastSolve = session.solves.length ? session.solves[session.solves.length - 1] : null;
-      replayLastBtn.style.display = (!replayState.active && lastSolve && timerState.phase !== 'SOLVING' && timerState.phase !== 'INSPECTING') ? 'inline-flex' : 'none';
+      const showLastActions = (!replayState.active && lastSolve && timerState.phase !== 'SOLVING' && timerState.phase !== 'INSPECTING');
+      replayLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
+      if (favLastBtn) {
+        favLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
+        if (lastSolve) {
+          const isFav = !!lastSolve.favorite;
+          favLastBtn.classList.toggle('is-fav', isFav);
+          favLastBtn.title = isFav ? 'Remove last solve from favorites' : 'Favorite last solve';
+          const svg = favLastBtn.querySelector('svg');
+          if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+        }
+      }
 
       if (replayState.active) {
         statusEl.textContent = '3D SOLVE REPLAY';
@@ -4938,6 +5097,141 @@
       return list;
     }
 
+    /* Favorites Helpers & Modal */
+    let sessionFavFilter = false;
+    let favModalFilter = 'user'; // 'user' | 'session' | 'all'
+    let favModalSort = 'newest'; // 'newest' | 'fastest'
+
+    function getFavoriteSolves(filter = 'user', sort = 'newest') {
+      const list = [];
+      const activeUser = getActiveUser();
+      const activeSession = getActiveSession();
+
+      for (const u of appState.users) {
+        if (filter === 'user' && u.id !== activeUser.id) continue;
+        for (const s of u.sessions) {
+          if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
+          for (const slv of s.solves) {
+            if (!slv.favorite) continue;
+            list.push({
+              solve: slv,
+              effectiveMs: getEffectiveTimeMs(slv),
+              userId: u.id,
+              userName: u.name,
+              sessionId: s.id,
+              sessionName: s.name
+            });
+          }
+        }
+      }
+
+      if (sort === 'fastest') {
+        list.sort((a, b) => a.effectiveMs - b.effectiveMs || b.solve.date - a.solve.date);
+      } else {
+        list.sort((a, b) => b.solve.date - a.solve.date);
+      }
+      return list;
+    }
+
+    function toggleSolveFavorite(solve) {
+      if (!solve) return;
+      solve.favorite = !solve.favorite;
+      saveState();
+      renderAllStatsAndSolves();
+      updateTimerUI();
+      if (activeDetailContext && activeDetailContext.solve.id === solve.id) {
+        updateDetailFavButton(solve);
+      }
+      if (document.getElementById('modal-favorites')?.classList.contains('open')) {
+        renderFavoritesModal();
+      }
+      if (document.getElementById('modal-top100')?.classList.contains('open')) {
+        renderTop100();
+      }
+      showToast(solve.favorite ? 'Added to Favorites' : 'Removed from Favorites', solve.favorite ? 'success' : 'info');
+    }
+
+    function updateDetailFavButton(solve) {
+      const btn = document.getElementById('detail-fav-btn');
+      const lbl = document.getElementById('detail-fav-label');
+      if (!btn || !lbl) return;
+      const isFav = !!solve?.favorite;
+      btn.className = 'btn btn-sm' + (isFav ? ' btn-rose' : '');
+      lbl.textContent = isFav ? 'Favorited' : 'Favorite';
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+    }
+
+    function renderFavoritesModal(filter = favModalFilter, sort = favModalSort) {
+      favModalFilter = filter;
+      favModalSort = sort;
+
+      document.querySelectorAll('#fav-filter-tabs button').forEach(b => {
+        b.classList.toggle('btn-accent', b.dataset.favFilter === filter);
+      });
+      document.querySelectorAll('#fav-sort-seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.favSort === sort);
+      });
+
+      const items = getFavoriteSolves(filter, sort);
+      document.getElementById('fav-modal-count').textContent = String(items.length);
+
+      const listEl = document.getElementById('favorites-list');
+      if (!items.length) {
+        listEl.innerHTML = '<div class="empty-state">No favorite solves here yet. Tap the heart icon on any solve to save it.</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      for (const item of items) {
+        const slv = item.solve;
+        const mv = slv.moves ? slv.moves.length : 0;
+        const tps = (mv / Math.max(0.01, slv.timeMs / 1000)).toFixed(2);
+        const cfop = analyzeSolveCFOP(slv);
+        const flowText = cfop ? ` · Flow ${cfop.flowIndex}%` : '';
+
+        const card = document.createElement('div');
+        card.className = 'fav-card';
+        card.innerHTML = `
+          <div class="fav-card-main">
+            <div class="fav-card-top">
+              <span class="fav-card-time ${slv.penalty === 'DNF' ? 'dnf' : ''}">${formatSolveTime(slv)}</span>
+              <span class="badge badge-accent">${escapeHtml(item.userName)}</span>
+              <span class="badge">${escapeHtml(item.sessionName)}</span>
+            </div>
+            <div class="fav-card-meta">
+              <span>${mv}m · ${tps} TPS${flowText}</span>
+              <span style="color:var(--text-dim);">${new Date(slv.date).toLocaleDateString()}</span>
+            </div>
+          </div>
+          <div class="fav-card-actions">
+            <button class="btn btn-icon btn-sm btn-heart is-fav" data-fav-toggle title="Remove from Favorites" style="width:28px;height:28px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="btn btn-sm btn-indigo" data-fav-replay title="3D Replay">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              <span class="hide-xs">Replay</span>
+            </button>
+          </div>
+        `;
+        card.onclick = (e) => {
+          if (e.target.closest('[data-fav-toggle]')) {
+            e.stopPropagation();
+            toggleSolveFavorite(slv);
+            return;
+          }
+          if (e.target.closest('[data-fav-replay]')) {
+            e.stopPropagation();
+            openReplay(slv);
+            return;
+          }
+          closeModal('modal-favorites');
+          openSolveDetails(slv, item.userId, item.sessionId);
+        };
+        listEl.appendChild(card);
+      }
+    }
+
     function renderSparkline(solves) {
       const svg = document.getElementById('sparkline-svg');
       const recent = solves.slice(-30).map((s, idx) => ({ t: getEffectiveTimeMs(s), idx })).filter(x => x.t !== Infinity);
@@ -5012,6 +5306,21 @@
 
       renderSparkline(session.solves);
 
+      // Update header & sidebar favorite counts
+      const userFavCount = getFavoriteSolves('user', 'newest').length;
+      const headerFavCountEl = document.getElementById('header-fav-count');
+      if (headerFavCountEl) headerFavCountEl.textContent = userFavCount > 0 ? String(userFavCount) : '';
+
+      const sessionFavCount = session.solves.filter(s => !!s.favorite).length;
+      const sideFavBtn = document.getElementById('btn-side-fav-filter');
+      const sideFavCountEl = document.getElementById('side-fav-count');
+      if (sideFavCountEl) sideFavCountEl.textContent = String(sessionFavCount);
+      if (sideFavBtn) {
+        sideFavBtn.classList.toggle('btn-rose', sessionFavFilter);
+        const svg = sideFavBtn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', sessionFavFilter ? 'currentColor' : 'none');
+      }
+
       const listEl = document.getElementById('solves-list');
       if (!session.solves.length) {
         listEl.innerHTML = '<div class="empty-state">No solves yet in this session.</div>';
@@ -5019,10 +5328,14 @@
       }
 
       listEl.innerHTML = '';
+      let renderedCount = 0;
       for (let i = session.solves.length - 1; i >= 0; i--) {
         const slv = session.solves[i];
+        if (sessionFavFilter && !slv.favorite) continue;
+        renderedCount++;
         const eff = getEffectiveTimeMs(slv);
         const isPb = st.pbSingle !== null && eff === st.pbSingle;
+        const isFav = !!slv.favorite;
         const mv = slv.moves ? slv.moves.length : 0;
         const tps = (mv / Math.max(0.01, slv.timeMs / 1000)).toFixed(2);
 
@@ -5032,12 +5345,20 @@
           <span class="solve-idx">#${i + 1}</span>
           <span class="solve-time ${slv.penalty === 'DNF' ? 'dnf' : isPb ? 'pb' : ''}">${formatSolveTime(slv)}</span>
           <span class="solve-meta">${mv}m · ${tps}</span>
-          <button class="btn btn-icon btn-sm btn-indigo" title="3D Replay" style="width:26px;height:26px;">
+          <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" style="width:26px;height:26px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" style="width:26px;height:26px;">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
           </button>
         `;
         row.onclick = (e) => {
-          if (e.target.closest('button')) {
+          if (e.target.closest('[data-fav-btn]')) {
+            e.stopPropagation();
+            toggleSolveFavorite(slv);
+            return;
+          }
+          if (e.target.closest('[data-replay-btn]')) {
             e.stopPropagation();
             openReplay(slv);
             return;
@@ -5045,6 +5366,10 @@
           openSolveDetails(slv, user.id, session.id);
         };
         listEl.appendChild(row);
+      }
+
+      if (sessionFavFilter && renderedCount === 0) {
+        listEl.innerHTML = '<div class="empty-state">No favorite solves in this session yet.</div>';
       }
     }
 
@@ -5073,6 +5398,7 @@
       document.getElementById('detail-pen-p2').className = 'btn btn-sm' + (solve.penalty === '+2' ? ' btn-amber' : '');
       document.getElementById('detail-pen-dnf').className = 'btn btn-sm' + (solve.penalty === 'DNF' ? ' btn-red' : '');
 
+      updateDetailFavButton(solve);
       renderSolveCFOPSection(solve);
       openModal('modal-solve-detail');
     }
@@ -5112,9 +5438,12 @@
 
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
+        const favIconHtml = item.solve.favorite
+          ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2" style="vertical-align:-1px; margin-left:4px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+          : '';
         tr.innerHTML = `
           <td><span class="${rankClass}">#${rank}</span></td>
-          <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}</td>
+          <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}${favIconHtml}</td>
           <td><span class="badge badge-accent">${escapeHtml(item.userName)}</span></td>
           <td class="col-session" style="color:var(--text-muted);">${escapeHtml(item.sessionName)}</td>
           <td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}</td>
@@ -5321,6 +5650,17 @@
     document.getElementById('btn-settings').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
     document.getElementById('btn-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
     document.getElementById('btn-side-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
+    document.getElementById('btn-favorites').onclick = () => { renderFavoritesModal(); openModal('modal-favorites'); };
+    document.getElementById('btn-side-fav-filter').onclick = () => {
+      sessionFavFilter = !sessionFavFilter;
+      renderAllStatsAndSolves();
+    };
+    document.querySelectorAll('#fav-filter-tabs button').forEach(btn => {
+      btn.onclick = () => renderFavoritesModal(btn.dataset.favFilter, favModalSort);
+    });
+    document.querySelectorAll('#fav-sort-seg button').forEach(btn => {
+      btn.onclick = () => renderFavoritesModal(favModalFilter, btn.dataset.favSort);
+    });
     const openAnalyticsModal = () => { renderSessionAnalyticsModal(); openModal('modal-analytics'); };
     document.getElementById('btn-analytics').onclick = openAnalyticsModal;
     document.getElementById('btn-side-analytics').onclick = openAnalyticsModal;
@@ -5354,6 +5694,10 @@
     document.getElementById('btn-replay-last').onclick = () => {
       const s = getActiveSession();
       if (s.solves.length) openReplay(s.solves[s.solves.length - 1]);
+    };
+    document.getElementById('btn-fav-last').onclick = () => {
+      const s = getActiveSession();
+      if (s.solves.length) toggleSolveFavorite(s.solves[s.solves.length - 1]);
     };
 
     const toggleInspection = () => {
@@ -5466,6 +5810,9 @@
     document.getElementById('detail-pen-ok').onclick = () => setDetailPenalty('OK');
     document.getElementById('detail-pen-p2').onclick = () => setDetailPenalty('+2');
     document.getElementById('detail-pen-dnf').onclick = () => setDetailPenalty('DNF');
+    document.getElementById('detail-fav-btn').onclick = () => {
+      if (activeDetailContext) toggleSolveFavorite(activeDetailContext.solve);
+    };
     document.getElementById('detail-replay-btn').onclick = () => {
       if (activeDetailContext) openReplay(activeDetailContext.solve);
     };
