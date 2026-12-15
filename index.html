@@ -1751,7 +1751,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.6</span>
+        <span class="version-tag" id="header-version">v1.3.7</span>
       </div>
 
       <div class="header-actions">
@@ -2454,7 +2454,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.6</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.7</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2499,7 +2499,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.6';
+    const APP_VERSION = 'v1.3.7';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5148,6 +5148,10 @@
       cancelInspection();
       cancel3BLDHold(false);
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
+      if (replayState.rafId) {
+        cancelAnimationFrame(replayState.rafId);
+        replayState.rafId = null;
+      }
 
       setMobileTab('cube');
 
@@ -5300,6 +5304,44 @@
         document.getElementById('live-metrics').textContent = `Memo ${formatTime(replayState.memoOffsetMs)}s · Exec ${formatTime(replayState.currentExecMs)}s · ${replayState.currentIndex}/${totalMoves}m · ${tps} TPS`;
       } else {
         document.getElementById('live-metrics').textContent = `${replayState.currentIndex} / ${totalMoves} moves · ${tps} TPS`;
+      }
+    }
+
+    function renderReplayMoveStrip() {
+      const strip = document.getElementById('replay-moves-strip');
+      if (!strip || !replayState.solve) return;
+      const moves = replayState.solve.moves || [];
+      const solveId = String(replayState.solve.id || '');
+      if (strip.dataset.solveId !== solveId || strip.childElementCount !== moves.length) {
+        strip.dataset.solveId = solveId;
+        strip.innerHTML = '';
+        if (!moves.length) {
+          strip.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">No execution moves recorded</span>';
+          return;
+        }
+        moves.forEach((m, idx) => {
+          const el = document.createElement('span');
+          el.className = 'r-move';
+          el.textContent = m.move;
+          el.onclick = () => {
+            if (replayState.playing) toggleReplayPlay();
+            replayJumpTo(idx + 1, false);
+          };
+          strip.appendChild(el);
+        });
+      }
+      if (!moves.length) return;
+      const children = strip.children;
+      for (let i = 0; i < children.length; i++) {
+        const cls = i === replayState.currentIndex - 1 ? 'r-move active' : (i < replayState.currentIndex ? 'r-move past' : 'r-move');
+        if (children[i].className !== cls) children[i].className = cls;
+      }
+      if (replayState.currentIndex > 0 && children[replayState.currentIndex - 1]) {
+        const activeEl = children[replayState.currentIndex - 1];
+        const targetScroll = activeEl.offsetLeft - (strip.clientWidth / 2) + (activeEl.offsetWidth / 2);
+        strip.scrollLeft = Math.max(0, targetScroll);
+      } else {
+        strip.scrollLeft = 0;
       }
     }
 
@@ -6814,14 +6856,19 @@
     function exportSessionCSV() {
       const user = getActiveUser();
       const session = getActiveSession();
-      const rows = [['Index', 'Time', 'TimeMs', 'Penalty', 'Moves', 'TPS', 'Date', 'Scramble']];
+      const flickWin = user.settings.doubleFlickWindowMs || 160;
+      const rows = [['Index', 'Mode', 'Time', 'TimeMs', 'MemoMs', 'ExecMs', 'Penalty', 'Moves', 'TPS', 'Date', 'Scramble']];
       session.solves.forEach((s, idx) => {
-        const mv = s.moves ? s.moves.length : 0;
-        const tps = (mv / Math.max(0.01, s.timeMs / 1000)).toFixed(2);
+        const mv = normalizeMoves(s.moves || [], flickWin).length;
+        const denomMs = s.is3BLD ? (s.execTimeMs || s.timeMs) : s.timeMs;
+        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         rows.push([
           idx + 1,
+          getSolveModeKey(s),
           formatSolveTime(s),
           s.timeMs,
+          s.is3BLD ? (s.memoTimeMs || 0) : '',
+          s.is3BLD ? (s.execTimeMs || 0) : '',
           s.penalty,
           mv,
           tps,
@@ -6913,8 +6960,8 @@
     };
     document.getElementById('btn-profile').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
     document.getElementById('btn-settings').onclick = () => { applySettingsToApp(); openModal('modal-settings'); };
-    document.getElementById('btn-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
-    document.getElementById('btn-side-top100').onclick = () => { renderTop100('all'); openModal('modal-top100'); };
+    document.getElementById('btn-top100').onclick = () => { renderTop100('all', getActiveTimerModeKey()); openModal('modal-top100'); };
+    document.getElementById('btn-side-top100').onclick = () => { renderTop100('all', getActiveTimerModeKey()); openModal('modal-top100'); };
     document.getElementById('btn-favorites').onclick = () => { renderFavoritesModal(); openModal('modal-favorites'); };
     document.getElementById('btn-side-fav-filter').onclick = () => {
       sessionFavFilter = !sessionFavFilter;
@@ -7024,6 +7071,7 @@
         const u = getActiveUser();
         if (u.settings.bldSubMode === sub) return;
         cancel3BLDHold(false);
+        stopTimerLoop();
         u.settings.bldSubMode = sub;
         statsModeTab = getActiveTimerModeKey();
         saveState();
@@ -7282,7 +7330,23 @@
         if (!parsed || !Array.isArray(parsed.users) || !parsed.users.length) {
           throw new Error('Invalid backup format');
         }
+        parsed.pairedCubes = Array.isArray(parsed.pairedCubes) ? parsed.pairedCubes : [];
+        parsed.users.forEach(u => {
+          u.settings = { ...DEFAULT_SETTINGS, ...(u.settings || {}) };
+          if (!Array.isArray(u.sessions) || !u.sessions.length) {
+            const s = { id: uid('ses'), name: 'Main 3×3', createdAt: Date.now(), solves: [] };
+            u.sessions = [s];
+            u.activeSessionId = s.id;
+          }
+          if (!u.sessions.some(s => s.id === u.activeSessionId)) {
+            u.activeSessionId = u.sessions[0].id;
+          }
+        });
+        if (!parsed.users.some(u => u.id === parsed.activeUserId)) {
+          parsed.activeUserId = parsed.users[0].id;
+        }
         appState = parsed;
+        statsModeTab = getActiveTimerModeKey();
         saveState();
         applySettingsToApp();
         renderAllStatsAndSolves();
