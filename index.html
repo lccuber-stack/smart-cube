@@ -1939,7 +1939,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.4</span>
+        <span class="version-tag" id="header-version">v1.4.5</span>
       </div>
 
       <div class="header-actions">
@@ -2676,7 +2676,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.5</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2721,7 +2721,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.4';
+    const APP_VERSION = 'v1.4.5';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3861,6 +3861,7 @@
 
         this.userQuat = getErgonomicTiltQuaternion();
         this.targetQuat = this.userQuat.clone();
+        this.coreQuat = new THREE.Quaternion();
         this.gyroRawQuat = null;
         this.gyroZeroInv = null;
         this.gyroDelta = new THREE.Quaternion();
@@ -4095,12 +4096,21 @@
         this.animQueue.push({ animSpec, finalFacelets, durationMs });
       }
 
-      clearAnimationsAndSync(faceletsStr) {
+      clearAnimationsAndSync(faceletsStr, coreQuat = undefined) {
         if (this.activeAnim) {
           this._finishActiveAnim(false);
         }
         this.animQueue = [];
+        if (coreQuat === null) {
+          this.coreQuat.identity();
+        } else if (coreQuat) {
+          this.coreQuat.copy(coreQuat).normalize();
+        }
         this.syncFromFacelets(faceletsStr);
+      }
+
+      resetCoreQuat() {
+        this.coreQuat.identity();
       }
 
       setOrientation(topFace = 'white', instant = false) {
@@ -4165,12 +4175,20 @@
         if (this.activeAnim || this.animQueue.length === 0) return;
         const item = this.animQueue.shift();
 
-        let axis, layerCoord, layers, targetAngle;
+        let axis, layerCoord, layers, targetAngle, coreDeltaQuat = null;
         if (item.animSpec) {
           axis = item.animSpec.axis;
           layerCoord = item.animSpec.layerCoord;
-          layers = item.animSpec.layers;
-          targetAngle = item.animSpec.targetAngle;
+          coreDeltaQuat = item.animSpec.coreDeltaQuat || null;
+          // When recorded gyro is driving the physical core, animate outer layers so they stay steady in world space;
+          // otherwise animate the true middle slice (layer 0) and apply coreDeltaQuat seamlessly on completion.
+          if (item.animSpec.isSlice && replayState.active && replayState.hasGyro && replayState.playGyro && item.animSpec.outerLayers) {
+            layers = item.animSpec.outerLayers;
+            targetAngle = item.animSpec.outerTargetAngle;
+          } else {
+            layers = item.animSpec.layers;
+            targetAngle = item.animSpec.targetAngle;
+          }
         } else {
           const face = item.move[0];
           const mod = item.move.slice(1);
@@ -4208,6 +4226,7 @@
           duration,
           elapsed: 0,
           moving,
+          coreDeltaQuat,
           finalFacelets: item.finalFacelets
         };
       }
@@ -4221,8 +4240,13 @@
           c.position.set(c.userData.gx, c.userData.gy, c.userData.gz);
           c.rotation.set(0, 0, 0);
         }
-        if (sync && anim.finalFacelets) {
-          this.syncFromFacelets(anim.finalFacelets);
+        if (sync) {
+          if (anim.coreDeltaQuat) {
+            this.coreQuat.multiply(anim.coreDeltaQuat).normalize();
+          }
+          if (anim.finalFacelets) {
+            this.syncFromFacelets(anim.finalFacelets);
+          }
         }
         this.activeAnim = null;
       }
@@ -4316,20 +4340,8 @@
 
         this.camera.position.z += (this.cameraDist - this.camera.position.z) * 0.16;
 
-        this.userQuat.slerp(this.targetQuat, 0.18);
-
-        if (replayState.active && replayState.hasGyro && replayState.playGyro && this.replayGyroQuat) {
-          this.combinedQuat.copy(this.userQuat).multiply(this.replayGyroQuat).normalize();
-          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.35);
-        } else if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv && !replayState.active) {
-          // Apply relative physical gyro motion on top of user's manual/recentered view
-          this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
-          this.combinedQuat.copy(this.userQuat).multiply(this.gyroDelta).normalize();
-          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.28);
-        } else {
-          this.cubeRoot.quaternion.copy(this.userQuat);
-        }
-
+        // Advance layer/slice animations BEFORE computing cubeRoot.quaternion so coreQuat
+        // and finalFacelets swap on the exact same rendered frame (zero 1-frame flicker).
         if (!this.activeAnim && this.animQueue.length > 0) {
           this._startNextAnim();
         }
@@ -4341,6 +4353,23 @@
           if (t >= 1) {
             this._finishActiveAnim(true);
           }
+        }
+
+        this.userQuat.slerp(this.targetQuat, 0.18);
+
+        if (replayState.active && replayState.hasGyro && replayState.playGyro && this.replayGyroQuat) {
+          this.combinedQuat.copy(this.userQuat).multiply(this.replayGyroQuat).normalize();
+          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.35);
+        } else if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv && !replayState.active) {
+          // Apply relative physical gyro motion on top of user's manual/recentered view
+          this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
+          this.combinedQuat.copy(this.userQuat).multiply(this.gyroDelta).normalize();
+          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.28);
+        } else if (replayState.active) {
+          this.combinedQuat.copy(this.userQuat).multiply(this.coreQuat).normalize();
+          this.cubeRoot.quaternion.copy(this.combinedQuat);
+        } else {
+          this.cubeRoot.quaternion.copy(this.userQuat);
         }
 
         this.renderer.render(this.scene, this.camera);
@@ -5600,7 +5629,24 @@
       }
 
       if (!layers.length || targetAngle === null) return null;
-      return { axis: axisVec, layerCoord, layers, targetAngle };
+
+      // Both opposite outer layers turning together by the same angle is physically a middle-slice turn:
+      // keep outer layers stationary, rotate middle layer (0) by -targetAngle, and update coreQuat by -targetAngle on finish.
+      if (layers.length === 2) {
+        const sliceAngle = -targetAngle;
+        return {
+          isSlice: true,
+          axis: axisVec,
+          layerCoord,
+          layers: [0],
+          targetAngle: sliceAngle,
+          outerLayers: layers,
+          outerTargetAngle: targetAngle,
+          coreDeltaQuat: new THREE.Quaternion().setFromAxisAngle(axisVec, sliceAngle)
+        };
+      }
+
+      return { isSlice: false, axis: axisVec, layerCoord, layers, targetAngle };
     }
 
     function buildReplaySteps(solve) {
@@ -5613,14 +5659,20 @@
         ? remapMovesForOrientation(rawMoves, ori.topColor, ori.frontColor)
         : remapMovesForTopFace(rawMoves, ori.topFace);
       const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true });
+      const cumCoreQuat = new THREE.Quaternion();
       return norm.map(step => {
         const physSlice = rawMoves.slice(step.rawStart, step.rawEnd + 1).map(m => m.move);
+        const animSpec = computePhysicalAnimSpec(physSlice);
+        if (animSpec?.coreDeltaQuat) {
+          cumCoreQuat.multiply(animSpec.coreDeltaQuat).normalize();
+        }
         return {
           move: step.move,
           t: step.t,
           startT: step.startT,
           physMoves: physSlice,
-          animSpec: computePhysicalAnimSpec(physSlice)
+          animSpec,
+          coreQuatAfter: cumCoreQuat.clone()
         };
       });
     }
@@ -5770,7 +5822,7 @@
       replayState.engine.setFacelets(solve.startFacelets);
 
       applyReplayOrientation(solve, false);
-      cube3d.clearAnimationsAndSync(replayState.engine.toString());
+      cube3d.clearAnimationsAndSync(replayState.engine.toString(), null);
       updateReplayGyro(0);
 
       document.getElementById('cube-card-title').textContent = '3D Solve Replay';
@@ -5819,7 +5871,7 @@
       if (gyroBtn) gyroBtn.style.display = 'none';
 
       cube3d.setOrientation('white', false);
-      cube3d.clearAnimationsAndSync(liveCube.toString());
+      cube3d.clearAnimationsAndSync(liveCube.toString(), null);
       updateTimerUI();
       updateCubeStatusBadge();
 
@@ -5830,6 +5882,7 @@
       if (!replayState.active || !replayState.solve) return;
       const steps = replayState.steps || [];
       const target = Math.max(0, Math.min(steps.length, index));
+      const targetCoreQuat = target === 0 ? null : steps[target - 1].coreQuatAfter;
 
       if (animateSingle && target === replayState.currentIndex + 1) {
         const step = steps[target - 1];
@@ -5840,7 +5893,7 @@
         if (step.animSpec) {
           cube3d.enqueueAnimSpec(step.animSpec, replayState.engine.toString(), dur);
         } else {
-          cube3d.clearAnimationsAndSync(replayState.engine.toString());
+          cube3d.clearAnimationsAndSync(replayState.engine.toString(), targetCoreQuat);
         }
       } else {
         replayState.engine.setFacelets(replayState.solve.startFacelets);
@@ -5849,7 +5902,7 @@
             replayState.engine.applyMove(pm);
           }
         }
-        cube3d.clearAnimationsAndSync(replayState.engine.toString());
+        cube3d.clearAnimationsAndSync(replayState.engine.toString(), targetCoreQuat);
       }
 
       replayState.currentIndex = target;
@@ -5901,7 +5954,7 @@
           if (step.animSpec) {
             cube3d.enqueueAnimSpec(step.animSpec, replayState.engine.toString(), dur);
           } else {
-            cube3d.clearAnimationsAndSync(replayState.engine.toString());
+            cube3d.clearAnimationsAndSync(replayState.engine.toString(), step.coreQuatAfter);
           }
           replayState.currentIndex++;
         }
