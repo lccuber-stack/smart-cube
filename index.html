@@ -39,6 +39,9 @@
       --rose: #f43f5e;
       --rose-soft: rgba(244, 63, 94, 0.14);
       --rose-border: rgba(244, 63, 94, 0.45);
+      --violet: #a855f7;
+      --violet-soft: rgba(168, 85, 247, 0.14);
+      --violet-border: rgba(168, 85, 247, 0.45);
       --indigo: #818cf8;
       --indigo-soft: rgba(129, 140, 248, 0.14);
       --indigo-border: rgba(129, 140, 248, 0.42);
@@ -206,6 +209,9 @@
     .btn-rose { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
     .btn-rose:hover { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); }
 
+    .btn-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
+    .btn-violet:hover { background: rgba(168, 85, 247, 0.22); border-color: var(--violet); }
+
     .btn-heart {
       color: var(--text-dim);
       background: transparent;
@@ -300,6 +306,8 @@
     .badge-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
     .badge-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
     .badge-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+    .badge-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
+    .badge-indigo { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo); }
 
     .scramble-row {
       display: flex;
@@ -476,6 +484,20 @@
       border-color: var(--accent-border);
       color: var(--text);
     }
+
+    .switch-pill.active-violet {
+      border-color: var(--violet-border);
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+
+    .switch-pill.disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .switch-track.on-violet { background: var(--violet); }
+    .switch-track.on-violet::after { transform: translateX(14px); background: #0b0f17; }
 
     .switch-track {
       width: 30px;
@@ -1626,7 +1648,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.2.1</span>
+        <span class="version-tag" id="header-version">v1.3.0</span>
       </div>
 
       <div class="header-actions">
@@ -1725,6 +1747,10 @@
               <span>15s Inspection</span>
               <span class="switch-track" id="toggle-inspection-track"></span>
             </div>
+            <div class="switch-pill" id="toggle-3bld-pill" role="switch" aria-checked="false" tabindex="0" title="3BLD Blindfolded Mode (disables 15s inspection)">
+              <span>3BLD</span>
+              <span class="switch-track" id="toggle-3bld-track"></span>
+            </div>
           </div>
         </section>
 
@@ -1821,8 +1847,15 @@
         </section>
 
         <section class="card solves-card">
-          <div class="card-header">
-            <span class="micro-label">Session Solves</span>
+          <div class="card-header" style="flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="micro-label">Session Solves</span>
+              <div class="segmented" id="side-mode-filter">
+                <button class="seg-btn active" data-mode="all" style="padding:3px 7px; font-size:10.5px;">All</button>
+                <button class="seg-btn" data-mode="3x3" style="padding:3px 7px; font-size:10.5px;">3×3</button>
+                <button class="seg-btn" data-mode="3bld" style="padding:3px 7px; font-size:10.5px;">3BLD</button>
+              </div>
+            </div>
             <div style="display:flex; gap:5px; align-items:center;">
               <button class="btn btn-sm" id="btn-side-fav-filter" title="Filter favorite solves in this session">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -1929,10 +1962,16 @@
         <button class="btn btn-icon btn-sm" data-close-modal="modal-top100">✕</button>
       </div>
       <div class="modal-body">
-        <div class="tabs-bar" id="top100-tabs">
-          <button class="btn btn-sm btn-accent" data-filter="all">All Users</button>
-          <button class="btn btn-sm" data-filter="user">My Solves</button>
-          <button class="btn btn-sm" data-filter="session">Current Session</button>
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+          <div style="display:flex; gap:6px;" id="top100-tabs">
+            <button class="btn btn-sm btn-accent" data-filter="all">All Users</button>
+            <button class="btn btn-sm" data-filter="user">My Solves</button>
+            <button class="btn btn-sm" data-filter="session">Current Session</button>
+          </div>
+          <div class="segmented" id="top100-mode-seg">
+            <button class="seg-btn active" data-top-mode="3x3">3×3</button>
+            <button class="seg-btn" data-top-mode="3bld">3BLD</button>
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table class="data-table">
@@ -2078,8 +2117,13 @@
         <button class="btn btn-icon btn-sm" data-close-modal="modal-analytics">✕</button>
       </div>
       <div class="modal-body">
-        <div class="session-row">
+        <div class="session-row" style="flex-wrap:wrap;">
           <select class="select" id="analytics-session-select" aria-label="Select Session for Analytics"></select>
+          <div class="segmented" id="analytics-mode-seg">
+            <button class="seg-btn active" data-an-mode="all">All</button>
+            <button class="seg-btn" data-an-mode="3x3">3×3</button>
+            <button class="seg-btn" data-an-mode="3bld">3BLD</button>
+          </div>
           <span class="badge" id="analytics-solve-count">0 solves</span>
         </div>
 
@@ -2118,6 +2162,7 @@
             </thead>
             <tbody>
               <tr><td>Single</td><td id="an-cur-single">-</td><td class="pb-val" id="an-tbl-pb-single">-</td></tr>
+              <tr><td>Mo3</td><td id="an-cur-mo3">-</td><td class="pb-val" id="an-pb-mo3">-</td></tr>
               <tr><td>Ao5</td><td id="an-cur-ao5">-</td><td class="pb-val" id="an-pb-ao5">-</td></tr>
               <tr><td>Ao12</td><td id="an-cur-ao12">-</td><td class="pb-val" id="an-pb-ao12">-</td></tr>
               <tr><td>Ao50</td><td id="an-cur-ao50">-</td><td class="pb-val" id="an-pb-ao50">-</td></tr>
@@ -2126,10 +2171,10 @@
           </table>
         </div>
 
-        <!-- Average CFOP Breakdown & Pie Chart -->
+        <!-- Average CFOP / 3BLD Breakdown & Pie Chart -->
         <div class="cfop-section" id="an-cfop-section">
           <div class="cfop-header">
-            <span class="micro-label">Average CFOP Breakdown</span>
+            <span class="micro-label" id="an-cfop-title">Average CFOP Breakdown</span>
             <span class="badge" id="an-cfop-count">0 analyzed</span>
           </div>
           <div class="cfop-overview" id="an-cfop-overview">
@@ -2240,6 +2285,17 @@
             </div>
             <div class="switch-track" id="set-audio-switch" role="switch" tabindex="0"></div>
           </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Double-Flick Merge Window</div>
+              <div class="setting-desc">Merge identical quarter-turns (R+R → R2) &amp; slices (M/E/S) within threshold</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+              <input type="range" id="set-flick-range" min="80" max="300" step="10" value="160" style="width:92px; accent-color:var(--accent);" />
+              <span id="set-flick-val" style="font-family:var(--font-mono); font-size:12px; color:var(--accent); min-width:46px; text-align:right;">160 ms</span>
+            </div>
+          </div>
         </div>
 
         <!-- Data Backup & Export -->
@@ -2277,7 +2333,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.2.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2322,7 +2378,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.2.1';
+    const APP_VERSION = 'v1.3.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2330,6 +2386,8 @@
       cubeStyle: 'classic',      // 'classic' | 'stickerless'
       gyroEnabled: false,
       inspectionEnabled: false,
+      is3BLDMode: false,
+      doubleFlickWindowMs: 160,  // 80..300 ms for R+R -> R2 and slice detection
       replayTopFace: 'yellow',   // 'yellow' (default, blue front) | 'white' | 'green' | 'blue' | 'red' | 'orange'
       audioEnabled: true
     };
@@ -2873,8 +2931,15 @@
       applyMove(move) {
         const m = String(move || '').trim();
         if (!m) return;
-        const face = m[0];
-        const mod = m.slice(1);
+        // Support wide moves (Rw, Uw, Fw, Lw, Dw, Bw) by mapping to physical opposite outer face
+        const wideMap = { Rw: 'L', Uw: 'D', Fw: 'B', Lw: 'R', Dw: 'U', Bw: 'F' };
+        let face = m[0];
+        let mod = m.slice(1);
+        if (m.length >= 2 && m[1] === 'w') {
+          const baseWide = m.slice(0, 2);
+          face = wideMap[baseWide] || face;
+          mod = m.slice(2);
+        }
         const times = mod === "'" ? 3 : mod === '2' ? 2 : 1;
         for (let i = 0; i < times; i++) this._turnCW(face);
       }
@@ -2883,6 +2948,20 @@
         const tokens = Array.isArray(alg) ? alg : String(alg || '').trim().split(/\s+/).filter(Boolean);
         for (const t of tokens) this.applyMove(t);
       }
+    }
+
+    /**
+     * Maps a wide move (e.g. Rw, Uw', Fw2) to the equivalent physical outer-layer move
+     * registered by a smart cube (L, D', B2).
+     */
+    function toPhysicalMove(move) {
+      const m = String(move || '').trim();
+      if (m.length >= 2 && m[1] === 'w') {
+        const wideMap = { Rw: 'L', Uw: 'D', Fw: 'B', Lw: 'R', Dw: 'U', Bw: 'F' };
+        const mapped = wideMap[m.slice(0, 2)];
+        if (mapped) return mapped + m.slice(2);
+      }
+      return m;
     }
 
     function invertMove(move) {
@@ -2950,7 +3029,9 @@
       return moves;
     }
 
-    async function generateWCAScramble() {
+    async function generateWCAScramble(is3BLD = false) {
+      let moves = null;
+      let source = 'Offline WCA 20-Move';
       try {
         const fn = await ensureCubingScrambler();
         if (fn) {
@@ -2958,13 +3039,32 @@
           const str = alg.toString().trim();
           const tokens = str.split(/\s+/).filter(Boolean);
           if (tokens.length >= 12) {
-            return { moves: tokens, source: 'WCA Random-State' };
+            moves = tokens;
+            source = is3BLD ? 'WCA 3BLD' : 'WCA Random-State';
           }
         }
       } catch (err) {
         console.warn('WCA scrambler fallback triggered:', err);
       }
-      return { moves: generateOfflineScramble(20), source: 'Offline WCA 20-Move' };
+      if (!moves) {
+        moves = generateOfflineScramble(20);
+        source = is3BLD ? 'Offline 3BLD' : 'Offline WCA 20-Move';
+      }
+
+      if (is3BLD) {
+        // Append 1-2 non-redundant wide orientation moves (Rw, Uw, Fw)
+        const wideOptions1 = ['Rw', "Rw'", 'Rw2', 'Fw', "Fw'", 'Fw2'];
+        const wideOptions2 = ['Uw', "Uw'", 'Uw2'];
+        const lastFace = moves[moves.length - 1]?.[0] || '';
+        const w1Pool = wideOptions1.filter(w => w[0] !== lastFace);
+        const w1 = w1Pool[Math.floor(Math.random() * w1Pool.length)];
+        moves.push(w1);
+        if (Math.random() < 0.72) {
+          const w2 = wideOptions2[Math.floor(Math.random() * wideOptions2.length)];
+          moves.push(w2);
+        }
+      }
+      return { moves, source };
     }
 
     /* =========================================================================
@@ -3902,7 +4002,7 @@
     };
 
     const timerState = {
-      phase: 'IDLE',       // IDLE | SCRAMBLING | READY | INSPECTING | SOLVING | SOLVED
+      phase: 'IDLE',       // IDLE | SCRAMBLING | READY | INSPECTING | MEMORIZING | BLD_CORRECTION | SOLVING | SOLVED
       startTime: 0,
       elapsedMs: 0,
       rafId: null,
@@ -3913,7 +4013,13 @@
       inspStart: 0,
       inspRaf: null,
       spoke8: false,
-      spoke12: false
+      spoke12: false,
+      // 3BLD state
+      bldVerifiedAt: 0,
+      memoStart: 0,
+      memoTimeMs: 0,
+      execStart: 0,
+      execTimeMs: 0
     };
 
     function computeTargetScrambleFacelets() {
@@ -3933,9 +4039,10 @@
     async function loadNewScramble() {
       if (replayState.active) exitReplay();
       cancelInspection();
-      if (timerState.phase === 'SOLVING') stopTimerLoop();
+      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
-      const res = await generateWCAScramble();
+      const is3BLD = !!getActiveUser().settings.is3BLDMode;
+      const res = await generateWCAScramble(is3BLD);
       scrambleState.moves = res.moves;
       scrambleState.source = res.source;
       computeTargetScrambleFacelets();
@@ -3984,12 +4091,17 @@
         } else {
           pushWrongMove(move);
         }
+        if (scrambleState.index >= scrambleState.moves.length && scrambleState.wrongStack.length === 0) {
+          onScrambleVerified();
+          return;
+        }
         renderScrambleBar();
         return;
       }
 
       const expected = scrambleState.moves[scrambleState.index];
       if (!expected) return;
+      const expectedPhys = toPhysicalMove(expected);
 
       if (scrambleState.halfPending) {
         if (move === scrambleState.halfPending) {
@@ -4000,9 +4112,9 @@
         } else {
           pushWrongMove(move);
         }
-      } else if (move === expected) {
+      } else if (move === expected || move === expectedPhys) {
         scrambleState.index++;
-      } else if (expected.endsWith('2') && move[0] === expected[0] && !move.endsWith('2')) {
+      } else if (expectedPhys.endsWith('2') && move[0] === expectedPhys[0] && !move.endsWith('2')) {
         scrambleState.halfPending = move;
       } else {
         pushWrongMove(move);
@@ -4011,7 +4123,9 @@
       if (scrambleState.index >= scrambleState.moves.length && scrambleState.wrongStack.length === 0) {
         onScrambleVerified();
       } else {
-        timerState.phase = 'SCRAMBLING';
+        if (timerState.phase !== 'BLD_CORRECTION') {
+          timerState.phase = 'SCRAMBLING';
+        }
         renderScrambleBar();
         updateTimerUI();
       }
@@ -4022,13 +4136,43 @@
       renderScrambleBar();
       playChime('verified');
 
-      if (getActiveUser().settings.inspectionEnabled) {
+      const settings = getActiveUser().settings;
+      if (settings.is3BLDMode) {
+        start3BLDMemo();
+      } else if (settings.inspectionEnabled) {
         startInspection();
       } else {
         timerState.phase = 'READY';
         timerState.penalty = 'OK';
         updateTimerUI();
       }
+    }
+
+    function start3BLDMemo() {
+      if (replayState.active) exitReplay();
+      cancelInspection(false);
+      stopTimerLoop();
+
+      timerState.phase = 'MEMORIZING';
+      timerState.penalty = 'OK';
+      timerState.bldVerifiedAt = performance.now();
+      timerState.memoStart = timerState.bldVerifiedAt;
+      timerState.memoTimeMs = 0;
+      timerState.execTimeMs = 0;
+      timerState.elapsedMs = 0;
+      timerState.moves = [];
+      updateTimerUI();
+
+      const memoLoop = () => {
+        if (timerState.phase !== 'MEMORIZING') return;
+        const elapsed = performance.now() - timerState.memoStart;
+        timerState.memoTimeMs = elapsed;
+        timerState.elapsedMs = elapsed;
+        document.getElementById('timer-display').textContent = formatTime(elapsed);
+        document.getElementById('live-metrics').textContent = `Memo: ${formatTime(elapsed)}s · Exec: 0.00s`;
+        timerState.rafId = requestAnimationFrame(memoLoop);
+      };
+      timerState.rafId = requestAnimationFrame(memoLoop);
     }
 
     function renderScrambleBar() {
@@ -4154,25 +4298,43 @@
       }
     }
 
-    function startSolve(firstMove) {
+    function startSolve(firstMove, is3BLD = false) {
       const preservedPenalty = timerState.phase === 'INSPECTING' ? timerState.penalty : 'OK';
       cancelInspection(false);
+      stopTimerLoop();
 
       timerState.phase = 'SOLVING';
       timerState.penalty = preservedPenalty;
-      timerState.startTime = performance.now();
-      timerState.elapsedMs = 0;
+      const now = performance.now();
+      if (is3BLD) {
+        timerState.memoTimeMs = Math.max(0, Math.round(now - timerState.memoStart));
+        timerState.execStart = now;
+        timerState.startTime = timerState.memoStart;
+      } else {
+        timerState.memoTimeMs = 0;
+        timerState.execStart = now;
+        timerState.startTime = now;
+      }
+      timerState.elapsedMs = is3BLD ? timerState.memoTimeMs : 0;
       timerState.moves = [{ move: firstMove, t: 0 }];
       playChime('start');
       updateTimerUI();
 
       const loop = () => {
         if (timerState.phase !== 'SOLVING') return;
-        timerState.elapsedMs = performance.now() - timerState.startTime;
-        document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-        const sec = Math.max(0.01, timerState.elapsedMs / 1000);
-        const tps = (timerState.moves.length / sec).toFixed(2);
-        document.getElementById('live-metrics').textContent = `${timerState.moves.length} moves · ${tps} TPS`;
+        const tNow = performance.now();
+        if (is3BLD) {
+          timerState.execTimeMs = tNow - timerState.execStart;
+          timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
+          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+          document.getElementById('live-metrics').textContent = `Memo: ${formatTime(timerState.memoTimeMs)}s · Exec: ${formatTime(timerState.execTimeMs)}s · ${timerState.moves.length}m`;
+        } else {
+          timerState.elapsedMs = tNow - timerState.startTime;
+          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+          const sec = Math.max(0.01, timerState.elapsedMs / 1000);
+          const tps = (timerState.moves.length / sec).toFixed(2);
+          document.getElementById('live-metrics').textContent = `${timerState.moves.length} moves · ${tps} TPS`;
+        }
         timerState.rafId = requestAnimationFrame(loop);
       };
       timerState.rafId = requestAnimationFrame(loop);
@@ -4180,15 +4342,28 @@
 
     function finishSolve() {
       stopTimerLoop();
-      timerState.elapsedMs = Math.max(10, Math.round(performance.now() - timerState.startTime));
+      const is3BLD = !!getActiveUser().settings.is3BLDMode;
+      const now = performance.now();
+      if (is3BLD) {
+        timerState.execTimeMs = Math.max(10, Math.round(now - timerState.execStart));
+        timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
+      } else {
+        timerState.elapsedMs = Math.max(10, Math.round(now - timerState.startTime));
+        timerState.memoTimeMs = 0;
+        timerState.execTimeMs = timerState.elapsedMs;
+      }
       timerState.phase = 'SOLVED';
 
       const session = getActiveSession();
-      const prevPb = computeSessionStats(session.solves).pbSingle;
+      const sameModeSolves = session.solves.filter(s => !!s.is3BLD === is3BLD);
+      const prevPb = computeSessionStats(sameModeSolves).pbSingle;
 
       const solve = {
         id: uid('slv'),
+        is3BLD,
         timeMs: timerState.elapsedMs,
+        memoTimeMs: is3BLD ? timerState.memoTimeMs : 0,
+        execTimeMs: is3BLD ? timerState.execTimeMs : timerState.elapsedMs,
         penalty: timerState.penalty,
         scramble: scrambleState.moves.join(' '),
         startFacelets: timerState.startFacelets,
@@ -4203,12 +4378,12 @@
       const eff = getEffectiveTimeMs(solve);
       const isNewPb = eff !== Infinity && (prevPb === null || eff < prevPb);
       playChime(isNewPb ? 'pb' : 'solved');
-      if (isNewPb) showToast(`New Personal Best: ${formatSolveTime(solve)}!`, 'success');
+      if (isNewPb) showToast(`New ${is3BLD ? '3BLD ' : ''}Personal Best: ${formatSolveTime(solve)}!`, 'success');
 
       renderAllStatsAndSolves();
       updateTimerUI();
 
-      generateWCAScramble().then(res => {
+      generateWCAScramble(is3BLD).then(res => {
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
         computeTargetScrambleFacelets();
@@ -4226,15 +4401,33 @@
       cube3d.enqueueMove(move, postFacelets, source === 'bluetooth' ? 85 : 110);
       updateCubeStatusBadge();
 
+      if (timerState.phase === 'MEMORIZING') {
+        // 1-second post-scramble correction window for 3BLD
+        if (performance.now() - timerState.bldVerifiedAt <= 1000) {
+          stopTimerLoop();
+          timerState.phase = 'BLD_CORRECTION';
+          scrambleState.verified = false;
+          pushWrongMove(move);
+          renderScrambleBar();
+          updateTimerUI();
+          return;
+        }
+        timerState.startFacelets = preFacelets;
+        startSolve(move, true);
+        if (liveCube.isSolved()) finishSolve();
+        return;
+      }
+
       if (timerState.phase === 'READY' || timerState.phase === 'INSPECTING') {
         timerState.startFacelets = preFacelets;
-        startSolve(move);
+        startSolve(move, false);
         if (liveCube.isSolved()) finishSolve();
         return;
       }
 
       if (timerState.phase === 'SOLVING') {
-        timerState.moves.push({ move, t: Math.round(performance.now() - timerState.startTime) });
+        const refStart = getActiveUser().settings.is3BLDMode ? timerState.execStart : timerState.startTime;
+        timerState.moves.push({ move, t: Math.round(performance.now() - refStart) });
         if (liveCube.isSolved()) {
           finishSolve();
         }
@@ -4275,7 +4468,6 @@
         if (lastSolve) {
           const isFav = !!lastSolve.favorite;
           favLastBtn.classList.toggle('is-fav', isFav);
-          favLastBtn.title = isFav ? 'Remove last solve from favorites' : 'Favorite last solve';
           const svg = favLastBtn.querySelector('svg');
           if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
         }
@@ -4288,30 +4480,46 @@
         return;
       }
 
-      if (timerState.phase === 'READY') {
+      if (timerState.phase === 'MEMORIZING') {
+        statusEl.textContent = '3BLD MEMORIZING — TURN CUBE TO EXECUTE';
+        statusEl.className = 'timer-status inspecting';
+        dispEl.className = 'timer-display inspecting';
+      } else if (timerState.phase === 'BLD_CORRECTION') {
+        statusEl.textContent = 'CORRECTION NEEDED — UNDO EXTRA MOVE';
+        statusEl.className = 'timer-status danger';
+        dispEl.textContent = '0.00';
+        dispEl.className = 'timer-display danger';
+        metricsEl.textContent = 'Fix last scramble move to start Memo';
+      } else if (timerState.phase === 'READY') {
         statusEl.textContent = 'SCRAMBLE VERIFIED — TURN CUBE TO START';
         statusEl.className = 'timer-status ready';
         dispEl.textContent = '0.00';
         dispEl.className = 'timer-display ready';
         metricsEl.textContent = '0 moves · 0.00 TPS';
       } else if (timerState.phase === 'SOLVING') {
-        statusEl.textContent = timerState.penalty === '+2' ? 'SOLVING (+2 INSPECTION)' : 'SOLVING...';
+        const is3BLD = !!getActiveUser().settings.is3BLDMode;
+        statusEl.textContent = is3BLD ? '3BLD EXECUTING...' : (timerState.penalty === '+2' ? 'SOLVING (+2 INSPECTION)' : 'SOLVING...');
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
       } else if (timerState.phase === 'SOLVED' && lastSolve) {
-        statusEl.textContent = 'SOLVED — SCRAMBLE FOR NEXT';
+        statusEl.textContent = lastSolve.is3BLD ? '3BLD SOLVED — SCRAMBLE FOR NEXT' : 'SOLVED — SCRAMBLE FOR NEXT';
         statusEl.className = 'timer-status ready';
         dispEl.textContent = formatSolveTime(lastSolve);
         dispEl.className = 'timer-display' + (lastSolve.penalty === 'DNF' ? ' danger' : '');
-        const sec = Math.max(0.01, lastSolve.timeMs / 1000);
-        const mv = lastSolve.moves ? lastSolve.moves.length : 0;
-        metricsEl.textContent = `${mv} moves · ${(mv / sec).toFixed(2)} TPS`;
+        const norm = normalizeMoves(lastSolve.moves || [], getActiveUser().settings.doubleFlickWindowMs);
+        if (lastSolve.is3BLD) {
+          const execSec = Math.max(0.01, (lastSolve.execTimeMs || lastSolve.timeMs) / 1000);
+          metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${(norm.length / execSec).toFixed(2)} TPS)`;
+        } else {
+          const sec = Math.max(0.01, lastSolve.timeMs / 1000);
+          metricsEl.textContent = `${norm.length} moves · ${(norm.length / sec).toFixed(2)} TPS`;
+        }
       } else if (timerState.phase === 'SCRAMBLING') {
         statusEl.textContent = 'SCRAMBLING...';
         statusEl.className = 'timer-status';
         dispEl.className = 'timer-display';
       } else if (timerState.phase === 'IDLE') {
-        statusEl.textContent = 'SCRAMBLE CUBE TO BEGIN';
+        statusEl.textContent = getActiveUser().settings.is3BLDMode ? '3BLD READY — SCRAMBLE CUBE TO BEGIN' : 'SCRAMBLE CUBE TO BEGIN';
         statusEl.className = 'timer-status';
         dispEl.textContent = lastSolve ? formatSolveTime(lastSolve) : '0.00';
         dispEl.className = 'timer-display';
@@ -4513,15 +4721,80 @@
     }
 
     /* =========================================================================
-       12. WCA STATISTICS ENGINE, CFOP ANALYZER, SPARKLINE & OVERALL TOP 100
+       12. MOVE NORMALIZATION, WCA STATS, CFOP & 3BLD (M2/OP) ANALYZER
        ========================================================================= */
     const PAUSE_THRESHOLD_MS = 350;
+
+    /**
+     * Normalizes raw timestamped moves:
+     * 1) Merges identical quarter-turns within thresholdMs (e.g. R + R -> R2).
+     * 2) Detects near-simultaneous opposite-face slice turns within thresholdMs (M, M', M2, E, E', E2, S, S', S2).
+     */
+    function normalizeMoves(rawMoves, thresholdMs = 160) {
+      if (!Array.isArray(rawMoves) || rawMoves.length === 0) return [];
+      const win = Math.max(60, Math.min(400, Number(thresholdMs) || 160));
+
+      // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2)
+      const pass1 = [];
+      for (let i = 0; i < rawMoves.length; i++) {
+        const cur = rawMoves[i];
+        if (!cur || !cur.move) continue;
+        const prev = pass1.length ? pass1[pass1.length - 1] : null;
+        if (
+          prev &&
+          prev.move === cur.move &&
+          !cur.move.endsWith('2') &&
+          (cur.t - prev.t) <= win
+        ) {
+          prev.move = cur.move[0] + '2';
+          prev.t = cur.t;
+        } else {
+          pass1.push({ move: cur.move, t: cur.t, startT: cur.t });
+        }
+      }
+
+      // Pass 2: Slice move detection (M, E, S)
+      const slicePairs = {
+        "R|L'": "M'", "L'|R": "M'",
+        "R'|L": "M",  "L|R'": "M",
+        "R2|L2": "M2","L2|R2": "M2",
+        "U|D'": "E'", "D'|U": "E'",
+        "U'|D": "E",  "D|U'": "E",
+        "U2|D2": "E2","D2|U2": "E2",
+        "F|B'": "S",  "B'|F": "S",
+        "F'|B": "S'", "B|F'": "S'",
+        "F2|B2": "S2","B2|F2": "S2"
+      };
+
+      const out = [];
+      for (let i = 0; i < pass1.length; i++) {
+        const cur = pass1[i];
+        const next = pass1[i + 1];
+        if (next && (next.startT - cur.t) <= win) {
+          const key = `${cur.move}|${next.move}`;
+          if (slicePairs[key]) {
+            out.push({ move: slicePairs[key], t: next.t, startT: cur.startT });
+            i++;
+            continue;
+          }
+        }
+        out.push(cur);
+      }
+      return out;
+    }
 
     const CFOP_PHASE_META = [
       { key: 'cross', label: 'Cross', color: '#38bdf8' },
       { key: 'f2l',   label: 'F2L',   color: '#22c55e' },
       { key: 'oll',   label: 'OLL',   color: '#f59e0b' },
       { key: 'pll',   label: 'PLL',   color: '#818cf8' }
+    ];
+
+    const BLD_PHASE_META = [
+      { key: 'memo',    label: 'Memo',          color: '#a855f7' },
+      { key: 'edges',   label: 'Edges (M2)',    color: '#38bdf8' },
+      { key: 'parity',  label: 'Parity',        color: '#f59e0b' },
+      { key: 'corners', label: 'Corners (OP)',  color: '#22c55e' }
     ];
 
     // Color-neutral 6-face definitions for exact 54-facelet Cross / F2L / OLL detection
@@ -4689,19 +4962,21 @@
         { meta: CFOP_PHASE_META[3], start: oEnd + 1, end: pEnd }
       ];
 
+      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+
       // Calculate inter-move gaps for pauses & Flow Index
       const gaps = [];
       let prevEndT = 0;
       let totalPauseMs = 0;
 
       const phases = phaseRanges.map((pr, pIdx) => {
-        const phaseMoves = [];
+        const rawSlice = [];
         let phasePauseMs = 0;
         const hasMoves = pr.end >= pr.start && pr.start < n;
 
         if (hasMoves) {
           for (let i = pr.start; i <= Math.min(pr.end, n - 1); i++) {
-            phaseMoves.push(moves[i].move);
+            rawSlice.push(moves[i]);
             if (i > 0) {
               const gap = Math.max(0, moves[i].t - moves[i - 1].t);
               gaps.push(gap);
@@ -4713,6 +4988,9 @@
             }
           }
         }
+
+        const normSlice = normalizeMoves(rawSlice, flickWin);
+        const phaseMoves = normSlice.map(x => x.move);
 
         let endT = prevEndT;
         if (pIdx === 3) {
@@ -4753,6 +5031,7 @@
         }
       }
       const flowIndex = Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
+      const totalNormMoves = phases.reduce((a, p) => a + p.moveCount, 0);
 
       return {
         crossColor: best.def.name,
@@ -4760,8 +5039,163 @@
         totalTimeMs,
         totalPauseMs,
         flowIndex,
-        totalMoves: n,
-        avgTps: n / Math.max(0.01, totalTimeMs / 1000)
+        totalMoves: totalNormMoves,
+        avgTps: totalNormMoves / Math.max(0.01, totalTimeMs / 1000)
+      };
+    }
+
+    /**
+     * Analyzes a 3BLD solve into Memo, Edges (M2), Parity (if detected), and Corners (OP).
+     * Supports both Edges-first (M2 -> OP) and Corners-first (OP -> M2).
+     */
+    function analyzeSolve3BLD(solve) {
+      if (!solve || !solve.is3BLD) return null;
+      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+      const rawMoves = Array.isArray(solve.moves) ? solve.moves : [];
+      const norm = normalizeMoves(rawMoves, flickWin);
+
+      const memoMs = Math.max(0, solve.memoTimeMs || 0);
+      const execMs = Math.max(1, solve.execTimeMs || Math.max(1, (solve.timeMs || 1) - memoMs));
+      const totalTimeMs = Math.max(1, memoMs + execMs);
+
+      // Find M-slice indices to distinguish M2 (Edges) from OP (Corners)
+      const mIndices = [];
+      norm.forEach((m, idx) => {
+        if (m.move[0] === 'M') mIndices.push(idx);
+      });
+
+      const n = norm.length;
+      let order = 'Edges → Corners';
+      let edgeSlice = [];
+      let paritySlice = [];
+      let cornerSlice = [];
+
+      if (mIndices.length === 0) {
+        // Fallback split if no M-slices were detected
+        const mid = Math.floor(n * 0.55);
+        edgeSlice = norm.slice(0, mid);
+        cornerSlice = norm.slice(mid);
+      } else {
+        const firstM = mIndices[0];
+        const lastM = mIndices[mIndices.length - 1];
+        const edgesFirst = firstM < n - 1 - lastM;
+
+        if (edgesFirst) {
+          order = 'Edges → Corners';
+          const splitIdx = Math.min(n, lastM + 2);
+          edgeSlice = norm.slice(0, splitIdx);
+          cornerSlice = norm.slice(splitIdx);
+        } else {
+          order = 'Corners → Edges';
+          const splitIdx = Math.max(0, firstM - 1);
+          cornerSlice = norm.slice(0, splitIdx);
+          edgeSlice = norm.slice(splitIdx);
+        }
+
+        // Detect Parity (odd M2 count & enough transition moves)
+        const m2Count = mIndices.filter(i => norm[i].move === 'M2').length;
+        if (m2Count % 2 === 1 && cornerSlice.length >= 14) {
+          if (edgesFirst) {
+            paritySlice = cornerSlice.slice(0, 12);
+            cornerSlice = cornerSlice.slice(12);
+          } else {
+            paritySlice = edgeSlice.slice(0, 12);
+            edgeSlice = edgeSlice.slice(12);
+          }
+        }
+      }
+
+      const calcSliceStats = (slice, prevT, endOverride = null) => {
+        if (!slice.length) return { moves: [], moveCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
+        let pauseMs = 0;
+        for (let i = 1; i < slice.length; i++) {
+          const gap = Math.max(0, slice[i].t - slice[i - 1].t);
+          if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
+        }
+        const endT = endOverride !== null ? endOverride : slice[slice.length - 1].t;
+        const timeMs = Math.max(0, endT - prevT);
+        const moveCount = slice.length;
+        const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
+        return { moves: slice.map(x => x.move), moveCount, timeMs, tps, pauseMs };
+      };
+
+      // Compute overall Exec pauses & Flow Index
+      const gaps = [];
+      let totalPauseMs = 0;
+      for (let i = 1; i < norm.length; i++) {
+        const gap = Math.max(0, norm[i].t - norm[i - 1].t);
+        gaps.push(gap);
+        if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
+      }
+      const activeRatio = Math.max(0, Math.min(1, 1 - (totalPauseMs / execMs)));
+      let consistency = 1;
+      if (gaps.length >= 2) {
+        const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+        if (meanGap > 0) {
+          const variance = gaps.reduce((acc, g) => acc + Math.pow(g - meanGap, 2), 0) / gaps.length;
+          const cv = Math.sqrt(variance) / meanGap;
+          consistency = Math.max(0, 1 - Math.min(1, cv / 1.5));
+        }
+      }
+      const flowIndex = Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
+
+      const edgesFirstFlag = order.startsWith('Edges');
+      let cursorT = 0;
+      let edgeStats, parityStats, cornerStats;
+
+      if (edgesFirstFlag) {
+        edgeStats = calcSliceStats(edgeSlice, cursorT, !paritySlice.length && !cornerSlice.length ? execMs : null);
+        cursorT += edgeStats.timeMs;
+        parityStats = calcSliceStats(paritySlice, cursorT, !cornerSlice.length ? execMs : null);
+        cursorT += parityStats.timeMs;
+        cornerStats = calcSliceStats(cornerSlice, cursorT, execMs);
+      } else {
+        cornerStats = calcSliceStats(cornerSlice, cursorT, !paritySlice.length && !edgeSlice.length ? execMs : null);
+        cursorT += cornerStats.timeMs;
+        parityStats = calcSliceStats(paritySlice, cursorT, !edgeSlice.length ? execMs : null);
+        cursorT += parityStats.timeMs;
+        edgeStats = calcSliceStats(edgeSlice, cursorT, execMs);
+      }
+
+      const estEdgeTargets = mIndices.length ? mIndices.filter(i => norm[i].move === 'M2').length : Math.round(edgeStats.moveCount / 6);
+      const estCornerTargets = Math.max(0, Math.round(cornerStats.moveCount / 16));
+
+      const phases = [
+        {
+          key: 'memo', label: 'Memo', color: '#a855f7',
+          moves: [], moveCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
+          tps: 0, pauseMs: 0, targets: null, isMemo: true
+        },
+        {
+          key: 'edges', label: 'Edges (M2)', color: '#38bdf8',
+          ...edgeStats, pct: (edgeStats.timeMs / totalTimeMs) * 100, targets: estEdgeTargets
+        }
+      ];
+
+      if (parityStats.moveCount > 0) {
+        phases.push({
+          key: 'parity', label: 'Parity', color: '#f59e0b',
+          ...parityStats, pct: (parityStats.timeMs / totalTimeMs) * 100, targets: 1
+        });
+      }
+
+      phases.push({
+        key: 'corners', label: 'Corners (OP)', color: '#22c55e',
+        ...cornerStats, pct: (cornerStats.timeMs / totalTimeMs) * 100, targets: estCornerTargets
+      });
+
+      return {
+        is3BLD: true,
+        order,
+        hasParity: parityStats.moveCount > 0,
+        phases,
+        totalTimeMs,
+        memoMs,
+        execMs,
+        totalPauseMs,
+        flowIndex,
+        totalMoves: norm.length,
+        execTps: norm.length / Math.max(0.01, execMs / 1000)
       };
     }
 
@@ -4802,14 +5236,70 @@
     }
 
     function renderSolveCFOPSection(solve) {
-      const section = document.getElementById('detail-cfop-section');
       const chartEl = document.getElementById('detail-cfop-chart');
       const legendEl = document.getElementById('detail-cfop-legend');
       const phasesEl = document.getElementById('detail-cfop-phases');
       const crossBadge = document.getElementById('detail-cfop-cross-badge');
       const flowEl = document.getElementById('detail-flow');
       const pauseEl = document.getElementById('detail-pause');
+      const titleEl = document.querySelector('#detail-cfop-section .micro-label');
 
+      if (solve.is3BLD) {
+        if (titleEl) titleEl.textContent = '3BLD M2 / OP Breakdown';
+        const bld = analyzeSolve3BLD(solve);
+        if (!bld) {
+          flowEl.textContent = '-';
+          pauseEl.textContent = '-';
+          crossBadge.textContent = '3BLD';
+          return;
+        }
+        document.getElementById('detail-cfop-overview').style.display = 'grid';
+        flowEl.textContent = `${bld.flowIndex}%`;
+        flowEl.style.color = bld.flowIndex >= 75 ? 'var(--green)' : bld.flowIndex >= 50 ? 'var(--amber)' : 'var(--red)';
+        pauseEl.textContent = `${formatTime(bld.totalPauseMs)}s`;
+        crossBadge.className = 'badge badge-violet';
+        crossBadge.textContent = bld.hasParity ? `${bld.order} · Parity` : bld.order;
+
+        chartEl.innerHTML = renderCFOPDonutSVG(bld.phases, `${formatTime(bld.totalTimeMs)}s`, `Exec ${formatTime(bld.execMs)}s`);
+        legendEl.innerHTML = renderCFOPLegendHTML(bld.phases);
+
+        phasesEl.innerHTML = bld.phases.map(p => {
+          if (p.isMemo) {
+            return `
+              <div class="cfop-phase-card">
+                <div class="cfop-phase-top">
+                  <span class="cfop-phase-name"><span class="cfop-dot" style="background:${p.color};"></span><span>Memorization</span></span>
+                  <div class="cfop-phase-metrics">
+                    <span><strong>${formatTime(p.timeMs)}s</strong> (${Math.round(p.pct)}% of total)</span>
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="cfop-phase-card">
+              <div class="cfop-phase-top">
+                <span class="cfop-phase-name">
+                  <span class="cfop-dot" style="background:${p.color};"></span>
+                  <span>${p.label}</span>
+                  ${p.targets !== null ? `<span class="badge" style="font-size:9px; padding:1px 5px;">~${p.targets} targets</span>` : ''}
+                </span>
+                <div class="cfop-phase-metrics">
+                  <span><strong>${formatTime(p.timeMs)}s</strong> (${Math.round(p.pct)}%)</span>
+                  <span><strong>${p.moveCount}</strong>m</span>
+                  <span><strong>${p.tps.toFixed(2)}</strong> TPS</span>
+                  <span>Pause <strong>${formatTime(p.pauseMs)}s</strong></span>
+                </div>
+              </div>
+              <div class="cfop-phase-moves">${p.moves.length ? escapeHtml(p.moves.join(' ')) : '<span style="color:var(--text-dim);">—</span>'}</div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      if (titleEl) titleEl.textContent = 'CFOP Solve Breakdown';
+      crossBadge.className = 'badge badge-accent';
       const analysis = analyzeSolveCFOP(solve);
       if (!analysis) {
         flowEl.textContent = '-';
@@ -4854,9 +5344,10 @@
 
     function renderAnalyticsTrendSVG(solves) {
       const svg = document.getElementById('analytics-trend-svg');
+      if (!svg) return;
       const valid = solves.map((s, idx) => ({ t: getEffectiveTimeMs(s), idx })).filter(x => x.t !== Infinity);
       if (valid.length < 2) {
-        svg.innerHTML = '<text x="320" y="60" text-anchor="middle" fill="#5d6e87" font-size="12">Complete 2+ valid solves to view session progression</text>';
+        svg.innerHTML = '<text x="320" y="60" text-anchor="middle" fill="#5d6e87" font-size="12">Complete 2+ valid solves to display session progression</text>';
         return;
       }
 
@@ -4877,13 +5368,13 @@
       const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
 
-      // Moving Ao5 line
+      // Ao5 overlay line
       const ao5Pts = [];
       for (let i = 4; i < valid.length; i++) {
         const slice = valid.slice(i - 4, i + 1).map(v => v.t).sort((a, b) => a - b);
-        const avg = (slice[1] + slice[2] + slice[3]) / 3;
-        const x = pts[i].x;
-        const y = h - padY - ((avg - minT) / range) * (h - padY * 2);
+        const ao5 = (slice[1] + slice[2] + slice[3]) / 3;
+        const x = padX + (i / (valid.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((ao5 - minT) / range) * (h - padY * 2);
         ao5Pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
       }
 
@@ -4897,14 +5388,20 @@
       }
 
       svg.innerHTML = `
-        <line x1="${padX}" y1="${padY}" x2="${w - padX}" y2="${padY}" stroke="#1e293b" stroke-dasharray="3 3" />
-        <line x1="${padX}" y1="${h / 2}" x2="${w - padX}" y2="${h / 2}" stroke="#1e293b" stroke-dasharray="3 3" />
-        <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="#1e293b" stroke-dasharray="3 3" />
-        <polygon points="${area}" fill="rgba(56,189,248,0.12)" />
-        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
-        ${ao5Pts.length >= 2 ? `<polyline points="${ao5Pts.join(' ')}" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.9" />` : ''}
+        <polygon points="${area}" fill="rgba(56,189,248,0.10)" />
+        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+        ${ao5Pts.length >= 2 ? `<polyline points="${ao5Pts.join(' ')}" fill="none" stroke="#22c55e" stroke-width="1.6" stroke-dasharray="4 3" stroke-linejoin="round" />` : ''}
         ${pbDots}
       `;
+    }
+
+    let analyticsModeFilter = 'all'; // 'all' | '3x3' | '3bld'
+
+    function computeMo3(solvesSlice) {
+      if (solvesSlice.length < 3) return null;
+      const vals = solvesSlice.map(getEffectiveTimeMs);
+      if (vals.some(v => v === Infinity)) return Infinity;
+      return (vals[0] + vals[1] + vals[2]) / 3;
     }
 
     function renderSessionAnalyticsModal() {
@@ -4921,12 +5418,24 @@
         sel.appendChild(opt);
       });
 
-      const st = computeSessionStats(session.solves);
+      document.querySelectorAll('#analytics-mode-seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.anMode === analyticsModeFilter);
+      });
+
+      const filteredSolves = session.solves.filter(s => {
+        if (analyticsModeFilter === '3x3') return !s.is3BLD;
+        if (analyticsModeFilter === '3bld') return !!s.is3BLD;
+        return true;
+      });
+
+      const st = computeSessionStats(filteredSolves);
       document.getElementById('analytics-solve-count').textContent = `${st.count} solves`;
       document.getElementById('an-mean').textContent = formatTime(st.mean);
       document.getElementById('an-pb-single').textContent = formatTime(st.pbSingle);
       document.getElementById('an-cur-single').textContent = formatTime(st.curSingle);
       document.getElementById('an-tbl-pb-single').textContent = formatTime(st.pbSingle);
+      document.getElementById('an-cur-mo3').textContent = formatTime(st.mo3.cur);
+      document.getElementById('an-pb-mo3').textContent = formatTime(st.mo3.pb);
       document.getElementById('an-cur-ao5').textContent = formatTime(st.ao5.cur);
       document.getElementById('an-pb-ao5').textContent = formatTime(st.ao5.pb);
       document.getElementById('an-cur-ao12').textContent = formatTime(st.ao12.cur);
@@ -4936,12 +5445,58 @@
       document.getElementById('an-cur-ao100').textContent = formatTime(st.ao100.cur);
       document.getElementById('an-pb-ao100').textContent = formatTime(st.ao100.pb);
 
-      renderAnalyticsTrendSVG(session.solves);
+      renderAnalyticsTrendSVG(filteredSolves);
 
-      // Aggregate CFOP analysis across all valid, analyzable solves in the session
+      const anTitle = document.getElementById('an-cfop-title');
+      if (analyticsModeFilter === '3bld') {
+        if (anTitle) anTitle.textContent = 'Average 3BLD Memo vs Exec Breakdown';
+        const analyzedBld = filteredSolves.filter(s => s.penalty !== 'DNF').map(analyzeSolve3BLD).filter(Boolean);
+        document.getElementById('an-cfop-count').textContent = `${analyzedBld.length} analyzed`;
+        if (!analyzedBld.length) {
+          document.getElementById('an-avg-flow').textContent = '-';
+          document.getElementById('an-avg-pause').textContent = '-';
+          document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
+          document.getElementById('an-cfop-overview').style.display = 'none';
+          document.getElementById('an-cfop-tbody').innerHTML = '<tr><td colspan="5" class="empty-state" style="padding:14px;">Complete a 3BLD solve to see Memo/Exec analytics.</td></tr>';
+          return;
+        }
+        document.getElementById('an-cfop-overview').style.display = 'grid';
+        const cnt = analyzedBld.length;
+        const avgFlow = Math.round(analyzedBld.reduce((a, r) => a + r.flowIndex, 0) / cnt);
+        const avgPause = analyzedBld.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
+        const avgMoves = analyzedBld.reduce((a, r) => a + r.totalMoves, 0) / cnt;
+        const avgTps = analyzedBld.reduce((a, r) => a + r.execTps, 0) / cnt;
+        const avgMemo = analyzedBld.reduce((a, r) => a + r.memoMs, 0) / cnt;
+        const avgExec = analyzedBld.reduce((a, r) => a + r.execMs, 0) / cnt;
+        const avgTotal = avgMemo + avgExec;
+
+        document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
+        document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
+        document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
+
+        const bldSummaryPhases = [
+          { label: 'Memo', color: '#a855f7', timeMs: avgMemo, pct: (avgMemo / avgTotal) * 100, moveCount: 0, tps: 0, pauseMs: 0 },
+          { label: 'Exec', color: '#38bdf8', timeMs: avgExec, pct: (avgExec / avgTotal) * 100, moveCount: avgMoves, tps: avgTps, pauseMs: avgPause }
+        ];
+        document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(bldSummaryPhases, `${formatTime(avgTotal)}s`, `Flow ${avgFlow}%`);
+        document.getElementById('an-cfop-legend').innerHTML = renderCFOPLegendHTML(bldSummaryPhases);
+        document.getElementById('an-cfop-tbody').innerHTML = bldSummaryPhases.map(p => `
+          <tr>
+            <td style="white-space:nowrap;"><span style="display:inline-flex; align-items:center; gap:6px; font-weight:600;"><span class="cfop-dot" style="background:${p.color};"></span>${p.label}</span></td>
+            <td style="font-family:var(--font-mono); white-space:nowrap;">${formatTime(p.timeMs)}s <span style="color:var(--text-dim);">(${Math.round(p.pct)}%)</span></td>
+            <td style="font-family:var(--font-mono);">${p.moveCount ? p.moveCount.toFixed(1) : '—'}</td>
+            <td style="font-family:var(--font-mono);">${p.tps ? p.tps.toFixed(2) : '—'}</td>
+            <td style="font-family:var(--font-mono); color:var(--text-muted);">${p.pauseMs ? formatTime(p.pauseMs) + 's' : '—'}</td>
+          </tr>
+        `).join('');
+        return;
+      }
+
+      if (anTitle) anTitle.textContent = 'Average CFOP Breakdown';
+      // Aggregate CFOP analysis across all valid 3x3 solves in the filtered set
       const analyzed = [];
-      for (const s of session.solves) {
-        if (s.penalty === 'DNF') continue;
+      for (const s of filteredSolves) {
+        if (s.penalty === 'DNF' || s.is3BLD) continue;
         const res = analyzeSolveCFOP(s);
         if (res) analyzed.push(res);
       }
@@ -5057,11 +5612,23 @@
         return { cur, pb };
       };
 
+      const calcMo3Metric = () => {
+        if (len < 3) return { cur: null, pb: null };
+        const cur = computeMo3(solves.slice(len - 3));
+        let pb = null;
+        for (let i = 0; i <= len - 3; i++) {
+          const val = computeMo3(solves.slice(i, i + 3));
+          if (val !== null && (pb === null || val < pb)) pb = val;
+        }
+        return { cur, pb };
+      };
+
       return {
         count: len,
         mean: validCount ? validSum / validCount : null,
         curSingle,
         pbSingle,
+        mo3: calcMo3Metric(),
         ao5: calcMetric(5),
         ao12: calcMetric(12),
         ao50: calcMetric(50),
@@ -5069,7 +5636,7 @@
       };
     }
 
-    function getAllValidSolvesRanked(filter = 'all') {
+    function getAllValidSolvesRanked(filter = 'all', mode = '3x3') {
       const list = [];
       const activeUser = getActiveUser();
       const activeSession = getActiveSession();
@@ -5079,6 +5646,8 @@
         for (const s of u.sessions) {
           if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
           for (const slv of s.solves) {
+            if (mode === '3bld' && !slv.is3BLD) continue;
+            if (mode === '3x3' && slv.is3BLD) continue;
             const eff = getEffectiveTimeMs(slv);
             if (eff === Infinity) continue;
             list.push({
@@ -5098,6 +5667,7 @@
     }
 
     /* Favorites Helpers & Modal */
+    let sessionModeFilter = 'all'; // 'all' | '3x3' | '3bld'
     let sessionFavFilter = false;
     let favModalFilter = 'user'; // 'user' | 'session' | 'all'
     let favModalSort = 'newest'; // 'newest' | 'fastest'
@@ -5196,6 +5766,7 @@
           <div class="fav-card-main">
             <div class="fav-card-top">
               <span class="fav-card-time ${slv.penalty === 'DNF' ? 'dnf' : ''}">${formatSolveTime(slv)}</span>
+              ${slv.is3BLD ? '<span class="badge badge-violet">3BLD</span>' : ''}
               <span class="badge badge-accent">${escapeHtml(item.userName)}</span>
               <span class="badge">${escapeHtml(item.sessionName)}</span>
             </div>
@@ -5329,22 +5900,28 @@
 
       listEl.innerHTML = '';
       let renderedCount = 0;
+      const flickWin = user.settings.doubleFlickWindowMs || 160;
       for (let i = session.solves.length - 1; i >= 0; i--) {
         const slv = session.solves[i];
+        if (sessionModeFilter === '3x3' && slv.is3BLD) continue;
+        if (sessionModeFilter === '3bld' && !slv.is3BLD) continue;
         if (sessionFavFilter && !slv.favorite) continue;
         renderedCount++;
         const eff = getEffectiveTimeMs(slv);
         const isPb = st.pbSingle !== null && eff === st.pbSingle;
         const isFav = !!slv.favorite;
-        const mv = slv.moves ? slv.moves.length : 0;
-        const tps = (mv / Math.max(0.01, slv.timeMs / 1000)).toFixed(2);
+        const normMv = normalizeMoves(slv.moves || [], flickWin).length;
+        const tps = (normMv / Math.max(0.01, (slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs) / 1000)).toFixed(2);
+        const metaText = slv.is3BLD
+          ? `<span class="badge badge-violet" style="font-size:9px; padding:1px 5px; margin-right:4px;">3BLD</span>${formatTime(slv.memoTimeMs)}/${formatTime(slv.execTimeMs)}`
+          : `${normMv}m · ${tps}`;
 
         const row = document.createElement('div');
         row.className = 'solve-item';
         row.innerHTML = `
           <span class="solve-idx">#${i + 1}</span>
           <span class="solve-time ${slv.penalty === 'DNF' ? 'dnf' : isPb ? 'pb' : ''}">${formatSolveTime(slv)}</span>
-          <span class="solve-meta">${mv}m · ${tps}</span>
+          <span class="solve-meta">${metaText}</span>
           <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" style="width:26px;height:26px;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
@@ -5368,8 +5945,8 @@
         listEl.appendChild(row);
       }
 
-      if (sessionFavFilter && renderedCount === 0) {
-        listEl.innerHTML = '<div class="empty-state">No favorite solves in this session yet.</div>';
+      if (renderedCount === 0) {
+        listEl.innerHTML = '<div class="empty-state">No matching solves in this session yet.</div>';
       }
     }
 
@@ -5381,12 +5958,17 @@
       const user = appState.users.find(u => u.id === userId) || getActiveUser();
       const session = user.sessions.find(s => s.id === sessionId) || getActiveSession();
 
-      const allRanked = getAllValidSolvesRanked('all');
+      const allRanked = getAllValidSolvesRanked('all', solve.is3BLD ? '3bld' : '3x3');
       const rankIdx = allRanked.findIndex(item => item.solve.id === solve.id);
 
-      const mv = solve.moves ? solve.moves.length : 0;
-      const tps = (mv / Math.max(0.01, solve.timeMs / 1000)).toFixed(2);
+      const flickWin = user.settings.doubleFlickWindowMs || 160;
+      const mv = normalizeMoves(solve.moves || [], flickWin).length;
+      const denomMs = solve.is3BLD ? (solve.execTimeMs || solve.timeMs) : solve.timeMs;
+      const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
 
+      document.getElementById('detail-title').innerHTML = solve.is3BLD
+        ? 'Solve Details <span class="badge badge-violet">3BLD</span>'
+        : 'Solve Details';
       document.getElementById('detail-time').textContent = formatSolveTime(solve);
       document.getElementById('detail-tps').textContent = `${mv} / ${tps}`;
       document.getElementById('detail-rank').textContent = rankIdx >= 0 ? `#${rankIdx + 1}` : 'Unranked';
@@ -5414,33 +5996,39 @@
 
     /* Top 100 Highscores Modal */
     let top100Filter = 'all';
+    let top100Mode = '3x3';
 
-    function renderTop100(filter = top100Filter) {
+    function renderTop100(filter = top100Filter, mode = top100Mode) {
       top100Filter = filter;
+      top100Mode = mode;
       document.querySelectorAll('#top100-tabs button').forEach(b => {
         b.classList.toggle('btn-accent', b.dataset.filter === filter);
       });
+      document.querySelectorAll('#top100-mode-seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.topMode === mode);
+      });
 
       const tbody = document.getElementById('top100-tbody');
-      const ranked = getAllValidSolvesRanked(filter).slice(0, 100);
+      const ranked = getAllValidSolvesRanked(filter, mode).slice(0, 100);
 
       if (!ranked.length) {
-        tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No valid solves recorded yet.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No valid ${mode === '3bld' ? '3BLD' : '3×3'} solves recorded yet.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = '';
+      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
       ranked.forEach((item, idx) => {
         const rank = idx + 1;
-        const mv = item.solve.moves ? item.solve.moves.length : 0;
-        const tps = (mv / Math.max(0.01, item.solve.timeMs / 1000)).toFixed(2);
+        const mv = normalizeMoves(item.solve.moves || [], flickWin).length;
+        const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
+        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
-
+        const favIconHtml = item.solve.favorite
+          ? ' <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2" style="vertical-align:-1px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+          : '';
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
-        const favIconHtml = item.solve.favorite
-          ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2" style="vertical-align:-1px; margin-left:4px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
-          : '';
         tr.innerHTML = `
           <td><span class="${rankClass}">#${rank}</span></td>
           <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}${favIconHtml}</td>
@@ -5504,19 +6092,36 @@
       const inspPill = document.getElementById('toggle-inspection-pill');
       const inspTrack = document.getElementById('toggle-inspection-track');
       const setInspTrack = document.getElementById('set-inspection-switch');
-      inspPill.classList.toggle('active', s.inspectionEnabled);
-      inspPill.setAttribute('aria-checked', String(s.inspectionEnabled));
-      inspTrack.classList.toggle('on', s.inspectionEnabled);
-      setInspTrack.classList.toggle('on', s.inspectionEnabled);
+      const bldPill = document.getElementById('toggle-3bld-pill');
+      const bldTrack = document.getElementById('toggle-3bld-track');
 
-      document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
-      document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
-      if (cube3d.useGyro !== s.gyroEnabled) {
-        cube3d.useGyro = s.gyroEnabled;
-        if (s.gyroEnabled) cube3d.resetGyroReference();
+      const is3BLD = !!s.is3BLDMode;
+      const effectiveInsp = !is3BLD && !!s.inspectionEnabled;
+
+      inspPill.classList.toggle('active', effectiveInsp);
+      inspPill.classList.toggle('disabled', is3BLD);
+      inspPill.setAttribute('aria-checked', String(effectiveInsp));
+      inspTrack.classList.toggle('on', effectiveInsp);
+      setInspTrack.classList.toggle('on', effectiveInsp);
+
+      if (bldPill && bldTrack) {
+        bldPill.classList.toggle('active-violet', is3BLD);
+        bldPill.setAttribute('aria-checked', String(is3BLD));
+        bldTrack.classList.toggle('on-violet', is3BLD);
+      }
+
+      const flickRange = document.getElementById('set-flick-range');
+      const flickVal = document.getElementById('set-flick-val');
+      if (flickRange && flickVal) {
+        const fw = s.doubleFlickWindowMs || 160;
+        flickRange.value = String(fw);
+        flickVal.textContent = `${fw} ms`;
       }
 
       document.getElementById('set-audio-switch').classList.toggle('on', s.audioEnabled);
+      document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
+      document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
+      cube3d.useGyro = !!s.gyroEnabled;
       document.getElementById('set-replay-top').value = s.replayTopFace || 'yellow';
 
       document.querySelectorAll('#seg-cube-style .seg-btn').forEach(b => {
@@ -5655,6 +6260,21 @@
       sessionFavFilter = !sessionFavFilter;
       renderAllStatsAndSolves();
     };
+    document.querySelectorAll('#side-mode-filter button').forEach(btn => {
+      btn.onclick = () => {
+        sessionModeFilter = btn.dataset.mode;
+        document.querySelectorAll('#side-mode-filter button').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === sessionModeFilter);
+        });
+        renderAllStatsAndSolves();
+      };
+    });
+    document.querySelectorAll('#analytics-mode-seg button').forEach(btn => {
+      btn.onclick = () => {
+        analyticsModeFilter = btn.dataset.anMode;
+        renderSessionAnalyticsModal();
+      };
+    });
     document.querySelectorAll('#fav-filter-tabs button').forEach(btn => {
       btn.onclick = () => renderFavoritesModal(btn.dataset.favFilter, favModalSort);
     });
@@ -5702,12 +6322,39 @@
 
     const toggleInspection = () => {
       const u = getActiveUser();
+      if (u.settings.is3BLDMode) {
+        showToast('15s Inspection is disabled while 3BLD mode is active', 'warn');
+        return;
+      }
       u.settings.inspectionEnabled = !u.settings.inspectionEnabled;
       saveState();
       applySettingsToApp();
     };
+
+    const toggle3BLDMode = () => {
+      const u = getActiveUser();
+      u.settings.is3BLDMode = !u.settings.is3BLDMode;
+      if (u.settings.is3BLDMode) {
+        u.settings.inspectionEnabled = false;
+        cancelInspection(true);
+      }
+      saveState();
+      applySettingsToApp();
+      loadNewScramble();
+      showToast(u.settings.is3BLDMode ? '3BLD Mode enabled (15s Inspection off)' : '3BLD Mode disabled', 'info');
+    };
+
     document.getElementById('toggle-inspection-pill').onclick = toggleInspection;
     document.getElementById('set-inspection-switch').onclick = toggleInspection;
+    document.getElementById('toggle-3bld-pill').onclick = toggle3BLDMode;
+
+    document.getElementById('set-flick-range').oninput = (e) => {
+      const val = Number(e.target.value);
+      getActiveUser().settings.doubleFlickWindowMs = val;
+      document.getElementById('set-flick-val').textContent = `${val} ms`;
+      saveState();
+      renderAllStatsAndSolves();
+    };
 
     document.getElementById('btn-recenter').onclick = recenter3DCube;
     document.getElementById('btn-reset-solved').onclick = resetPhysicalAndVirtualCube;
@@ -5744,6 +6391,7 @@
     const toggleGyro = () => {
       const u = getActiveUser();
       u.settings.gyroEnabled = !u.settings.gyroEnabled;
+      if (u.settings.gyroEnabled) cube3d.resetGyroReference();
       saveState();
       applySettingsToApp();
     };
@@ -5842,7 +6490,10 @@
 
     // Top 100 Filter Tabs
     document.querySelectorAll('#top100-tabs button').forEach(btn => {
-      btn.onclick = () => renderTop100(btn.dataset.filter);
+      btn.onclick = () => renderTop100(btn.dataset.filter, top100Mode);
+    });
+    document.querySelectorAll('#top100-mode-seg button').forEach(btn => {
+      btn.onclick = () => renderTop100(top100Filter, btn.dataset.topMode);
     });
 
     // Settings Modal Controls
