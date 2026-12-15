@@ -1557,29 +1557,43 @@
       }
 
       .scramble-bar {
-        height: var(--desk-scramble-h, 108px);
+        height: var(--desk-scramble-h, 114px);
         overflow: hidden;
-        padding: 8px 16px 8px;
-        gap: 6px;
+        padding: 7px 16px;
+        gap: 5px;
+      }
+
+      .scramble-top,
+      .scramble-bar .progress-track {
+        flex-shrink: 0;
       }
 
       .scramble-row {
         flex: 1;
         min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
         overflow-y: auto;
-        justify-content: center;
+        overflow-x: hidden;
       }
 
       .scramble-moves {
+        width: 100%;
+        min-height: 0;
+        flex-shrink: 0;
+        margin: auto 0;
+        padding: 2px 0;
         font-size: var(--desk-scramble-fs, 22px);
         justify-content: center;
-        align-content: center;
-        line-height: 1.25;
-        gap: 0.28em;
+        align-items: center;
+        line-height: 1.2;
+        gap: 0.22em 0.28em;
       }
 
       .scramble-moves .move-tok {
-        padding: 0.1em 0.3em;
+        padding: 0.08em 0.28em;
       }
 
       .workspace {
@@ -1598,8 +1612,8 @@
         justify-content: center;
         justify-content: safe center;
         overflow-y: auto;
-        padding: 12px 18px;
-        gap: 10px;
+        padding: 10px 18px;
+        gap: 7px;
       }
 
       .timer-display {
@@ -1925,7 +1939,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.1</span>
+        <span class="version-tag" id="header-version">v1.4.2</span>
       </div>
 
       <div class="header-actions">
@@ -2662,7 +2676,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2707,12 +2721,12 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.1';
+    const APP_VERSION = 'v1.4.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
     const DEFAULT_DESKTOP_LAYOUT = {
-      scrambleHeight: 108, // px (scales scramble font dynamically)
+      scrambleHeight: 114, // px (auto-fits 1-line & multi-line scrambles cleanly)
       timerHeight: 230,    // px (scales timer display dynamically)
       sidebarWidth: 360,   // px (right stats & solves column)
       statsHeight: null    // null = auto-fit content, or px when customized
@@ -5102,6 +5116,8 @@
         span.textContent = m;
         container.appendChild(span);
       });
+
+      fitDesktopScrambleFont();
     }
 
     /* Inspection Logic */
@@ -5465,6 +5481,8 @@
         dispEl.textContent = lastSolve ? formatSolveTime(lastSolve) : '0.00';
         dispEl.className = 'timer-display';
       }
+
+      updateDesktopTimerFont();
     }
 
     /* =========================================================================
@@ -5482,6 +5500,8 @@
       hasGyro: false,
       playGyro: false,
       gyroBaseInv: null,
+      gyroOrientQuat: null,
+      gyroOrientQuatInv: null,
       lastTick: 0,
       rafId: null,
       engine: new CubeEngine()
@@ -5499,6 +5519,11 @@
 
     function applyReplayOrientation(solve, recenter = false) {
       const ori = getReplayOrientation(solve);
+      const orientQuat = ori.is3BLD
+        ? getOrientationQuaternionPair(ori.topColor, ori.frontColor)
+        : getOrientationQuaternion(ori.topFace);
+      replayState.gyroOrientQuat = orientQuat;
+      replayState.gyroOrientQuatInv = orientQuat.clone().invert();
       if (ori.is3BLD) {
         if (recenter) cube3d.recenterPair(ori.topColor, ori.frontColor);
         else cube3d.setOrientationPair(ori.topColor, ori.frontColor, false);
@@ -5541,7 +5566,16 @@
       }
 
       const qRelStart = replayState.gyroBaseInv.clone().multiply(qSample).normalize();
-      cube3d.setReplayGyroQuaternion(qRelStart);
+      // Conjugate into the active replay orientation frame so world-space regrips match the viewer's perspective
+      if (replayState.gyroOrientQuat && replayState.gyroOrientQuatInv) {
+        const qOriented = replayState.gyroOrientQuatInv.clone()
+          .multiply(qRelStart)
+          .multiply(replayState.gyroOrientQuat)
+          .normalize();
+        cube3d.setReplayGyroQuaternion(qOriented);
+      } else {
+        cube3d.setReplayGyroQuaternion(qRelStart);
+      }
     }
 
     function getReplayTiming(solve) {
@@ -5629,6 +5663,8 @@
       replayState.solve = null;
       replayState.hasGyro = false;
       replayState.gyroBaseInv = null;
+      replayState.gyroOrientQuat = null;
+      replayState.gyroOrientQuatInv = null;
       cube3d.setReplayGyroQuaternion(null);
 
       document.getElementById('cube-card-title').textContent = 'Live 3D Cube';
@@ -7345,9 +7381,10 @@
       const headerH = 52;
       const handleSize = 10;
       const layout = getUserDesktopLayout();
+      const is3BLD = !!getActiveUser().settings.is3BLDMode && !replayState.active;
 
-      const minScrambleH = 72;
-      const maxScrambleH = Math.max(96, Math.min(240, Math.round(vh * 0.28)));
+      const minScrambleH = 84;
+      const maxScrambleH = Math.max(114, Math.min(260, Math.round(vh * 0.30)));
       const effScrambleH = clampNum(
         Number.isFinite(layout.scrambleHeight) ? layout.scrambleHeight : DEFAULT_DESKTOP_LAYOUT.scrambleHeight,
         minScrambleH,
@@ -7355,8 +7392,8 @@
       );
 
       const wsH = Math.max(300, vh - headerH - effScrambleH - handleSize - 16);
-      const minTimerH = 128;
-      const maxTimerH = Math.max(160, wsH - 210);
+      const minTimerH = is3BLD ? 176 : 128;
+      const maxTimerH = Math.max(minTimerH + 20, wsH - 200);
       const minSidebarW = 260;
       const maxSidebarW = Math.max(290, Math.min(580, Math.round(vw * 0.48)));
       const minStatsH = 170;
@@ -7370,20 +7407,100 @@
       };
     }
 
+    function fitDesktopScrambleFont() {
+      const movesEl = document.getElementById('scramble-moves');
+      const rowEl = document.querySelector('.scramble-row');
+      if (!movesEl || !rowEl) return;
+
+      const isDesktop = window.innerWidth > 900 && window.innerHeight > 500;
+      if (!isDesktop) {
+        movesEl.style.fontSize = '';
+        return;
+      }
+
+      const b = getDesktopLayoutBounds();
+      const maxFs = clampNum(Math.round(15 + (b.effScrambleH - 84) * 0.24), 15, 40);
+      const minFs = 12;
+      const availH = rowEl.clientHeight;
+
+      if (availH <= 0) {
+        movesEl.style.fontSize = `${maxFs}px`;
+        return;
+      }
+
+      // Fast path: check if desired max size fits completely without vertical clipping
+      movesEl.style.fontSize = `${maxFs}px`;
+      if (movesEl.offsetHeight <= availH) {
+        rowEl.scrollTop = 0;
+        return;
+      }
+
+      // Binary search largest readable font size that keeps all wrapped lines inside availH
+      let lo = minFs;
+      let hi = maxFs;
+      let best = minFs;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        movesEl.style.fontSize = `${mid}px`;
+        if (movesEl.offsetHeight <= availH) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      movesEl.style.fontSize = `${best}px`;
+
+      // If an extremely long scramble still overflows at 12px, keep the active move scrolled into view
+      if (movesEl.offsetHeight > availH) {
+        const activeTok = movesEl.querySelector('.move-tok.undo, .move-tok.current, .move-tok.half');
+        if (activeTok) {
+          const targetTop = activeTok.offsetTop - (availH / 2) + (activeTok.offsetHeight / 2);
+          rowEl.scrollTop = Math.max(0, targetTop);
+        }
+      } else {
+        rowEl.scrollTop = 0;
+      }
+    }
+
+    function updateDesktopTimerFont() {
+      const isDesktop = window.innerWidth > 900 && window.innerHeight > 500;
+      if (!isDesktop) return;
+
+      const root = document.documentElement;
+      const layout = getUserDesktopLayout();
+      const b = getDesktopLayoutBounds();
+      const effTimerH = clampNum(
+        Number.isFinite(layout.timerHeight) ? layout.timerHeight : DEFAULT_DESKTOP_LAYOUT.timerHeight,
+        b.minTimerH,
+        b.maxTimerH
+      );
+
+      const statusEl = document.getElementById('timer-status');
+      const controlsEl = document.querySelector('.timer-controls');
+      const bldWrap = document.getElementById('bld-action-wrap');
+      const inspWrap = document.getElementById('inspection-bar-wrap');
+
+      const statusH = statusEl?.offsetHeight || 16;
+      const controlsH = controlsEl?.offsetHeight || 30;
+      const bldH = (bldWrap && bldWrap.classList.contains('visible')) ? (bldWrap.offsetHeight || 40) + 7 : 0;
+      const inspH = (inspWrap && inspWrap.classList.contains('active')) ? (inspWrap.offsetHeight || 6) + 7 : 0;
+      const chromeH = 20 + statusH + controlsH + bldH + inspH + 20;
+
+      const availDigitH = Math.max(38, effTimerH - chromeH);
+      const timerFs = clampNum(Math.round(availDigitH * 0.72), 38, 168);
+
+      root.style.setProperty('--desk-timer-h', `${effTimerH}px`);
+      root.style.setProperty('--desk-timer-fs', `${timerFs}px`);
+    }
+
     function applyDesktopLayout() {
       const root = document.documentElement;
       const layout = getUserDesktopLayout();
       const b = getDesktopLayoutBounds();
 
       const effScrambleH = b.effScrambleH;
-      const scrambleFs = clampNum(Math.round(14 + (effScrambleH - 72) * 0.22), 14, 38);
-
-      const effTimerH = clampNum(
-        Number.isFinite(layout.timerHeight) ? layout.timerHeight : DEFAULT_DESKTOP_LAYOUT.timerHeight,
-        b.minTimerH,
-        b.maxTimerH
-      );
-      const timerFs = clampNum(Math.round((effTimerH - 92) * 0.65), 42, 168);
+      const scrambleFs = clampNum(Math.round(15 + (effScrambleH - 84) * 0.24), 15, 40);
 
       const effSidebarW = clampNum(
         Number.isFinite(layout.sidebarWidth) ? layout.sidebarWidth : DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
@@ -7393,8 +7510,6 @@
 
       root.style.setProperty('--desk-scramble-h', `${effScrambleH}px`);
       root.style.setProperty('--desk-scramble-fs', `${scrambleFs}px`);
-      root.style.setProperty('--desk-timer-h', `${effTimerH}px`);
-      root.style.setProperty('--desk-timer-fs', `${timerFs}px`);
       root.style.setProperty('--desk-sidebar-w', `${effSidebarW}px`);
 
       const statsCard = document.querySelector('.stats-card');
@@ -7406,6 +7521,9 @@
         root.style.setProperty('--desk-stats-h', 'auto');
         if (statsCard) statsCard.classList.remove('custom-height');
       }
+
+      updateDesktopTimerFont();
+      fitDesktopScrambleFont();
     }
 
     function initDesktopSplitters() {
@@ -7538,6 +7656,15 @@
       });
 
       window.addEventListener('resize', () => applyDesktopLayout());
+
+      const scrambleRowEl = document.querySelector('.scramble-row');
+      if (scrambleRowEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => fitDesktopScrambleFont()).observe(scrambleRowEl);
+      }
+      const timerControlsEl = document.querySelector('.timer-controls');
+      if (timerControlsEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => updateDesktopTimerFont()).observe(timerControlsEl);
+      }
     }
 
     function applySettingsToApp() {
@@ -8072,6 +8199,7 @@
       saveState();
       if (replayState.active && !replayState.solve?.is3BLD) {
         applyReplayOrientation(replayState.solve, false);
+        updateReplayGyro(replayState.currentExecMs);
         renderReplayMoveStrip();
       }
     };
@@ -8093,6 +8221,7 @@
 
       if (replayState.active && replayState.solve?.is3BLD) {
         applyReplayOrientation(replayState.solve, false);
+        updateReplayGyro(replayState.currentExecMs);
         renderReplayMoveStrip();
       }
       if (activeDetailContext && activeDetailContext.solve?.is3BLD && document.getElementById('modal-solve-detail')?.classList.contains('open')) {
