@@ -1751,7 +1751,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.8</span>
+        <span class="version-tag" id="header-version">v1.3.9</span>
       </div>
 
       <div class="header-actions">
@@ -1894,6 +1894,7 @@
                 <button class="btn btn-sm" id="replay-prev-btn" title="Step Back (←)">←</button>
                 <button class="btn btn-sm" id="replay-next-btn" title="Step Forward (→)">→</button>
                 <button class="btn btn-sm" id="replay-restart-btn" title="Restart">Restart</button>
+                <button class="btn btn-sm btn-accent" id="replay-gyro-btn" style="display:none;" title="Toggle recorded 3D Gyroscope motion">Gyro</button>
               </div>
               <div class="replay-speeds" id="replay-speeds">
                 <button class="btn btn-sm" data-speed="0.25">0.25×</button>
@@ -2391,6 +2392,7 @@
             </div>
             <select class="select" id="set-replay-top" style="max-width:168px;">
               <option value="yellow">Yellow (Blue Front)</option>
+              <option value="yellow_red">Yellow (Red Front)</option>
               <option value="white">White (Green Front)</option>
               <option value="green">Green (Yellow Front)</option>
               <option value="blue">Blue (White Front)</option>
@@ -2454,7 +2456,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.9</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2499,7 +2501,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.8';
+    const APP_VERSION = 'v1.3.9';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3489,10 +3491,16 @@
         case 'yellow': // Yellow top, Blue front
           e.set(Math.PI, 0, 0, 'XYZ');
           break;
-        case 'green': // Green top, White front
+        case 'yellow_red': { // Yellow top, Red front (3BLD orientation)
+          const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+          const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
+          q.copy(qY).multiply(qX);
+          return q;
+        }
+        case 'green': // Green top, Yellow front
           e.set(-Math.PI / 2, 0, 0, 'XYZ');
           break;
-        case 'blue': // Blue top, Yellow front
+        case 'blue': // Blue top, White front
           e.set(Math.PI / 2, 0, 0, 'XYZ');
           break;
         case 'red': // Red top, Green front
@@ -3559,6 +3567,7 @@
         this.gyroRawQuat = null;
         this.gyroZeroInv = null;
         this.gyroDelta = new THREE.Quaternion();
+        this.replayGyroQuat = null;
         this.combinedQuat = new THREE.Quaternion();
         this.useGyro = false;
 
@@ -3829,6 +3838,10 @@
         this.gyroZeroInv = null;
       }
 
+      setReplayGyroQuaternion(q) {
+        this.replayGyroQuat = q ? q.clone().normalize() : null;
+      }
+
       _startNextAnim() {
         if (this.activeAnim || this.animQueue.length === 0) return;
         const item = this.animQueue.shift();
@@ -3973,7 +3986,10 @@
 
         this.userQuat.slerp(this.targetQuat, 0.18);
 
-        if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv && !replayState.active) {
+        if (replayState.active && replayState.hasGyro && replayState.playGyro && this.replayGyroQuat) {
+          this.combinedQuat.copy(this.userQuat).multiply(this.replayGyroQuat).normalize();
+          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.35);
+        } else if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv && !replayState.active) {
           // Apply relative physical gyro motion on top of user's manual/recentered view
           this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
           this.combinedQuat.copy(this.userQuat).multiply(this.gyroDelta).normalize();
@@ -4191,6 +4207,10 @@
           } else if (ev.type === 'GYRO' && ev.quaternion) {
             const q = new THREE.Quaternion(ev.quaternion.x, ev.quaternion.z, -ev.quaternion.y, ev.quaternion.w);
             cube3d.setGyroQuaternion(q);
+            if (timerState.phase === 'SOLVING' && getActiveUser().settings.gyroEnabled) {
+              const refStart = getActiveUser().settings.is3BLDMode ? timerState.execStart : timerState.startTime;
+              recordGyroSample(Math.max(0, Math.round(performance.now() - refStart)), false);
+            }
           } else if (ev.type === 'HARDWARE') {
             const hw = [ev.hardwareName, ev.hardwareVersion].filter(Boolean).join(' · ') || 'Smart Cube';
             btState.hardwareInfo = hw;
@@ -4281,6 +4301,8 @@
       }
       timerState.phase = 'IDLE';
       timerState.moves = [];
+      timerState.gyroFrames = [];
+      timerState.lastGyroQuat = null;
       timerState.penalty = 'OK';
       resetScrambleTracking();
       updateTimerUI();
@@ -4398,6 +4420,9 @@
       penalty: 'OK',       // OK | +2 | DNF
       startFacelets: SOLVED_FACELETS,
       moves: [],           // [{ move, t }]
+      gyroFrames: [],      // [{ t, q: [x, y, z, w] }]
+      lastGyroRecordT: -Infinity,
+      lastGyroQuat: null,
       lastSolveId: null,
       inspStart: 0,
       inspRaf: null,
@@ -4416,6 +4441,26 @@
     };
 
     const BLD_HOLD_DELAY_MS = 250;
+
+    function recordGyroSample(tMs, force = false) {
+      if (!cube3d.gyroRawQuat || !cube3d.gyroZeroInv) return;
+      if (!force && (tMs - timerState.lastGyroRecordT) < 35) return;
+
+      const qRel = cube3d.gyroZeroInv.clone().multiply(cube3d.gyroRawQuat).normalize();
+      if (!force && timerState.lastGyroQuat) {
+        const dot = Math.min(1, Math.abs(timerState.lastGyroQuat.dot(qRel)));
+        const angle = 2 * Math.acos(dot);
+        if (angle < 0.012) return;
+      }
+
+      const r4 = (v) => Math.round(v * 10000) / 10000;
+      timerState.gyroFrames.push({
+        t: Math.max(0, Math.round(tMs)),
+        q: [r4(qRel.x), r4(qRel.y), r4(qRel.z), r4(qRel.w)]
+      });
+      timerState.lastGyroRecordT = tMs;
+      timerState.lastGyroQuat = qRel;
+    }
 
     function computeTargetScrambleFacelets() {
       const sim = new CubeEngine();
@@ -4660,6 +4705,10 @@
       timerState.penalty = isSolved ? 'OK' : 'DNF';
       timerState.phase = 'SOLVED';
 
+      if (timerState.gyroFrames.length > 0 && settings.gyroEnabled) {
+        recordGyroSample(timerState.execTimeMs, true);
+      }
+
       const solve = {
         id: uid('slv'),
         is3BLD: true,
@@ -4671,6 +4720,7 @@
         scramble: scrambleState.moves.join(' '),
         startFacelets: timerState.startFacelets || liveCube.toString(),
         moves: timerState.moves.slice(),
+        gyroFrames: timerState.gyroFrames.length ? timerState.gyroFrames.slice() : undefined,
         date: Date.now()
       };
 
@@ -4855,6 +4905,12 @@
         timerState.elapsedMs = 0;
       }
       timerState.moves = [{ move: firstMove, t: 0 }];
+      timerState.gyroFrames = [];
+      timerState.lastGyroRecordT = -Infinity;
+      timerState.lastGyroQuat = null;
+      if (getActiveUser().settings.gyroEnabled && cube3d.gyroRawQuat && cube3d.gyroZeroInv) {
+        recordGyroSample(0, true);
+      }
       playChime('start');
       updateTimerUI();
 
@@ -4895,6 +4951,10 @@
       }
       timerState.phase = 'SOLVED';
 
+      if (timerState.gyroFrames.length > 0 && settings.gyroEnabled) {
+        recordGyroSample(is3BLD ? timerState.execTimeMs : timerState.elapsedMs, true);
+      }
+
       const solve = {
         id: uid('slv'),
         is3BLD,
@@ -4906,6 +4966,7 @@
         scramble: scrambleState.moves.join(' '),
         startFacelets: timerState.startFacelets,
         moves: timerState.moves.slice(),
+        gyroFrames: timerState.gyroFrames.length ? timerState.gyroFrames.slice() : undefined,
         date: Date.now()
       };
 
@@ -5116,10 +5177,54 @@
       memoOffsetMs: 0,
       execDurationMs: 0,
       currentExecMs: 0,
+      hasGyro: false,
+      playGyro: true,
+      gyroBaseInv: null,
       lastTick: 0,
       rafId: null,
       engine: new CubeEngine()
     };
+
+    function getReplayTopFace(solve) {
+      if (solve && solve.is3BLD) return 'yellow_red';
+      return getActiveUser().settings.replayTopFace || 'yellow';
+    }
+
+    function updateReplayGyro(execMs) {
+      if (!replayState.active || !replayState.hasGyro || !replayState.playGyro || !replayState.gyroBaseInv) {
+        cube3d.setReplayGyroQuaternion(null);
+        return;
+      }
+      const frames = replayState.solve?.gyroFrames;
+      if (!frames || !frames.length) {
+        cube3d.setReplayGyroQuaternion(null);
+        return;
+      }
+
+      let qSample;
+      if (frames.length === 1 || execMs <= frames[0].t) {
+        qSample = new THREE.Quaternion(...frames[0].q).normalize();
+      } else if (execMs >= frames[frames.length - 1].t) {
+        qSample = new THREE.Quaternion(...frames[frames.length - 1].q).normalize();
+      } else {
+        let lo = 0;
+        let hi = frames.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (frames[mid].t <= execMs) lo = mid;
+          else hi = mid;
+        }
+        const f0 = frames[lo];
+        const f1 = frames[hi];
+        const alpha = Math.max(0, Math.min(1, (execMs - f0.t) / Math.max(1, f1.t - f0.t)));
+        const qA = new THREE.Quaternion(...f0.q).normalize();
+        const qB = new THREE.Quaternion(...f1.q).normalize();
+        qSample = qA.slerp(qB, alpha);
+      }
+
+      const qRelStart = replayState.gyroBaseInv.clone().multiply(qSample).normalize();
+      cube3d.setReplayGyroQuaternion(qRelStart);
+    }
 
     function getReplayTiming(solve) {
       const moves = Array.isArray(solve?.moves) ? solve.moves : [];
@@ -5156,6 +5261,7 @@
       setMobileTab('cube');
 
       const { memoOffsetMs, execDurationMs } = getReplayTiming(solve);
+      const frames = Array.isArray(solve.gyroFrames) && solve.gyroFrames.length > 0 ? solve.gyroFrames : null;
       replayState.active = true;
       replayState.solve = solve;
       replayState.playing = false;
@@ -5163,17 +5269,27 @@
       replayState.memoOffsetMs = memoOffsetMs;
       replayState.execDurationMs = execDurationMs;
       replayState.currentExecMs = 0;
+      replayState.hasGyro = !!frames;
+      replayState.playGyro = !!frames;
+      replayState.gyroBaseInv = frames ? new THREE.Quaternion(...frames[0].q).normalize().invert() : null;
       replayState.engine.setFacelets(solve.startFacelets);
 
-      const topFace = getActiveUser().settings.replayTopFace || 'yellow';
+      const topFace = getReplayTopFace(solve);
       cube3d.setOrientation(topFace, false);
       cube3d.clearAnimationsAndSync(replayState.engine.toString());
+      updateReplayGyro(0);
 
       document.getElementById('cube-card-title').textContent = '3D Solve Replay';
       document.getElementById('replay-mode-badge').style.display = 'inline-flex';
       document.getElementById('btn-exit-replay').style.display = 'inline-flex';
       document.getElementById('replay-panel').classList.add('active');
       document.getElementById('replay-play-btn').textContent = 'Play';
+
+      const gyroBtn = document.getElementById('replay-gyro-btn');
+      if (gyroBtn) {
+        gyroBtn.style.display = replayState.hasGyro ? 'inline-flex' : 'none';
+        gyroBtn.classList.toggle('btn-accent', replayState.playGyro);
+      }
 
       const scrubber = document.getElementById('replay-scrubber');
       scrubber.min = '0';
@@ -5194,11 +5310,16 @@
       if (replayState.rafId) cancelAnimationFrame(replayState.rafId);
       replayState.active = false;
       replayState.solve = null;
+      replayState.hasGyro = false;
+      replayState.gyroBaseInv = null;
+      cube3d.setReplayGyroQuaternion(null);
 
       document.getElementById('cube-card-title').textContent = 'Live 3D Cube';
       document.getElementById('replay-mode-badge').style.display = 'none';
       document.getElementById('btn-exit-replay').style.display = 'none';
       document.getElementById('replay-panel').classList.remove('active');
+      const gyroBtn = document.getElementById('replay-gyro-btn');
+      if (gyroBtn) gyroBtn.style.display = 'none';
 
       cube3d.setOrientation('white', false);
       cube3d.clearAnimationsAndSync(liveCube.toString());
@@ -5230,6 +5351,7 @@
         ? 0
         : (target >= moves.length ? replayState.execDurationMs : Math.max(0, moves[target - 1].t || 0));
       document.getElementById('replay-scrubber').value = String(target);
+      updateReplayGyro(replayState.currentExecMs);
       renderReplayMoveStrip();
       updateReplayMetrics();
     }
@@ -5272,6 +5394,7 @@
         }
 
         document.getElementById('replay-scrubber').value = String(replayState.currentIndex);
+        updateReplayGyro(replayState.currentExecMs);
         renderReplayMoveStrip();
         updateReplayMetrics();
 
@@ -5311,7 +5434,7 @@
       const strip = document.getElementById('replay-moves-strip');
       if (!strip || !replayState.solve) return;
       const moves = replayState.solve.moves || [];
-      const topFace = getActiveUser().settings.replayTopFace || 'yellow';
+      const topFace = getReplayTopFace(replayState.solve);
       const solveKey = `${replayState.solve.id || ''}|${topFace}`;
       if (strip.dataset.solveKey !== solveKey || strip.childElementCount !== moves.length) {
         strip.dataset.solveKey = solveKey;
@@ -5354,12 +5477,13 @@
     // Maps physical smart-cube face letters (White=U, Green=F) to user-perspective
     // face letters for any top-face orientation (default White Cross -> Yellow Top, Blue Front).
     const TOP_FACE_MOVE_MAPS = {
-      white:  { U: 'U', D: 'D', F: 'F', B: 'B', R: 'R', L: 'L' },
-      yellow: { U: 'D', D: 'U', F: 'B', B: 'F', R: 'R', L: 'L' }, // x2: Yellow Top, Blue Front
-      blue:   { U: 'F', D: 'B', F: 'D', B: 'U', R: 'R', L: 'L' }, // x:  Blue Top, White Front
-      green:  { U: 'B', D: 'F', F: 'U', B: 'D', R: 'R', L: 'L' }, // x': Green Top, Yellow Front
-      orange: { U: 'R', D: 'L', F: 'F', B: 'B', R: 'D', L: 'U' }, // z:  Orange Top, Green Front
-      red:    { U: 'L', D: 'R', F: 'F', B: 'B', R: 'U', L: 'D' }  // z': Red Top, Green Front
+      white:      { U: 'U', D: 'D', F: 'F', B: 'B', R: 'R', L: 'L' },
+      yellow:     { U: 'D', D: 'U', F: 'B', B: 'F', R: 'R', L: 'L' }, // x2:     Yellow Top, Blue Front
+      yellow_red: { D: 'U', U: 'D', R: 'F', L: 'B', F: 'R', B: 'L' }, // x2 y:   Yellow Top, Red Front (3BLD)
+      blue:       { U: 'F', D: 'B', F: 'D', B: 'U', R: 'R', L: 'L' }, // x:      Blue Top, White Front
+      green:      { U: 'B', D: 'F', F: 'U', B: 'D', R: 'R', L: 'L' }, // x':     Green Top, Yellow Front
+      orange:     { U: 'R', D: 'L', F: 'F', B: 'B', R: 'D', L: 'U' }, // z:      Orange Top, Green Front
+      red:        { U: 'L', D: 'R', F: 'F', B: 'B', R: 'U', L: 'D' }  // z':     Red Top, Green Front
     };
 
     const CROSS_TO_TOP_FACE = {
@@ -5569,7 +5693,8 @@
       const bldType = solve.bldType || 'full';
       const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
       const rawMoves = Array.isArray(solve.moves) ? solve.moves : [];
-      const norm = normalizeMoves(rawMoves, flickWin);
+      const orientedMoves = remapMovesForTopFace(rawMoves, 'yellow_red');
+      const norm = normalizeMoves(orientedMoves, flickWin);
 
       const memoMs = Math.max(0, solve.memoTimeMs || 0);
       const execMs = Math.max(1, solve.execTimeMs || Math.max(1, (solve.timeMs || 1) - memoMs));
@@ -6699,12 +6824,12 @@
 
       const flickWin = user.settings.doubleFlickWindowMs || 160;
       const mv = normalizeMoves(solve.moves || [], flickWin).length;
-      const denomMs = solve.is3BLD ? (solve.execTimeMs || solve.timeMs) : solve.timeMs;
-      const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
-
+      const gyroBadge = Array.isArray(solve.gyroFrames) && solve.gyroFrames.length > 0
+        ? ' <span class="badge badge-accent" style="font-size:9.5px;">Gyro</span>'
+        : '';
       document.getElementById('detail-title').innerHTML = solve.is3BLD
-        ? `Solve Details ${getSolveModeBadgeHtml(solve)}`
-        : 'Solve Details';
+        ? `Solve Details ${getSolveModeBadgeHtml(solve)}${gyroBadge}`
+        : `Solve Details${gyroBadge}`;
       document.getElementById('detail-time').textContent = formatSolveTime(solve);
       document.getElementById('detail-tps').textContent = `${mv} / ${tps}`;
       document.getElementById('detail-rank').textContent = rankIdx >= 0 ? `#${rankIdx + 1}` : 'Unranked';
@@ -6983,7 +7108,7 @@
     }
 
     function recenter3DCube() {
-      const top = replayState.active ? (getActiveUser().settings.replayTopFace || 'yellow') : 'white';
+      const top = replayState.active ? getReplayTopFace(replayState.solve) : 'white';
       cube3d.recenter(top);
     }
 
@@ -7161,6 +7286,12 @@
     document.getElementById('replay-restart-btn').onclick = () => {
       if (replayState.playing) toggleReplayPlay();
       replayJumpTo(0, false);
+    };
+    document.getElementById('replay-gyro-btn').onclick = () => {
+      if (!replayState.active || !replayState.hasGyro) return;
+      replayState.playGyro = !replayState.playGyro;
+      document.getElementById('replay-gyro-btn').classList.toggle('btn-accent', replayState.playGyro);
+      updateReplayGyro(replayState.currentExecMs);
     };
     document.getElementById('replay-scrubber').oninput = (e) => {
       if (replayState.playing) toggleReplayPlay();
@@ -7343,9 +7474,17 @@
       getActiveUser().settings.replayTopFace = e.target.value;
       saveState();
       if (replayState.active) {
-        cube3d.setOrientation(e.target.value, false);
+        cube3d.setOrientation(getReplayTopFace(replayState.solve), false);
         renderReplayMoveStrip();
       }
+    };
+
+    document.getElementById('set-flick-range').oninput = (e) => {
+      const val = Number(e.target.value) || 160;
+      getActiveUser().settings.doubleFlickWindowMs = val;
+      document.getElementById('set-flick-val').textContent = `${val} ms`;
+      saveState();
+      renderAllStatsAndSolves();
     };
 
     document.getElementById('set-audio-switch').onclick = () => {
