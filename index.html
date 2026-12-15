@@ -1751,7 +1751,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.5</span>
+        <span class="version-tag" id="header-version">v1.3.6</span>
       </div>
 
       <div class="header-actions">
@@ -2454,7 +2454,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.5</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.6</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2499,7 +2499,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.5';
+    const APP_VERSION = 'v1.3.6';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4275,7 +4275,8 @@
       liveCube.reset();
       cube3d.clearAnimationsAndSync(liveCube.toString());
       cancelInspection();
-      if (timerState.phase === 'SOLVING') {
+      cancel3BLDHold(false);
+      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') {
         stopTimerLoop();
       }
       timerState.phase = 'IDLE';
@@ -4433,6 +4434,7 @@
     async function loadNewScramble() {
       if (replayState.active) exitReplay();
       cancelInspection();
+      cancel3BLDHold(false);
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
       const s = getActiveUser().settings;
@@ -5034,7 +5036,11 @@
       }
 
       if (replayState.active) {
-        statusEl.textContent = '3D SOLVE REPLAY';
+        const s = replayState.solve;
+        const modeTag = s?.is3BLD
+          ? (s.bldType === 'corners' ? '3BLD CORNERS' : s.bldType === 'edges' ? '3BLD EDGES' : '3BLD')
+          : '3×3';
+        statusEl.textContent = `3D SOLVE REPLAY · ${modeTag}`;
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
         return;
@@ -5107,11 +5113,31 @@
       playing: false,
       speed: 1,
       currentIndex: 0,
-      currentTimeMs: 0,
+      memoOffsetMs: 0,
+      execDurationMs: 0,
+      currentExecMs: 0,
       lastTick: 0,
       rafId: null,
       engine: new CubeEngine()
     };
+
+    function getReplayTiming(solve) {
+      const moves = Array.isArray(solve?.moves) ? solve.moves : [];
+      const lastMoveT = moves.length ? Math.max(0, moves[moves.length - 1].t || 0) : 0;
+      if (solve && solve.is3BLD) {
+        const memoOffsetMs = Math.max(0, solve.memoTimeMs || 0);
+        const recordedExec = Math.max(0, solve.execTimeMs || Math.max(0, (solve.timeMs || 0) - memoOffsetMs));
+        let execDurationMs = lastMoveT;
+        if (moves.length === 0) {
+          execDurationMs = 0;
+        } else if (recordedExec >= lastMoveT && (recordedExec - lastMoveT) <= 300) {
+          execDurationMs = recordedExec;
+        }
+        return { memoOffsetMs, execDurationMs };
+      }
+      const total = Math.max(0, solve?.timeMs || 0, lastMoveT);
+      return { memoOffsetMs: 0, execDurationMs: total };
+    }
 
     function openReplay(solve) {
       if (!solve || !solve.startFacelets) {
@@ -5120,15 +5146,19 @@
       }
       closeAllModals();
       cancelInspection();
-      if (timerState.phase === 'SOLVING') stopTimerLoop();
+      cancel3BLDHold(false);
+      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
       setMobileTab('cube');
 
+      const { memoOffsetMs, execDurationMs } = getReplayTiming(solve);
       replayState.active = true;
       replayState.solve = solve;
       replayState.playing = false;
       replayState.currentIndex = 0;
-      replayState.currentTimeMs = 0;
+      replayState.memoOffsetMs = memoOffsetMs;
+      replayState.execDurationMs = execDurationMs;
+      replayState.currentExecMs = 0;
       replayState.engine.setFacelets(solve.startFacelets);
 
       const topFace = getActiveUser().settings.replayTopFace || 'yellow';
@@ -5143,7 +5173,7 @@
 
       const scrubber = document.getElementById('replay-scrubber');
       scrubber.min = '0';
-      scrubber.max = String(solve.moves.length);
+      scrubber.max = String((solve.moves || []).length);
       scrubber.value = '0';
 
       renderReplayMoveStrip();
@@ -5176,7 +5206,7 @@
 
     function replayJumpTo(index, animateSingle = false) {
       if (!replayState.active || !replayState.solve) return;
-      const moves = replayState.solve.moves;
+      const moves = replayState.solve.moves || [];
       const target = Math.max(0, Math.min(moves.length, index));
 
       if (animateSingle && target === replayState.currentIndex + 1) {
@@ -5192,7 +5222,9 @@
       }
 
       replayState.currentIndex = target;
-      replayState.currentTimeMs = target === 0 ? 0 : (target >= moves.length ? replayState.solve.timeMs : moves[target - 1].t);
+      replayState.currentExecMs = target === 0
+        ? 0
+        : (target >= moves.length ? replayState.execDurationMs : Math.max(0, moves[target - 1].t || 0));
       document.getElementById('replay-scrubber').value = String(target);
       renderReplayMoveStrip();
       updateReplayMetrics();
@@ -5200,6 +5232,12 @@
 
     function toggleReplayPlay() {
       if (!replayState.active || !replayState.solve) return;
+      const moves = replayState.solve.moves || [];
+      if (!moves.length) {
+        showToast('No execution moves recorded for this solve', 'warn');
+        return;
+      }
+
       if (replayState.playing) {
         replayState.playing = false;
         if (replayState.rafId) cancelAnimationFrame(replayState.rafId);
@@ -5207,7 +5245,7 @@
         return;
       }
 
-      if (replayState.currentIndex >= replayState.solve.moves.length) {
+      if (replayState.currentIndex >= moves.length) {
         replayJumpTo(0, false);
       }
 
@@ -5220,10 +5258,9 @@
         const now = performance.now();
         const dt = (now - replayState.lastTick) * replayState.speed;
         replayState.lastTick = now;
-        replayState.currentTimeMs = Math.min(replayState.solve.timeMs, replayState.currentTimeMs + dt);
+        replayState.currentExecMs = Math.min(replayState.execDurationMs, replayState.currentExecMs + dt);
 
-        const moves = replayState.solve.moves;
-        while (replayState.currentIndex < moves.length && moves[replayState.currentIndex].t <= replayState.currentTimeMs) {
+        while (replayState.currentIndex < moves.length && (moves[replayState.currentIndex].t || 0) <= replayState.currentExecMs) {
           const mv = moves[replayState.currentIndex].move;
           replayState.engine.applyMove(mv);
           cube3d.enqueueMove(mv, replayState.engine.toString(), Math.max(40, 120 / replayState.speed));
@@ -5234,7 +5271,7 @@
         renderReplayMoveStrip();
         updateReplayMetrics();
 
-        if (replayState.currentTimeMs >= replayState.solve.timeMs && replayState.currentIndex >= moves.length) {
+        if (replayState.currentExecMs >= replayState.execDurationMs && replayState.currentIndex >= moves.length) {
           replayState.playing = false;
           document.getElementById('replay-play-btn').textContent = 'Play';
           return;
@@ -5254,41 +5291,15 @@
 
     function updateReplayMetrics() {
       if (!replayState.active || !replayState.solve) return;
-      const t = replayState.currentTimeMs;
-      document.getElementById('timer-display').textContent = formatTime(t);
-      const sec = Math.max(0.01, t / 1000);
-      const tps = replayState.currentIndex > 0 ? (replayState.currentIndex / sec).toFixed(2) : '0.00';
-      document.getElementById('live-metrics').textContent = `${replayState.currentIndex} / ${replayState.solve.moves.length} moves · ${tps} TPS`;
-    }
-
-    function renderReplayMoveStrip() {
-      const strip = document.getElementById('replay-moves-strip');
-      if (!replayState.solve) return;
-      const moves = replayState.solve.moves;
-      if (strip.childElementCount !== moves.length) {
-        strip.innerHTML = '';
-        moves.forEach((m, idx) => {
-          const el = document.createElement('span');
-          el.className = 'r-move';
-          el.textContent = m.move;
-          el.onclick = () => {
-            if (replayState.playing) toggleReplayPlay();
-            replayJumpTo(idx + 1, false);
-          };
-          strip.appendChild(el);
-        });
-      }
-      const children = strip.children;
-      for (let i = 0; i < children.length; i++) {
-        const cls = i === replayState.currentIndex - 1 ? 'r-move active' : (i < replayState.currentIndex ? 'r-move past' : 'r-move');
-        if (children[i].className !== cls) children[i].className = cls;
-      }
-      if (replayState.currentIndex > 0 && children[replayState.currentIndex - 1]) {
-        const activeEl = children[replayState.currentIndex - 1];
-        const targetScroll = activeEl.offsetLeft - (strip.clientWidth / 2) + (activeEl.offsetWidth / 2);
-        strip.scrollLeft = Math.max(0, targetScroll);
+      const totalDisplayMs = replayState.memoOffsetMs + replayState.currentExecMs;
+      document.getElementById('timer-display').textContent = formatTime(totalDisplayMs);
+      const execSec = Math.max(0.01, replayState.currentExecMs / 1000);
+      const tps = replayState.currentIndex > 0 ? (replayState.currentIndex / execSec).toFixed(2) : '0.00';
+      const totalMoves = (replayState.solve.moves || []).length;
+      if (replayState.solve.is3BLD) {
+        document.getElementById('live-metrics').textContent = `Memo ${formatTime(replayState.memoOffsetMs)}s · Exec ${formatTime(replayState.currentExecMs)}s · ${replayState.currentIndex}/${totalMoves}m · ${tps} TPS`;
       } else {
-        strip.scrollLeft = 0;
+        document.getElementById('live-metrics').textContent = `${replayState.currentIndex} / ${totalMoves} moves · ${tps} TPS`;
       }
     }
 
