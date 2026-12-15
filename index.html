@@ -1751,7 +1751,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.7</span>
+        <span class="version-tag" id="header-version">v1.3.8</span>
       </div>
 
       <div class="header-actions">
@@ -2392,10 +2392,10 @@
             <select class="select" id="set-replay-top" style="max-width:168px;">
               <option value="yellow">Yellow (Blue Front)</option>
               <option value="white">White (Green Front)</option>
-              <option value="green">Green (White Front)</option>
-              <option value="blue">Blue (Yellow Front)</option>
-              <option value="red">Red (White Front)</option>
-              <option value="orange">Orange (White Front)</option>
+              <option value="green">Green (Yellow Front)</option>
+              <option value="blue">Blue (White Front)</option>
+              <option value="red">Red (Green Front)</option>
+              <option value="orange">Orange (Green Front)</option>
             </select>
           </div>
 
@@ -2454,7 +2454,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.7</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.8</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2499,7 +2499,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.7';
+    const APP_VERSION = 'v1.3.8';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5311,9 +5311,10 @@
       const strip = document.getElementById('replay-moves-strip');
       if (!strip || !replayState.solve) return;
       const moves = replayState.solve.moves || [];
-      const solveId = String(replayState.solve.id || '');
-      if (strip.dataset.solveId !== solveId || strip.childElementCount !== moves.length) {
-        strip.dataset.solveId = solveId;
+      const topFace = getActiveUser().settings.replayTopFace || 'yellow';
+      const solveKey = `${replayState.solve.id || ''}|${topFace}`;
+      if (strip.dataset.solveKey !== solveKey || strip.childElementCount !== moves.length) {
+        strip.dataset.solveKey = solveKey;
         strip.innerHTML = '';
         if (!moves.length) {
           strip.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">No execution moves recorded</span>';
@@ -5322,7 +5323,7 @@
         moves.forEach((m, idx) => {
           const el = document.createElement('span');
           el.className = 'r-move';
-          el.textContent = m.move;
+          el.textContent = remapMoveForTopFace(m.move, topFace);
           el.onclick = () => {
             if (replayState.playing) toggleReplayPlay();
             replayJumpTo(idx + 1, false);
@@ -5349,6 +5350,43 @@
        12. MOVE NORMALIZATION, WCA STATS, CFOP & 3BLD (M2/OP) ANALYZER
        ========================================================================= */
     const PAUSE_THRESHOLD_MS = 350;
+
+    // Maps physical smart-cube face letters (White=U, Green=F) to user-perspective
+    // face letters for any top-face orientation (default White Cross -> Yellow Top, Blue Front).
+    const TOP_FACE_MOVE_MAPS = {
+      white:  { U: 'U', D: 'D', F: 'F', B: 'B', R: 'R', L: 'L' },
+      yellow: { U: 'D', D: 'U', F: 'B', B: 'F', R: 'R', L: 'L' }, // x2: Yellow Top, Blue Front
+      blue:   { U: 'F', D: 'B', F: 'D', B: 'U', R: 'R', L: 'L' }, // x:  Blue Top, White Front
+      green:  { U: 'B', D: 'F', F: 'U', B: 'D', R: 'R', L: 'L' }, // x': Green Top, Yellow Front
+      orange: { U: 'R', D: 'L', F: 'F', B: 'B', R: 'D', L: 'U' }, // z:  Orange Top, Green Front
+      red:    { U: 'L', D: 'R', F: 'F', B: 'B', R: 'U', L: 'D' }  // z': Red Top, Green Front
+    };
+
+    const CROSS_TO_TOP_FACE = {
+      U: 'yellow',
+      D: 'white',
+      F: 'blue',
+      B: 'green',
+      R: 'orange',
+      L: 'red'
+    };
+
+    function remapMoveForTopFace(move, topFace = 'white') {
+      const m = String(move || '').trim();
+      if (!m) return m;
+      const map = TOP_FACE_MOVE_MAPS[topFace] || TOP_FACE_MOVE_MAPS.white;
+      const mapped = map[m[0]];
+      return mapped ? mapped + m.slice(1) : m;
+    }
+
+    function remapMovesForTopFace(rawMoves, topFace = 'white') {
+      if (!Array.isArray(rawMoves)) return [];
+      if (topFace === 'white') return rawMoves;
+      return rawMoves.map(item => ({
+        ...item,
+        move: remapMoveForTopFace(item.move, topFace)
+      }));
+    }
 
     /**
      * Normalizes raw timestamped moves:
@@ -5541,7 +5579,7 @@
       const gaps = [];
       let totalPauseMs = 0;
       for (let i = 1; i < norm.length; i++) {
-        const gap = Math.max(0, norm[i].t - norm[i - 1].t);
+        const gap = Math.max(0, norm[i].startT - norm[i - 1].t);
         gaps.push(gap);
         if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
       }
@@ -5555,7 +5593,9 @@
           consistency = Math.max(0, 1 - Math.min(1, cv / 1.5));
         }
       }
-      const flowIndex = Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
+      const flowIndex = norm.length === 0
+        ? 0
+        : Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
       const execTps = norm.length / Math.max(0.01, execMs / 1000);
 
       // Corners-only or Edges-only dedicated breakdown
@@ -5653,7 +5693,7 @@
         if (!slice.length) return { moves: [], moveCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
         let pauseMs = 0;
         for (let i = 1; i < slice.length; i++) {
-          const gap = Math.max(0, slice[i].t - slice[i - 1].t);
+          const gap = Math.max(0, slice[i].startT - slice[i - 1].t);
           if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
         }
         const endT = endOverride !== null ? endOverride : slice[slice.length - 1].t;
@@ -5788,19 +5828,24 @@
       const f2lEnd = best.f2lIdx !== null ? Math.max(crossEnd, best.f2lIdx) : n;
       const ollEnd = best.ollIdx !== null ? Math.max(f2lEnd, best.ollIdx) : n;
 
+      // Remap moves to Cross-on-bottom orientation (e.g. White Cross -> Yellow Top, Blue Front)
+      // before double-flick & slice normalization so U/D/F/B and M/E/S match user perspective.
+      const orientedTopFace = CROSS_TO_TOP_FACE[best.def.face] || 'yellow';
+      const orientedMoves = remapMovesForTopFace(rawMoves, orientedTopFace);
+
       const rawSlices = [
-        rawMoves.slice(0, crossEnd),
-        rawMoves.slice(crossEnd, f2lEnd),
-        rawMoves.slice(f2lEnd, ollEnd),
-        rawMoves.slice(ollEnd, n)
+        orientedMoves.slice(0, crossEnd),
+        orientedMoves.slice(crossEnd, f2lEnd),
+        orientedMoves.slice(f2lEnd, ollEnd),
+        orientedMoves.slice(ollEnd, n)
       ];
 
       // Compute overall normalized moves, pauses, and Flow Index
-      const allNorm = normalizeMoves(rawMoves, flickWin);
+      const allNorm = normalizeMoves(orientedMoves, flickWin);
       const allGaps = [];
       let totalPauseMs = 0;
       for (let i = 1; i < allNorm.length; i++) {
-        const gap = Math.max(0, allNorm[i].t - allNorm[i - 1].t);
+        const gap = Math.max(0, allNorm[i].startT - allNorm[i - 1].t);
         allGaps.push(gap);
         if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
       }
@@ -5832,7 +5877,7 @@
           if (entryGap > PAUSE_THRESHOLD_MS) pauseMs += (entryGap - PAUSE_THRESHOLD_MS);
         }
         for (let i = 1; i < normSlice.length; i++) {
-          const gap = Math.max(0, normSlice[i].t - normSlice[i - 1].t);
+          const gap = Math.max(0, normSlice[i].startT - normSlice[i - 1].t);
           if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
         }
 
@@ -7297,17 +7342,9 @@
     document.getElementById('set-replay-top').onchange = (e) => {
       getActiveUser().settings.replayTopFace = e.target.value;
       saveState();
-      if (replayState.active) cube3d.setOrientation(e.target.value, false);
-    };
-
-    document.getElementById('set-flick-range').oninput = (e) => {
-      const val = Number(e.target.value) || 160;
-      getActiveUser().settings.doubleFlickWindowMs = val;
-      document.getElementById('set-flick-val').textContent = `${val} ms`;
-      saveState();
-      renderAllStatsAndSolves();
-      if (activeDetailContext && document.getElementById('modal-solve-detail').classList.contains('open')) {
-        renderSolveCFOPSection(activeDetailContext.solve);
+      if (replayState.active) {
+        cube3d.setOrientation(e.target.value, false);
+        renderReplayMoveStrip();
       }
     };
 
