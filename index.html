@@ -1716,7 +1716,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.3.2</span>
+        <span class="version-tag" id="header-version">v1.3.3</span>
       </div>
 
       <div class="header-actions">
@@ -2419,7 +2419,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.3.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2464,7 +2464,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.3.2';
+    const APP_VERSION = 'v1.3.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3111,6 +3111,66 @@
       return true;
     }
 
+    const CORNER_FACELETS = [
+      [8, 20, 9],   // UFR
+      [6, 18, 38],  // UFL
+      [0, 47, 36],  // UBL
+      [2, 45, 11],  // UBR
+      [29, 26, 15], // DFR
+      [27, 24, 44], // DFL
+      [33, 53, 42], // DBL
+      [35, 51, 17]  // DBR
+    ];
+
+    const EDGE_FACELETS = [
+      [7, 19],  // UF
+      [5, 10],  // UR
+      [1, 46],  // UB
+      [3, 37],  // UL
+      [28, 25], // DF
+      [32, 16], // DR
+      [34, 52], // DB
+      [30, 43], // DL
+      [23, 12], // FR
+      [21, 41], // FL
+      [48, 14], // BR
+      [50, 39]  // BL
+    ];
+
+    function countUnsolvedCorners(engine) {
+      const f = engine.f;
+      let count = 0;
+      for (const [a, b, c] of CORNER_FACELETS) {
+        if (f[a] !== SOLVED_FACELETS[a] || f[b] !== SOLVED_FACELETS[b] || f[c] !== SOLVED_FACELETS[c]) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function countUnsolvedEdges(engine) {
+      const f = engine.f;
+      let count = 0;
+      for (const [a, b] of EDGE_FACELETS) {
+        if (f[a] !== SOLVED_FACELETS[a] || f[b] !== SOLVED_FACELETS[b]) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function pick3BLDWideMoves(avoidFace = '') {
+      const wideOptions1 = ['Rw', "Rw'", 'Rw2', 'Fw', "Fw'", 'Fw2'];
+      const wideOptions2 = ['Uw', "Uw'", 'Uw2'];
+      const w1Pool = wideOptions1.filter(w => w[0] !== avoidFace);
+      const w1 = w1Pool[Math.floor(Math.random() * w1Pool.length)];
+      const out = [w1];
+      if (Math.random() < 0.75) {
+        out.push(wideOptions2[Math.floor(Math.random() * wideOptions2.length)]);
+      }
+      return out;
+    }
+
     /**
      * Simplifies a sequence of outer-layer moves by canceling inverses,
      * merging adjacent same-face turns, and commuting opposite faces.
@@ -3166,8 +3226,9 @@
     }
 
     /**
-     * Generates a mathematically verified pure Corners-only scramble (all 12 edges remain solved).
-     * Uses random conjugates S + A + S' of pure corner-only commutators & twists.
+     * Generates a WCA-realistic pure Corners-only scramble (all 12 edges remain solved,
+     * 7-8 corners scrambled) with WCA wide orientation moves appended via P^-1 * R * P
+     * conjugation so edges stay 100% solved while randomizing cube orientation.
      */
     function generateCornersOnlyScramble() {
       const baseAlgs = [
@@ -3178,58 +3239,111 @@
         "R' D2 R U R' D2 R U'",
         "F D F' U F D' F' U'",
         "L' D' L U' L' D L U",
-        "R' D' R D R' D' R D U D' R' D R D' R' D R U'"
+        "D R' U' R D' R' U R",
+        "D' L U L' D L U' L'",
+        "R B' R F2 R' B R F2 R2",
+        "R2 F2 R' B' R F2 R' B R'"
       ];
 
-      for (let attempt = 0; attempt < 20; attempt++) {
+      let bestCandidate = null;
+      let bestUnsolved = 0;
+
+      for (let attempt = 0; attempt < 45; attempt++) {
+        const wideMoves = pick3BLDWideMoves();
+        const invPhysWide = wideMoves.map(toPhysicalMove).reverse().map(invertMove);
+
         const raw = [];
-        const layers = 2 + Math.floor(Math.random() * 2); // 2-3 conjugates
+        const layers = 4 + (Math.random() < 0.4 ? 1 : 0); // 4-5 conjugates for WCA-grade corner scrambling
         for (let k = 0; k < layers; k++) {
-          const setup = randomSetupMoves(1 + Math.floor(Math.random() * 2));
+          const setup = randomSetupMoves(1 + (k < 2 ? Math.floor(Math.random() * 2) : 0));
           const alg = baseAlgs[Math.floor(Math.random() * baseAlgs.length)].split(' ');
           const invSetup = setup.slice().reverse().map(invertMove);
           raw.push(...setup, ...alg, ...invSetup);
         }
-        const simplified = simplifyMoves(raw);
+
+        const prefix = simplifyMoves([...invPhysWide, ...raw]);
+        if (prefix.length && prefix[prefix.length - 1][0] === toPhysicalMove(wideMoves[0])[0]) {
+          continue; // Avoid awkward same-face move right before first wide move
+        }
+
+        const fullMoves = [...prefix, ...wideMoves];
         const test = new CubeEngine();
-        test.applyAlg(simplified);
-        if (areAllEdgesSolved(test) && !test.isSolved()) {
-          return simplified;
+        test.applyAlg(fullMoves);
+
+        if (areAllEdgesSolved(test)) {
+          const unsolved = countUnsolvedCorners(test);
+          if (unsolved > bestUnsolved) {
+            bestUnsolved = unsolved;
+            bestCandidate = fullMoves;
+          }
+          if (unsolved >= 7) {
+            return fullMoves;
+          }
         }
       }
-      return "U R' D' R U' R' D R F D F' U F D' F' U'".split(' ');
+
+      if (bestCandidate) return bestCandidate;
+      return "D' L' U R' D' R U' R' D R B L' D' L U' L' D L U B' F D F' U F D' F' U' Rw Uw".split(' ');
     }
 
     /**
-     * Generates a mathematically verified pure Edges-only scramble (all 8 corners remain solved).
-     * Uses random conjugates S + B + S' of pure outer-layer edge cycles & flips.
+     * Generates a WCA-realistic pure Edges-only scramble (all 8 corners remain solved,
+     * 9-12 edges scrambled) with WCA wide orientation moves appended via P^-1 * R * P
+     * conjugation so corners stay 100% solved while randomizing cube orientation.
      */
     function generateEdgesOnlyScramble() {
       const baseAlgs = [
         "R U' R U R U R U' R' U' R2",
         "R2 U R U R' U' R' U' R' U R'",
+        "L' U L' U' L' U' L' U L U L2",
+        "F U' F U F U F U' F' U' F2",
+        "R D' R D R D R D' R' D' R2",
+        "R2 D R D R' D' R' D' R' D R'",
         "R2 L2 D R2 L2 U2 R2 L2 D R2 L2",
+        "F2 B2 U F2 B2 D2 F2 B2 U F2 B2",
         "R2 L2 D R2 L2 U R' L F2 R2 L2 B2 R' L U2",
         "R' L F R' L D R' L B2 R L' D R L' F R L' U2"
       ];
 
-      for (let attempt = 0; attempt < 20; attempt++) {
+      let bestCandidate = null;
+      let bestUnsolved = 0;
+
+      for (let attempt = 0; attempt < 45; attempt++) {
+        const wideMoves = pick3BLDWideMoves();
+        const invPhysWide = wideMoves.map(toPhysicalMove).reverse().map(invertMove);
+
         const raw = [];
-        const layers = 2;
+        const layers = 3 + (Math.random() < 0.35 ? 1 : 0); // 3-4 conjugates for WCA-grade edge scrambling
         for (let k = 0; k < layers; k++) {
-          const setup = randomSetupMoves(1 + Math.floor(Math.random() * 2));
+          const setup = randomSetupMoves(1);
           const alg = baseAlgs[Math.floor(Math.random() * baseAlgs.length)].split(' ');
           const invSetup = setup.slice().reverse().map(invertMove);
           raw.push(...setup, ...alg, ...invSetup);
         }
-        const simplified = simplifyMoves(raw);
+
+        const prefix = simplifyMoves([...invPhysWide, ...raw]);
+        if (prefix.length && prefix[prefix.length - 1][0] === toPhysicalMove(wideMoves[0])[0]) {
+          continue;
+        }
+
+        const fullMoves = [...prefix, ...wideMoves];
         const test = new CubeEngine();
-        test.applyAlg(simplified);
-        if (areAllCornersSolved(test) && !test.isSolved()) {
-          return simplified;
+        test.applyAlg(fullMoves);
+
+        if (areAllCornersSolved(test)) {
+          const unsolved = countUnsolvedEdges(test);
+          if (unsolved > bestUnsolved) {
+            bestUnsolved = unsolved;
+            bestCandidate = fullMoves;
+          }
+          if (unsolved >= 9) {
+            return fullMoves;
+          }
         }
       }
-      return "R U' R U R U R U' R' U' R2".split(' ');
+
+      if (bestCandidate) return bestCandidate;
+      return "L' R U' R U R U R U' R' U' R2 D R2 L2 D R2 L2 U2 R2 L2 D R2 L2 D' F2 B2 U F2 B2 D2 F2 B2 U F2 B2 Rw".split(' ');
     }
 
     /* =========================================================================
@@ -3305,16 +3419,8 @@
 
       if (is3BLD) {
         // Append 1-2 non-redundant wide orientation moves (Rw, Uw, Fw)
-        const wideOptions1 = ['Rw', "Rw'", 'Rw2', 'Fw', "Fw'", 'Fw2'];
-        const wideOptions2 = ['Uw', "Uw'", 'Uw2'];
         const lastFace = moves[moves.length - 1]?.[0] || '';
-        const w1Pool = wideOptions1.filter(w => w[0] !== lastFace);
-        const w1 = w1Pool[Math.floor(Math.random() * w1Pool.length)];
-        moves.push(w1);
-        if (Math.random() < 0.72) {
-          const w2 = wideOptions2[Math.floor(Math.random() * wideOptions2.length)];
-          moves.push(w2);
-        }
+        moves.push(...pick3BLDWideMoves(lastFace));
       }
       return { moves, source };
     }
