@@ -694,6 +694,15 @@
 
     .r-move.past { color: var(--text); border-color: var(--border-strong); }
     .r-move.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+    .r-move.rot { color: var(--teal); border-color: var(--teal-border); background: var(--teal-soft); font-style: italic; }
+    .r-move.rot.past { color: #5eead4; border-color: rgba(20, 184, 166, 0.55); }
+    .r-move.rot.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; font-style: italic; }
+
+    .rot-tok {
+      color: var(--teal);
+      font-weight: 600;
+      font-style: italic;
+    }
 
     .replay-page-badge {
       font-family: var(--font-mono);
@@ -1972,7 +1981,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.9</span>
+        <span class="version-tag" id="header-version">v1.5.0</span>
       </div>
 
       <div class="header-actions">
@@ -2272,6 +2281,16 @@
               <div class="setting-desc">Mirror physical cube rotation in real time &amp; record for Replay</div>
             </div>
             <div class="switch-track" id="bt-gyro-switch" role="switch" tabindex="0"></div>
+          </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-label">Gyro Stabilization</div>
+              <div class="setting-desc">Lock cube flat &amp; snap on ~90° X/Y/Z rotations (logs x/y/z in history)</div>
+            </div>
+            <div class="segmented" id="bt-seg-gyro-mode">
+              <button class="seg-btn active" data-gyro-mode="snap">90° Snap</button>
+              <button class="seg-btn" data-gyro-mode="free">Free</button>
+            </div>
           </div>
         </div>
 
@@ -2611,6 +2630,17 @@
 
           <div class="setting-row">
             <div class="setting-info">
+              <div class="setting-label">Gyro Stabilization</div>
+              <div class="setting-desc">Keep cube level &amp; snap on ~90° X/Y/Z turns (adds x/y/z rotations to solve history)</div>
+            </div>
+            <div class="segmented" id="seg-gyro-mode">
+              <button class="seg-btn active" data-gyro-mode="snap">90° Snap</button>
+              <button class="seg-btn" data-gyro-mode="free">Free</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <div class="setting-label">15s WCA Inspection</div>
               <div class="setting-desc">Voice alerts at 8s &amp; 12s, auto +2 / DNF penalties</div>
             </div>
@@ -2638,13 +2668,11 @@
               <div class="setting-desc">Holding orientation for 3BLD, Corners &amp; Edges analysis and Replay</div>
             </div>
             <div class="orientation-pair">
-              <label class="ori-field" for="set-bld-u">
-                <span>U</span>
-                <select class="select" id="set-bld-u" aria-label="3BLD U Top Face Color"></select>
+              <label class="ori-field" for="set-bld-u">U
+                <select class="select" id="set-bld-u" aria-label="3BLD Top (U) Face Color"></select>
               </label>
-              <label class="ori-field" for="set-bld-f">
-                <span>F</span>
-                <select class="select" id="set-bld-f" aria-label="3BLD F Front Face Color"></select>
+              <label class="ori-field" for="set-bld-f">F
+                <select class="select" id="set-bld-f" aria-label="3BLD Front (F) Face Color"></select>
               </label>
             </div>
           </div>
@@ -2724,7 +2752,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.9</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2769,7 +2797,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.9';
+    const APP_VERSION = 'v1.5.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2783,6 +2811,7 @@
     const DEFAULT_SETTINGS = {
       cubeStyle: 'classic',      // 'classic' | 'stickerless'
       gyroEnabled: false,
+      gyroStabilized: true,      // Lock cube flat & snap cleanly on ~90° X/Y/Z cube rotations
       inspectionEnabled: false,
       is3BLDMode: false,
       bldSubMode: 'full',        // 'full' | 'corners' | 'edges'
@@ -2797,10 +2826,9 @@
       desktopLayout: { ...DEFAULT_DESKTOP_LAYOUT }
     };
 
-    const GYRO_MIN_INTERVAL_MS = 55;
+    const GYRO_MIN_INTERVAL_MS = 40;
     const GYRO_MIN_ANGLE_RAD = 0.032; // ~1.8 deg
-    const GYRO_MAX_FRAMES = 1200;
-
+    const GYRO_MAX_FRAMES = 1400;
     /**
      * Generates a crisp, text-free minimalist 2D Canvas PNG app icon.
      */
@@ -3020,7 +3048,8 @@
           ...((rawSettings && rawSettings.desktopLayout) || {})
         }
       };
-      // Enforce valid boolean defaults for slice toggles
+      // Enforce valid boolean defaults for slice toggles & gyro stabilization
+      merged.gyroStabilized = merged.gyroStabilized !== false;
       merged.detectMSlices = merged.detectMSlices !== false;
       merged.detectESlices = !!merged.detectESlices;
       merged.detectSSlices = !!merged.detectSSlices;
@@ -4372,6 +4401,150 @@
       S: { axis: new THREE.Vector3(0, 0, 1), cwAngle: -Math.PI / 2 }  // S follows F
     };
 
+    // Exact 90°/180° WCA cube rotation quaternions in user visual frame (+X=R, +Y=U, +Z=F)
+    const ROT_USER_QUAT = {
+      x:    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2),
+      "x'": new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),  Math.PI / 2),
+      x2:   new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0),  Math.PI),
+      y:    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2),
+      "y'": new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0),  Math.PI / 2),
+      y2:   new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0),  Math.PI),
+      z:    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2),
+      "z'": new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1),  Math.PI / 2),
+      z2:   new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1),  Math.PI)
+    };
+
+    const SLICE_CORE_QUAT = {
+      M:    ROT_USER_QUAT["x'"],
+      "M'": ROT_USER_QUAT.x,
+      M2:   ROT_USER_QUAT.x2,
+      E:    ROT_USER_QUAT["y'"],
+      "E'": ROT_USER_QUAT.y,
+      E2:   ROT_USER_QUAT.y2,
+      S:    ROT_USER_QUAT.z,
+      "S'": ROT_USER_QUAT["z'"],
+      S2:   ROT_USER_QUAT.z2
+    };
+
+    function quatAngleRad(q1, q2) {
+      const dot = Math.min(1, Math.abs(q1.dot(q2)));
+      return 2 * Math.acos(dot);
+    }
+
+    // Precompute all 24 exact discrete orientations of the octahedral cube rotation group O
+    // with minimal 0-, 1-, or 2-token WCA rotation sequences (y/x/z preferred order).
+    const CUBE_ORI_24 = (() => {
+      const genOrder = ['y', "y'", 'y2', 'x', "x'", 'x2', 'z', "z'", 'z2'];
+      const list = [{ idx: 0, quat: new THREE.Quaternion(), tokens: [] }];
+      const queue = [0];
+      let head = 0;
+
+      while (head < queue.length && list.length < 24) {
+        const cur = list[queue[head++]];
+        for (const tok of genOrder) {
+          const nextQ = ROT_USER_QUAT[tok].clone().multiply(cur.quat).normalize();
+          if (nextQ.w < 0) nextQ.set(-nextQ.x, -nextQ.y, -nextQ.z, -nextQ.w);
+          const exists = list.some(o => quatAngleRad(o.quat, nextQ) < 0.15);
+          if (!exists) {
+            const idx = list.length;
+            list.push({ idx, quat: nextQ, tokens: [...cur.tokens, tok] });
+            queue.push(idx);
+          }
+        }
+      }
+      return list;
+    })();
+
+    const GYRO_SNAP_ENTER_RAD = 35 * (Math.PI / 180);  // Snap when within 35° of a new 90° face-flat orientation
+    const GYRO_SNAP_LEAVE_RAD = 62 * (Math.PI / 180);  // Fallback leave threshold when far from current orientation
+    const GYRO_SNAP_MARGIN_RAD = 18 * (Math.PI / 180); // Hysteresis margin to eliminate 45° boundary flicker
+
+    function findNearestOri24(q) {
+      let bestIdx = 0;
+      let bestAngle = Infinity;
+      for (let i = 0; i < CUBE_ORI_24.length; i++) {
+        const ang = quatAngleRad(q, CUBE_ORI_24[i].quat);
+        if (ang < bestAngle) {
+          bestAngle = ang;
+          bestIdx = i;
+        }
+      }
+      return { idx: bestIdx, angle: bestAngle };
+    }
+
+    function snapOrientationWithHysteresis(qRel, curIdx = 0) {
+      const safeCur = (curIdx >= 0 && curIdx < CUBE_ORI_24.length) ? curIdx : 0;
+      const curAngle = quatAngleRad(qRel, CUBE_ORI_24[safeCur].quat);
+      const { idx: bestIdx, angle: bestAngle } = findNearestOri24(qRel);
+      if (bestIdx === safeCur) return safeCur;
+      if (bestAngle <= GYRO_SNAP_ENTER_RAD) return bestIdx;
+      if (curAngle >= GYRO_SNAP_LEAVE_RAD && bestAngle <= curAngle - GYRO_SNAP_MARGIN_RAD) return bestIdx;
+      return safeCur;
+    }
+
+    function quatToRotationTokens(qUserDelta) {
+      const { idx } = findNearestOri24(qUserDelta);
+      return CUBE_ORI_24[idx].tokens.slice();
+    }
+
+    function getFaceMapFromUserQuat(userFromPhysQuat) {
+      const map = {};
+      const vU = new THREE.Vector3(0, 1, 0);
+      const vF = new THREE.Vector3(0, 0, 1);
+      const vR = new THREE.Vector3(1, 0, 0);
+      for (const [face, arr] of Object.entries(PHYS_FACE_VECS)) {
+        const v = new THREE.Vector3(arr[0], arr[1], arr[2]).applyQuaternion(userFromPhysQuat);
+        if (v.dot(vU) > 0.5) map[face] = 'U';
+        else if (v.dot(vU) < -0.5) map[face] = 'D';
+        else if (v.dot(vF) > 0.5) map[face] = 'F';
+        else if (v.dot(vF) < -0.5) map[face] = 'B';
+        else if (v.dot(vR) > 0.5) map[face] = 'R';
+        else map[face] = 'L';
+      }
+      return map;
+    }
+
+    function snapGyroFramesTo24(gyroFrames, gyroStartInv) {
+      const snaps = [{ t: 0, effectiveT: 0, oriIdx: 0, quat: CUBE_ORI_24[0].quat.clone(), isSliceCore: false }];
+      if (!Array.isArray(gyroFrames) || gyroFrames.length < 2) return snaps;
+
+      let curIdx = 0;
+      const qTmp = new THREE.Quaternion();
+      for (let i = 0; i < gyroFrames.length; i++) {
+        const fr = gyroFrames[i];
+        qTmp.set(fr[1], fr[2], fr[3], fr[4]).normalize();
+        if (gyroStartInv) qTmp.premultiply(gyroStartInv).normalize();
+        const nextIdx = snapOrientationWithHysteresis(qTmp, curIdx);
+        if (nextIdx !== curIdx) {
+          curIdx = nextIdx;
+          const tMs = Math.max(0, Number(fr[0]) || 0);
+          snaps.push({
+            t: tMs,
+            effectiveT: tMs,
+            oriIdx: curIdx,
+            quat: CUBE_ORI_24[curIdx].quat.clone(),
+            isSliceCore: false
+          });
+        }
+      }
+
+      // Filter ultra-brief (< 90ms) round-trip glitches back to the previous orientation
+      const cleaned = [snaps[0]];
+      for (let i = 1; i < snaps.length; i++) {
+        const prev = cleaned[cleaned.length - 1];
+        const cur = snaps[i];
+        const next = snaps[i + 1];
+        if (next && next.oriIdx === prev.oriIdx && (next.t - cur.t) < 90) {
+          i++; // skip both the glitch and its immediate return
+          continue;
+        }
+        if (cur.oriIdx !== prev.oriIdx) {
+          cleaned.push(cur);
+        }
+      }
+      return cleaned;
+    }
+
     function getErgonomicTiltQuaternion() {
       const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.52);
       const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.42);
@@ -4416,10 +4589,15 @@
         this.userOrbitQuat = getErgonomicTiltQuaternion();
         this.targetOrbitQuat = this.userOrbitQuat.clone();
         this.baseQuat = new THREE.Quaternion();      // orientation pair (phys -> initial user view)
-        this.coreQuat = new THREE.Quaternion();      // accumulated virtual middle-slice core rotation (user frame)
+        this.coreQuat = new THREE.Quaternion();      // current visual core/rotation quaternion (user frame)
+        this.coreTargetQuat = new THREE.Quaternion(); // target visual core/rotation quaternion for smooth 90° slerp
         this.gyroRawQuat = null;
         this.gyroZeroInv = null;
         this.gyroDelta = new THREE.Quaternion();
+        this.gyroStabilized = true;
+        this.liveSnapIdx = 0;
+        this.liveSnapQuat = new THREE.Quaternion();
+        this.liveSnapVisualQuat = new THREE.Quaternion();
         this.replayGyroQuat = null;
         this.combinedQuat = new THREE.Quaternion();
         this.useGyro = false;
@@ -4676,12 +4854,22 @@
         this.animQueue = [];
         if (coreQuat) {
           this.coreQuat.copy(coreQuat);
+          this.coreTargetQuat.copy(coreQuat);
         }
         this.syncFromFacelets(faceletsStr);
       }
 
+      setCoreTargetQuat(coreQuat, instant = false) {
+        if (!coreQuat) return;
+        this.coreTargetQuat.copy(coreQuat);
+        if (instant) {
+          this.coreQuat.copy(coreQuat);
+        }
+      }
+
       resetCoreQuat() {
         this.coreQuat.identity();
+        this.coreTargetQuat.identity();
       }
 
       setPairOrientation(topColor = 'white', frontColor = 'green', instant = false) {
@@ -4697,6 +4885,9 @@
         this.cameraDist = this.getResponsiveCameraDist();
         if (!replayState.active && this.gyroRawQuat) {
           this.gyroZeroInv = this.gyroRawQuat.clone().invert();
+          this.liveSnapIdx = 0;
+          this.liveSnapQuat.identity();
+          this.liveSnapVisualQuat.identity();
         }
       }
 
@@ -4704,8 +4895,17 @@
         const norm = q.clone().normalize();
         if (!this.gyroZeroInv) {
           this.gyroZeroInv = norm.clone().invert();
+          this.liveSnapIdx = 0;
+          this.liveSnapQuat.identity();
+          this.liveSnapVisualQuat.identity();
         }
         this.gyroRawQuat = norm;
+        this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
+        const nextSnap = snapOrientationWithHysteresis(this.gyroDelta, this.liveSnapIdx);
+        if (nextSnap !== this.liveSnapIdx) {
+          this.liveSnapIdx = nextSnap;
+          this.liveSnapQuat.copy(CUBE_ORI_24[nextSnap].quat);
+        }
       }
 
       getRelativeGyroQuaternion() {
@@ -4718,6 +4918,9 @@
       clearGyro() {
         this.gyroRawQuat = null;
         this.gyroZeroInv = null;
+        this.liveSnapIdx = 0;
+        this.liveSnapQuat.identity();
+        this.liveSnapVisualQuat.identity();
       }
 
       setReplayGyroQuaternion(q) {
@@ -4727,6 +4930,10 @@
       _startNextAnim() {
         if (this.activeAnim || this.animQueue.length === 0) return;
         const item = this.animQueue.shift();
+        if (item.layerVal === 0) {
+          // Ensure any prior cube-rotation slerp settles cleanly before a middle-slice animation
+          this.coreQuat.copy(this.coreTargetQuat);
+        }
         const speedFactor = this.animQueue.length > 2 ? 0.55 : 1;
         const duration = Math.max(40, item.durationMs * speedFactor);
 
@@ -4763,6 +4970,7 @@
         if (sync) {
           if (anim.coreQuatAfter) {
             this.coreQuat.copy(anim.coreQuatAfter);
+            this.coreTargetQuat.copy(anim.coreQuatAfter);
           }
           if (anim.finalFacelets) {
             this.syncFromFacelets(anim.finalFacelets);
@@ -4874,18 +5082,27 @@
           }
         }
 
+        const rotAlpha = 1 - Math.exp(-dt * 0.018);
+
         if (replayState.active) {
-          if (replayState.useGyro && this.replayGyroQuat) {
+          if (replayState.useGyro && !this.gyroStabilized && this.replayGyroQuat) {
             this.combinedQuat.copy(this.userOrbitQuat).multiply(this.baseQuat).multiply(this.replayGyroQuat).normalize();
             this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.32);
           } else {
+            this.coreQuat.slerp(this.coreTargetQuat, rotAlpha);
             this.combinedQuat.copy(this.userOrbitQuat).multiply(this.coreQuat).multiply(this.baseQuat).normalize();
             this.cubeRoot.quaternion.copy(this.combinedQuat);
           }
         } else if (this.useGyro && this.gyroRawQuat && this.gyroZeroInv) {
-          this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
-          this.combinedQuat.copy(this.userOrbitQuat).multiply(this.baseQuat).multiply(this.gyroDelta).normalize();
-          this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.28);
+          if (this.gyroStabilized) {
+            this.liveSnapVisualQuat.slerp(this.liveSnapQuat, rotAlpha);
+            this.combinedQuat.copy(this.userOrbitQuat).multiply(this.baseQuat).multiply(this.liveSnapVisualQuat).normalize();
+            this.cubeRoot.quaternion.copy(this.combinedQuat);
+          } else {
+            this.gyroDelta.copy(this.gyroZeroInv).multiply(this.gyroRawQuat).normalize();
+            this.combinedQuat.copy(this.userOrbitQuat).multiply(this.baseQuat).multiply(this.gyroDelta).normalize();
+            this.cubeRoot.quaternion.slerp(this.combinedQuat, 0.28);
+          }
         } else {
           this.combinedQuat.copy(this.userOrbitQuat).multiply(this.baseQuat).normalize();
           this.cubeRoot.quaternion.copy(this.combinedQuat);
@@ -6165,18 +6382,32 @@
       if (!rawMoves.length || !solve?.startFacelets) return [];
 
       const settings = getActiveUser().settings;
-      const flickWin = settings.doubleFlickWindowMs || 160;
-      const sliceOpts = getSliceDetectOptions(settings);
       const ori = getReplayOrientation(solve);
-      const orientedRaw = remapMovesForOrientation(rawMoves, ori.topColor, ori.frontColor);
-      const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true, ...sliceOpts });
-
-      const baseQuat = getPairOrientationQuaternion(ori.topColor, ori.frontColor);
-      const cumCoreQuat = new THREE.Quaternion();
+      const useStabilizedGyro = replayState.useGyro && settings.gyroStabilized !== false;
+      const timeline = buildOrientedSolveTimeline(solve, settings, { topColor: ori.topColor, frontColor: ori.frontColor }, useStabilizedGyro);
+      const baseQuat = timeline.baseQuat;
       const sim = new CubeEngine(solve.startFacelets);
       const steps = [];
 
-      for (const item of norm) {
+      for (const item of timeline.items) {
+        if (item.isRotation) {
+          steps.push({
+            move: item.move,
+            t: item.t,
+            startT: item.startT,
+            rawStart: -1,
+            rawEnd: -1,
+            rawMoves: [],
+            isSlice: false,
+            isRotation: true,
+            finalFacelets: sim.toString(),
+            coreQuatBefore: item.coreQuatBefore.clone(),
+            coreQuatAfter: item.coreQuatAfter.clone(),
+            anim: null
+          });
+          continue;
+        }
+
         const rawSlice = rawMoves.slice(item.rawStart, item.rawEnd + 1).map(r => r.move);
         for (const rm of rawSlice) sim.applyMove(rm);
         const finalFacelets = sim.toString();
@@ -6184,14 +6415,15 @@
         const mv = item.move;
         const base = mv[0];
         const mod = mv.slice(1);
-        const coreBefore = cumCoreQuat.clone();
+        const coreBefore = item.coreQuatBefore.clone();
+        const coreAfter = item.coreQuatAfter.clone();
 
         if (base === 'M' || base === 'E' || base === 'S') {
           const sDef = SLICE_USER_DEFS[base];
           let angle = sDef.cwAngle;
           if (mod === "'") angle = -sDef.cwAngle;
           else if (mod === '2') {
-            const firstRaw = orientedRaw[item.rawStart]?.move || '';
+            const firstRaw = item.firstOrientedMove || rawSlice[0] || '';
             const sign = firstRaw.endsWith("'") ? -1 : 1;
             angle = Math.PI * sign;
           }
@@ -6199,9 +6431,6 @@
           const worldToLocal = coreBefore.clone().multiply(baseQuat).invert();
           const localVec = sDef.axis.clone().applyQuaternion(worldToLocal);
           const snapped = snapToCardinalAxis(localVec);
-
-          const qUserSlice = new THREE.Quaternion().setFromAxisAngle(sDef.axis, angle);
-          cumCoreQuat.premultiply(qUserSlice).normalize();
 
           steps.push({
             move: mv,
@@ -6211,9 +6440,10 @@
             rawEnd: item.rawEnd,
             rawMoves: rawSlice,
             isSlice: true,
+            isRotation: false,
             finalFacelets,
             coreQuatBefore: coreBefore,
-            coreQuatAfter: cumCoreQuat.clone(),
+            coreQuatAfter: coreAfter,
             anim: {
               axis: snapped.axis,
               layerCoord: snapped.layerCoord,
@@ -6242,9 +6472,10 @@
             rawEnd: item.rawEnd,
             rawMoves: rawSlice,
             isSlice: false,
+            isRotation: false,
             finalFacelets,
             coreQuatBefore: coreBefore,
-            coreQuatAfter: coreBefore.clone(),
+            coreQuatAfter: coreAfter,
             anim: {
               axis: pDef.axis,
               layerCoord: pDef.layerCoord,
@@ -6258,7 +6489,7 @@
     }
 
     function updateReplayGyro() {
-      if (!replayState.active || !replayState.useGyro || !replayState.solve?.gyro?.length) {
+      if (!replayState.active || !replayState.useGyro || getActiveUser().settings.gyroStabilized !== false || !replayState.solve?.gyro?.length) {
         cube3d.setReplayGyroQuaternion(null);
         return;
       }
@@ -6343,12 +6574,12 @@
       const hasGyro = Array.isArray(solve.gyro) && solve.gyro.length >= 2;
       replayState.active = true;
       replayState.solve = solve;
-      replayState.steps = buildReplaySteps(solve);
       replayState.playing = false;
       replayState.useGyro = hasGyro;
       replayState.gyroStartInv = hasGyro
         ? new THREE.Quaternion(solve.gyro[0][1], solve.gyro[0][2], solve.gyro[0][3], solve.gyro[0][4]).normalize().invert()
         : null;
+      replayState.steps = buildReplaySteps(solve);
       replayState.currentIndex = 0;
       replayState.memoOffsetMs = memoOffsetMs;
       replayState.execDurationMs = execDurationMs;
@@ -6439,16 +6670,20 @@
 
       if (animateSingle && target === replayState.currentIndex + 1) {
         const step = steps[target - 1];
-        for (const rm of step.rawMoves) replayState.engine.applyMove(rm);
-        cube3d.enqueueAnim({
-          axis: step.anim.axis,
-          layerCoord: step.anim.layerCoord,
-          layerVal: step.anim.layerVal,
-          targetAngle: step.anim.targetAngle,
-          finalFacelets: step.finalFacelets,
-          coreQuatAfter: step.coreQuatAfter,
-          durationMs: Math.max(45, (step.isSlice ? 145 : 130) / replayState.speed)
-        });
+        if (step.isRotation) {
+          cube3d.setCoreTargetQuat(step.coreQuatAfter, false);
+        } else {
+          for (const rm of step.rawMoves) replayState.engine.applyMove(rm);
+          cube3d.enqueueAnim({
+            axis: step.anim.axis,
+            layerCoord: step.anim.layerCoord,
+            layerVal: step.anim.layerVal,
+            targetAngle: step.anim.targetAngle,
+            finalFacelets: step.finalFacelets,
+            coreQuatAfter: step.coreQuatAfter,
+            durationMs: Math.max(45, (step.isSlice ? 145 : 130) / replayState.speed)
+          });
+        }
       } else {
         const facelets = target > 0 ? steps[target - 1].finalFacelets : replayState.solve.startFacelets;
         const coreQ = target > 0 ? steps[target - 1].coreQuatAfter : new THREE.Quaternion();
@@ -6501,16 +6736,20 @@
 
         while (replayState.currentIndex < steps.length && (steps[replayState.currentIndex].t || 0) <= replayState.currentExecMs) {
           const step = steps[replayState.currentIndex];
-          for (const rm of step.rawMoves) replayState.engine.applyMove(rm);
-          cube3d.enqueueAnim({
-            axis: step.anim.axis,
-            layerCoord: step.anim.layerCoord,
-            layerVal: step.anim.layerVal,
-            targetAngle: step.anim.targetAngle,
-            finalFacelets: step.finalFacelets,
-            coreQuatAfter: step.coreQuatAfter,
-            durationMs: Math.max(40, (step.isSlice ? 135 : 115) / replayState.speed)
-          });
+          if (step.isRotation) {
+            cube3d.setCoreTargetQuat(step.coreQuatAfter, false);
+          } else {
+            for (const rm of step.rawMoves) replayState.engine.applyMove(rm);
+            cube3d.enqueueAnim({
+              axis: step.anim.axis,
+              layerCoord: step.anim.layerCoord,
+              layerVal: step.anim.layerVal,
+              targetAngle: step.anim.targetAngle,
+              finalFacelets: step.finalFacelets,
+              coreQuatAfter: step.coreQuatAfter,
+              durationMs: Math.max(40, (step.isSlice ? 135 : 115) / replayState.speed)
+            });
+          }
           replayState.currentIndex++;
         }
 
@@ -6543,12 +6782,23 @@
       const totalDisplayMs = replayState.memoOffsetMs + replayState.currentExecMs;
       document.getElementById('timer-display').textContent = formatTime(totalDisplayMs);
       const execSec = Math.max(0.01, replayState.currentExecMs / 1000);
-      const tps = replayState.currentIndex > 0 ? (replayState.currentIndex / execSec).toFixed(2) : '0.00';
-      const totalMoves = replayState.steps.length;
+      let doneFace = 0, totalFace = 0, doneRot = 0, totalRot = 0;
+      for (let i = 0; i < replayState.steps.length; i++) {
+        const isRot = !!replayState.steps[i].isRotation;
+        if (isRot) {
+          totalRot++;
+          if (i < replayState.currentIndex) doneRot++;
+        } else {
+          totalFace++;
+          if (i < replayState.currentIndex) doneFace++;
+        }
+      }
+      const tps = doneFace > 0 ? (doneFace / execSec).toFixed(2) : '0.00';
+      const rotPart = totalRot > 0 ? ` · ${doneRot}/${totalRot} rot` : '';
       if (replayState.solve.is3BLD) {
-        document.getElementById('live-metrics').textContent = `Memo ${formatTime(replayState.memoOffsetMs)}s · Exec ${formatTime(replayState.currentExecMs)}s · ${replayState.currentIndex}/${totalMoves}m · ${tps} TPS`;
+        document.getElementById('live-metrics').textContent = `Memo ${formatTime(replayState.memoOffsetMs)}s · Exec ${formatTime(replayState.currentExecMs)}s · ${doneFace}/${totalFace}m${rotPart} · ${tps} TPS`;
       } else {
-        document.getElementById('live-metrics').textContent = `${replayState.currentIndex} / ${totalMoves} moves · ${tps} TPS`;
+        document.getElementById('live-metrics').textContent = `${doneFace} / ${totalFace} moves${rotPart} · ${tps} TPS`;
       }
     }
 
@@ -6633,8 +6883,9 @@
       const flickWin = activeSettings.doubleFlickWindowMs || 160;
       const sliceOpts = getSliceDetectOptions(activeSettings);
       const sliceMask = `${sliceOpts.detectM ? 1 : 0}${sliceOpts.detectE ? 1 : 0}${sliceOpts.detectS ? 1 : 0}`;
+      const gyroKey = `${replayState.useGyro ? 1 : 0}${activeSettings.gyroStabilized !== false ? 1 : 0}`;
       const fontSize = getComputedStyle(strip).fontSize;
-      const pageKey = `${replayState.solve.id || ''}|${ori.key}|${flickWin}|${sliceMask}|${rowWidth}|${fontSize}`;
+      const pageKey = `${replayState.solve.id || ''}|${ori.key}|${flickWin}|${sliceMask}|${gyroKey}|${rowWidth}|${fontSize}`;
 
       if (replayState.pageKey !== pageKey) {
         replayState.pageKey = pageKey;
@@ -6683,7 +6934,10 @@
       const children = strip.children;
       for (let i = 0; i < children.length; i++) {
         const moveIdx = page.start + i;
-        const cls = moveIdx === activeMoveIdx ? 'r-move active' : (moveIdx < activeMoveIdx ? 'r-move past' : 'r-move');
+        const rotCls = steps[moveIdx]?.isRotation ? ' rot' : '';
+        const cls = moveIdx === activeMoveIdx
+          ? `r-move${rotCls} active`
+          : (moveIdx < activeMoveIdx ? `r-move${rotCls} past` : `r-move${rotCls}`);
         if (children[i].className !== cls) children[i].className = cls;
       }
     }
@@ -6716,21 +6970,218 @@
     }
 
     /**
-     * Normalizes raw timestamped moves into user-perspective notation:
-     * 1) Merges identical quarter-turns within thresholdMs (R + R -> R2).
-     * 2) Detects enabled 2-move opposite-face slices (M/E/S) and 3-move split double-slices
-     *    (e.g. R' L2 R' -> M2), optionally tracking smart-cube core rotation (trackMCore).
-     * 3) Merges consecutive identical enabled quarter-slices within thresholdMs into double slices.
+     * Unified timeline builder: maps raw physical moves into the user's holding orientation,
+     * applies double-flick & enabled slice normalization, and when recorded Gyro is present
+     * (and 90° stabilization is enabled) extracts discrete 90°/180° cube rotations (x/y/z)
+     * while reconciling slice-induced core flips so M/E/S never create duplicate x/y/z tokens.
+     */
+    function buildOrientedSolveTimeline(solve, settings = null, oriOverride = null, allowGyro = true) {
+      const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
+      const s = settings || getActiveUser().settings;
+      const flickWin = s.doubleFlickWindowMs || 160;
+      const sliceOpts = getSliceDetectOptions(s);
+
+      let topColor, frontColor;
+      if (oriOverride && oriOverride.topColor && oriOverride.frontColor) {
+        topColor = oriOverride.topColor;
+        frontColor = oriOverride.frontColor;
+      } else if (solve?.is3BLD) {
+        const v = getValid3BLDOrientation(s);
+        topColor = v.topColor;
+        frontColor = v.frontColor;
+      } else {
+        const pair = TOP_FACE_TO_PAIR[s.replayTopFace || 'yellow'] || TOP_FACE_TO_PAIR.yellow;
+        topColor = pair.topColor;
+        frontColor = pair.frontColor;
+      }
+
+      const baseQuat = getPairOrientationQuaternion(topColor, frontColor);
+      if (!rawMoves.length) {
+        return { items: [], faceMoveCount: 0, rotationCount: 0, usedGyro: false, baseQuat };
+      }
+
+      const hasGyro = allowGyro && Array.isArray(solve?.gyro) && solve.gyro.length >= 2;
+
+      // Path A: No recorded gyro (or gyro disabled) — standard static orientation + M/E/S core tracking
+      if (!hasGyro) {
+        const orientedRaw = remapMovesForOrientation(rawMoves, topColor, frontColor);
+        const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true, ...sliceOpts });
+        const cumCoreQuat = new THREE.Quaternion();
+        const items = norm.map(item => {
+          const coreBefore = cumCoreQuat.clone();
+          const sliceQ = SLICE_CORE_QUAT[item.move];
+          if (sliceQ) {
+            cumCoreQuat.premultiply(sliceQ).normalize();
+          }
+          return {
+            ...item,
+            isRotation: false,
+            rawAnchor: item.rawEnd,
+            firstOrientedMove: orientedRaw[item.rawStart]?.move || item.move,
+            coreQuatBefore: coreBefore,
+            coreQuatAfter: cumCoreQuat.clone()
+          };
+        });
+        return { items, faceMoveCount: items.length, rotationCount: 0, usedGyro: false, baseQuat };
+      }
+
+      // Path B: Stabilized 90° Gyro timeline with slice-core reconciliation & x/y/z rotation logging
+      const g0 = solve.gyro[0];
+      const gyroStartInv = new THREE.Quaternion(g0[1], g0[2], g0[3], g0[4]).normalize().invert();
+      const snaps = snapGyroFramesTo24(solve.gyro, gyroStartInv);
+      const baseQuatInv = baseQuat.clone().invert();
+
+      const snapIndexAtTime = (tMs) => {
+        let idx = 0;
+        for (let i = 1; i < snaps.length; i++) {
+          if (snaps[i].effectiveT <= tMs) idx = i;
+          else break;
+        }
+        return idx;
+      };
+
+      const mapRawMovesBySnaps = () => {
+        const faceMaps = snaps.map(sn => getFaceMapFromUserQuat(baseQuat.clone().multiply(sn.quat)));
+        return rawMoves.map(rm => {
+          const sIdx = snapIndexAtTime(rm.t || 0);
+          const fm = faceMaps[sIdx];
+          const mv = String(rm.move || '');
+          const mapped = fm[mv[0]];
+          return { ...rm, move: mapped ? mapped + mv.slice(1) : mv };
+        });
+      };
+
+      // Pass 1: Detect slice moves so slice-induced core flips are reconciled & re-anchored
+      const pass1Oriented = mapRawMovesBySnaps();
+      const pass1Norm = normalizeMoves(pass1Oriented, flickWin, { trackMCore: false, ...sliceOpts });
+      const sliceMoves = pass1Norm.filter(m => !!SLICE_CORE_QUAT[m.move]);
+
+      const usedSliceIdx = new Set();
+      for (let si = 1; si < snaps.length; si++) {
+        const prev = snaps[si - 1];
+        const cur = snaps[si];
+        const qUserDelta1 = baseQuat.clone().multiply(cur.quat).multiply(prev.quat.clone().invert()).multiply(baseQuatInv).normalize();
+
+        let matched = false;
+        for (let k = 0; k < sliceMoves.length; k++) {
+          if (usedSliceIdx.has(k)) continue;
+          const sl = sliceMoves[k];
+          if (cur.t < sl.startT - 280 || cur.t > sl.t + 320) continue;
+
+          const expectedQ = SLICE_CORE_QUAT[sl.move];
+          if (quatAngleRad(qUserDelta1, expectedQ) < 0.25) {
+            cur.isSliceCore = true;
+            cur.effectiveT = sl.t;
+            usedSliceIdx.add(k);
+            matched = true;
+            break;
+          }
+
+          // Check 2-step split snap for a double slice (e.g. M2 passing through M' then M2)
+          if (sl.move.endsWith('2') && si + 1 < snaps.length) {
+            const nxt = snaps[si + 1];
+            if (nxt.t <= sl.t + 340) {
+              const qUserDelta2 = baseQuat.clone().multiply(nxt.quat).multiply(prev.quat.clone().invert()).multiply(baseQuatInv).normalize();
+              if (quatAngleRad(qUserDelta2, expectedQ) < 0.25) {
+                cur.isSliceCore = true;
+                cur.effectiveT = sl.t;
+                nxt.isSliceCore = true;
+                nxt.effectiveT = sl.t;
+                usedSliceIdx.add(k);
+                si++;
+                matched = true;
+                break;
+              }
+            }
+          }
+        }
+        if (matched) continue;
+      }
+
+      // Pass 2: Re-map moves with latency-anchored snap timestamps & normalize
+      const pass2Oriented = mapRawMovesBySnaps();
+      const normMoves = normalizeMoves(pass2Oriented, flickWin, { trackMCore: false, ...sliceOpts });
+
+      // Pass 3: Merge genuine cube rotations (x/y/z) with normalized face moves chronologically
+      const items = [];
+      let trackedUserQuat = new THREE.Quaternion();
+      let lastSnapIdx = 0;
+      let prevRawEnd = -1;
+      let rotationCount = 0;
+
+      for (const m of normMoves) {
+        const curSnapIdx = snapIndexAtTime(m.startT || 0);
+        if (curSnapIdx > lastSnapIdx) {
+          let hasNonSliceSnap = false;
+          let firstRotTime = snaps[curSnapIdx].t;
+          for (let j = lastSnapIdx + 1; j <= curSnapIdx; j++) {
+            if (!snaps[j].isSliceCore) {
+              if (!hasNonSliceSnap) firstRotTime = snaps[j].t;
+              hasNonSliceSnap = true;
+            }
+          }
+          if (hasNonSliceSnap) {
+            const targetUserQuat = baseQuat.clone().multiply(snaps[curSnapIdx].quat).multiply(baseQuatInv).normalize();
+            const qDelta = targetUserQuat.clone().multiply(trackedUserQuat.clone().invert()).normalize();
+            if (quatAngleRad(qDelta, CUBE_ORI_24[0].quat) > 0.25) {
+              const tokens = quatToRotationTokens(qDelta);
+              const rotTime = Math.min(m.startT || firstRotTime, Math.max(0, firstRotTime));
+              for (const tok of tokens) {
+                const qBefore = trackedUserQuat.clone();
+                trackedUserQuat.premultiply(ROT_USER_QUAT[tok]).normalize();
+                items.push({
+                  move: tok,
+                  t: rotTime,
+                  startT: rotTime,
+                  isRotation: true,
+                  rawStart: -1,
+                  rawEnd: -1,
+                  rawAnchor: prevRawEnd,
+                  coreQuatBefore: qBefore,
+                  coreQuatAfter: trackedUserQuat.clone()
+                });
+                rotationCount++;
+              }
+            }
+          }
+          lastSnapIdx = curSnapIdx;
+        }
+
+        const coreBefore = trackedUserQuat.clone();
+        const sliceQ = SLICE_CORE_QUAT[m.move];
+        if (sliceQ) {
+          trackedUserQuat.premultiply(sliceQ).normalize();
+        }
+        items.push({
+          ...m,
+          isRotation: false,
+          rawAnchor: m.rawEnd,
+          firstOrientedMove: pass2Oriented[m.rawStart]?.move || m.move,
+          coreQuatBefore: coreBefore,
+          coreQuatAfter: trackedUserQuat.clone()
+        });
+        prevRawEnd = m.rawEnd;
+      }
+
+      return { items, faceMoveCount: normMoves.length, rotationCount, usedGyro: true, baseQuat };
+    }
+
+    /**
+     * Normalizes raw timestamped moves:
+     * 1) Merges identical quarter-turns within thresholdMs (e.g. R + R -> R2).
+     * 2) Detects enabled opposite-face slice turns within thresholdMs (M/E/S & split M2/E2/S2)
+     *    and optionally tracks virtual core rotation (`trackMCore`) when gyro is not active.
+     * 3) Merges consecutive identical enabled quarter-slices (e.g. M' + M' -> M2).
      */
     function normalizeMoves(rawMoves, thresholdMs = 160, options = {}) {
       if (!Array.isArray(rawMoves) || rawMoves.length === 0) return [];
       const win = Math.max(60, Math.min(400, Number(thresholdMs) || 160));
       const trackMCore = !!options.trackMCore;
-      const detectM = options.detectM !== undefined ? !!options.detectM : true;
-      const detectE = options.detectE !== undefined ? !!options.detectE : false;
-      const detectS = options.detectS !== undefined ? !!options.detectS : false;
+      const detectM = options.detectM !== false;
+      const detectE = !!options.detectE;
+      const detectS = !!options.detectS;
 
-      // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2) preserving raw index spans
+      // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2)
       const pass1 = [];
       for (let i = 0; i < rawMoves.length; i++) {
         const cur = rawMoves[i];
@@ -6905,16 +7356,9 @@
       const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
       if (!rawMoves.length) return [];
       const s = settings || getActiveUser().settings;
-      const flickWin = s.doubleFlickWindowMs || 160;
-      const sliceOpts = getSliceDetectOptions(s);
-      if (solve?.is3BLD) {
-        const { topColor, frontColor } = getValid3BLDOrientation(s);
-        const oriented = remapMovesForOrientation(rawMoves, topColor, frontColor);
-        return normalizeMoves(oriented, flickWin, { trackMCore: true, ...sliceOpts });
-      }
-      const topFace = s.replayTopFace || 'yellow';
-      const oriented = remapMovesForTopFace(rawMoves, topFace);
-      return normalizeMoves(oriented, flickWin, { trackMCore: true, ...sliceOpts });
+      const allowGyro = s.gyroStabilized !== false;
+      const tl = buildOrientedSolveTimeline(solve, s, null, allowGyro);
+      return tl.items.filter(item => !item.isRotation);
     }
 
     const CFOP_PHASE_META = [
@@ -7051,8 +7495,10 @@
 
       for (let i = 0; i < norm.length; i++) {
         const st = norm[i];
-        for (let r = st.rawStart; r <= st.rawEnd; r++) {
-          sim.applyMove(rawMoves[r].move);
+        if (!st.isRotation && st.rawStart >= 0) {
+          for (let r = st.rawStart; r <= st.rawEnd; r++) {
+            sim.applyMove(rawMoves[r].move);
+          }
         }
         const eSolved = areAllEdgesSolved(sim);
         const cSolved = areAllCornersSolved(sim);
@@ -7181,9 +7627,14 @@
       const { topColor, frontColor } = getValid3BLDOrientation(settings);
       const orientationLabel = `${COLOR_MAP[topColor].label}/${COLOR_MAP[frontColor].label}`;
 
-      const rawMoves = Array.isArray(solve.moves) ? solve.moves : [];
-      const orientedRaw = remapMovesForOrientation(rawMoves, topColor, frontColor);
-      const norm = normalizeMoves(orientedRaw, flickWin, { trackMCore: true, ...getSliceDetectOptions(settings) });
+      const timeline = buildOrientedSolveTimeline(
+        solve,
+        settings,
+        { topColor, frontColor },
+        settings.gyroStabilized !== false
+      );
+      const norm = timeline.items;
+      const faceMovesOnly = norm.filter(x => !x.isRotation);
 
       const memoMs = Math.max(0, solve.memoTimeMs || 0);
       const execMs = Math.max(1, solve.execTimeMs || Math.max(1, (solve.timeMs || 1) - memoMs));
@@ -7191,8 +7642,8 @@
 
       const gaps = [];
       let totalPauseMs = 0;
-      for (let i = 1; i < norm.length; i++) {
-        const gap = Math.max(0, norm[i].startT - norm[i - 1].t);
+      for (let i = 1; i < faceMovesOnly.length; i++) {
+        const gap = Math.max(0, faceMovesOnly[i].startT - faceMovesOnly[i - 1].t);
         gaps.push(gap);
         if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
       }
@@ -7206,19 +7657,20 @@
           consistency = Math.max(0, 1 - Math.min(1, cv / 1.5));
         }
       }
-      const flowIndex = norm.length === 0
+      const flowIndex = faceMovesOnly.length === 0
         ? 0
         : Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
-      const execTps = norm.length / Math.max(0.01, execMs / 1000);
+      const execTps = faceMovesOnly.length / Math.max(0.01, execMs / 1000);
 
       if (bldType === 'corners' || bldType === 'edges') {
         const isCorners = bldType === 'corners';
-        const estTargets = isCorners ? countOPCornerTargets(norm) : countM2EdgeTargets(norm);
+        const estTargets = isCorners ? countOPCornerTargets(faceMovesOnly) : countM2EdgeTargets(faceMovesOnly);
+        const rotCount = norm.length - faceMovesOnly.length;
 
         const phases = [
           {
             key: 'memo', label: 'Memo', color: '#a855f7',
-            moves: [], moveCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
+            moves: [], moveCount: 0, rotCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
             tps: 0, pauseMs: 0, targets: null, isMemo: true
           },
           {
@@ -7226,7 +7678,8 @@
             label: isCorners ? 'Corners (OP)' : 'Edges (M2)',
             color: isCorners ? '#818cf8' : '#14b8a6',
             moves: norm.map(x => x.move),
-            moveCount: norm.length,
+            moveCount: faceMovesOnly.length,
+            rotCount,
             timeMs: execMs,
             pct: (execMs / totalTimeMs) * 100,
             tps: execTps,
@@ -7247,7 +7700,7 @@
           execMs,
           totalPauseMs,
           flowIndex,
-          totalMoves: norm.length,
+          totalMoves: faceMovesOnly.length,
           execTps
         };
       }
@@ -7304,17 +7757,19 @@
       }
 
       const calcSliceStats = (slice, prevT, endOverride = null) => {
-        if (!slice.length) return { moves: [], moveCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
+        if (!slice.length) return { moves: [], moveCount: 0, rotCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
+        const faceItems = slice.filter(x => !x.isRotation);
+        const rotCount = slice.length - faceItems.length;
         let pauseMs = 0;
-        for (let i = 1; i < slice.length; i++) {
-          const gap = Math.max(0, slice[i].startT - slice[i - 1].t);
+        for (let i = 1; i < faceItems.length; i++) {
+          const gap = Math.max(0, faceItems[i].startT - faceItems[i - 1].t);
           if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
         }
         const endT = endOverride !== null ? endOverride : slice[slice.length - 1].t;
         const timeMs = Math.max(0, endT - prevT);
-        const moveCount = slice.length;
+        const moveCount = faceItems.length;
         const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
-        return { moves: slice.map(x => x.move), moveCount, timeMs, tps, pauseMs };
+        return { moves: slice.map(x => x.move), moveCount, rotCount, timeMs, tps, pauseMs };
       };
 
       const edgesFirstFlag = order.startsWith('Edges');
@@ -7335,8 +7790,8 @@
         edgeStats = calcSliceStats(edgeSlice, cursorT, execMs);
       }
 
-      const estEdgeTargets = countM2EdgeTargets(edgeSlice);
-      const estCornerTargets = countOPCornerTargets(cornerSlice);
+      const estEdgeTargets = countM2EdgeTargets(edgeSlice.filter(x => !x.isRotation));
+      const estCornerTargets = countOPCornerTargets(cornerSlice.filter(x => !x.isRotation));
 
       const phases = [
         {
@@ -7374,7 +7829,7 @@
         execMs,
         totalPauseMs,
         flowIndex,
-        totalMoves: norm.length,
+        totalMoves: faceMovesOnly.length,
         execTps
       };
     }
@@ -7386,8 +7841,6 @@
       const rawMoves = solve.moves;
       const totalTimeMs = Math.max(1, solve.timeMs || (rawMoves[rawMoves.length - 1]?.t || 1));
       const activeSettings = getActiveUser().settings;
-      const flickWin = activeSettings.doubleFlickWindowMs || 160;
-      const sliceOpts = getSliceDetectOptions(activeSettings);
 
       const trackers = CFOP_FACE_DEFS.map((def, idx) => ({
         def,
@@ -7439,29 +7892,38 @@
       const ollEnd = best.ollIdx !== null ? Math.max(f2lEnd, best.ollIdx) : n;
 
       const orientedTopFace = CROSS_TO_TOP_FACE[best.def.face] || 'yellow';
-      const orientedMoves = remapMovesForTopFace(rawMoves, orientedTopFace);
+      const oriPair = TOP_FACE_TO_PAIR[orientedTopFace] || TOP_FACE_TO_PAIR.yellow;
 
-      // Normalize the entire solve once so double-flicks & M-core tracking carry seamlessly across OLL -> PLL
-      const allNorm = normalizeMoves(orientedMoves, flickWin, { trackMCore: true, ...sliceOpts });
+      // Normalize the entire solve once (including stabilized gyro rotations if recorded)
+      const timeline = buildOrientedSolveTimeline(
+        solve,
+        activeSettings,
+        oriPair,
+        activeSettings.gyroStabilized !== false
+      );
+      const allItems = timeline.items;
+      const allFaceMoves = allItems.filter(x => !x.isRotation);
+
       const normSlices = [[], [], [], []];
-      for (const item of allNorm) {
-        if (item.rawEnd < crossEnd) normSlices[0].push(item);
-        else if (item.rawEnd < f2lEnd) normSlices[1].push(item);
-        else if (item.rawEnd < ollEnd) normSlices[2].push(item);
+      for (const item of allItems) {
+        const anchor = item.isRotation ? (item.rawAnchor + 1) : item.rawEnd;
+        if (anchor < crossEnd) normSlices[0].push(item);
+        else if (anchor < f2lEnd) normSlices[1].push(item);
+        else if (anchor < ollEnd) normSlices[2].push(item);
         else normSlices[3].push(item);
       }
 
       const rawEndTimes = [
-        crossEnd > 0 ? (orientedMoves[crossEnd - 1]?.t ?? 0) : 0,
-        f2lEnd > crossEnd ? (orientedMoves[f2lEnd - 1]?.t ?? 0) : null,
-        ollEnd > f2lEnd ? (orientedMoves[ollEnd - 1]?.t ?? 0) : null,
+        crossEnd > 0 ? (rawMoves[crossEnd - 1]?.t ?? 0) : 0,
+        f2lEnd > crossEnd ? (rawMoves[f2lEnd - 1]?.t ?? 0) : null,
+        ollEnd > f2lEnd ? (rawMoves[ollEnd - 1]?.t ?? 0) : null,
         totalTimeMs
       ];
 
       const allGaps = [];
       let totalPauseMs = 0;
-      for (let i = 1; i < allNorm.length; i++) {
-        const gap = Math.max(0, allNorm[i].startT - allNorm[i - 1].t);
+      for (let i = 1; i < allFaceMoves.length; i++) {
+        const gap = Math.max(0, allFaceMoves[i].startT - allFaceMoves[i - 1].t);
         allGaps.push(gap);
         if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
       }
@@ -7479,32 +7941,35 @@
 
       let prevEndTime = 0;
       const phases = CFOP_PHASE_META.map((meta, idx) => {
-        const normSlice = normSlices[idx];
+        const sliceItems = normSlices[idx];
+        const faceItems = sliceItems.filter(x => !x.isRotation);
+        const rotCount = sliceItems.length - faceItems.length;
         const isLast = idx === 3;
         const endTime = isLast
           ? totalTimeMs
-          : (normSlice.length > 0
-              ? normSlice[normSlice.length - 1].t
+          : (faceItems.length > 0
+              ? faceItems[faceItems.length - 1].t
               : (rawEndTimes[idx] !== null ? Math.max(prevEndTime, rawEndTimes[idx]) : prevEndTime));
         const phaseTimeMs = Math.max(0, endTime - prevEndTime);
 
         let pauseMs = 0;
-        if (normSlice.length > 0 && prevEndTime > 0) {
-          const entryGap = Math.max(0, normSlice[0].startT - prevEndTime);
+        if (faceItems.length > 0 && prevEndTime > 0) {
+          const entryGap = Math.max(0, faceItems[0].startT - prevEndTime);
           if (entryGap > PAUSE_THRESHOLD_MS) pauseMs += (entryGap - PAUSE_THRESHOLD_MS);
         }
-        for (let i = 1; i < normSlice.length; i++) {
-          const gap = Math.max(0, normSlice[i].startT - normSlice[i - 1].t);
+        for (let i = 1; i < faceItems.length; i++) {
+          const gap = Math.max(0, faceItems[i].startT - faceItems[i - 1].t);
           if (gap > PAUSE_THRESHOLD_MS) pauseMs += (gap - PAUSE_THRESHOLD_MS);
         }
 
         prevEndTime = endTime;
-        const moveCount = normSlice.length;
+        const moveCount = faceItems.length;
         const tps = phaseTimeMs > 0 ? moveCount / (phaseTimeMs / 1000) : 0;
         return {
           ...meta,
-          moves: normSlice.map(m => m.move),
+          moves: sliceItems.map(m => m.move),
           moveCount,
+          rotCount,
           timeMs: phaseTimeMs,
           pct: (phaseTimeMs / totalTimeMs) * 100,
           tps,
@@ -7520,9 +7985,18 @@
         totalTimeMs,
         totalPauseMs,
         flowIndex,
-        totalMoves: allNorm.length,
-        avgTps: allNorm.length / Math.max(0.01, totalTimeMs / 1000)
+        totalMoves: allFaceMoves.length,
+        totalRotations: timeline.rotationCount,
+        avgTps: allFaceMoves.length / Math.max(0.01, totalTimeMs / 1000)
       };
+    }
+
+    function formatPhaseMovesHtml(movesArr) {
+      if (!movesArr || !movesArr.length) return '<span style="color:var(--text-dim);">—</span>';
+      return movesArr.map(tok => {
+        const isRot = /^[xyz](['2])?$/.test(tok);
+        return isRot ? `<span class="rot-tok">${escapeHtml(tok)}</span>` : escapeHtml(tok);
+      }).join(' ');
     }
 
     function renderCFOPDonutSVG(phases, centerTop, centerBottom) {
@@ -7614,6 +8088,7 @@
                   <span class="cfop-dot" style="background:${p.color};"></span>
                   <span>${p.label}</span>
                   ${p.targets !== null ? `<span class="badge" style="font-size:9px; padding:1px 5px;">~${p.targets} targets</span>` : ''}
+                  ${p.rotCount > 0 ? `<span class="badge badge-teal" style="font-size:9px; padding:1px 5px;">${p.rotCount} rot</span>` : ''}
                 </span>
                 <div class="cfop-phase-metrics">
                   <span><strong>${formatTime(p.timeMs)}s</strong> (${Math.round(p.pct)}%)</span>
@@ -7622,7 +8097,7 @@
                   <span>Pause <strong>${formatTime(p.pauseMs)}s</strong></span>
                 </div>
               </div>
-              <div class="cfop-phase-moves">${p.moves.length ? escapeHtml(p.moves.join(' ')) : '<span style="color:var(--text-dim);">—</span>'}</div>
+              <div class="cfop-phase-moves">${formatPhaseMovesHtml(p.moves)}</div>
             </div>
           `;
         }).join('');
@@ -7660,6 +8135,7 @@
               <span class="cfop-dot" style="background:${p.color};"></span>
               <span>${p.label}</span>
               ${p.skipped ? '<span class="badge badge-green" style="font-size:9px; padding:1px 5px;">SKIP</span>' : ''}
+              ${p.rotCount > 0 ? `<span class="badge badge-teal" style="font-size:9px; padding:1px 5px;">${p.rotCount} rot</span>` : ''}
             </span>
             <div class="cfop-phase-metrics">
               <span><strong>${formatTime(p.timeMs)}s</strong> (${Math.round(p.pct)}%)</span>
@@ -7668,7 +8144,7 @@
               <span>Pause <strong>${formatTime(p.pauseMs)}s</strong></span>
             </div>
           </div>
-          <div class="cfop-phase-moves">${p.moves.length ? escapeHtml(p.moves.join(' ')) : '<span style="color:var(--text-dim);">—</span>'}</div>
+          <div class="cfop-phase-moves">${formatPhaseMovesHtml(p.moves)}</div>
         </div>
       `).join('');
     }
@@ -8813,6 +9289,11 @@
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
       cube3d.useGyro = !!s.gyroEnabled;
+      cube3d.gyroStabilized = s.gyroStabilized !== false;
+      const gyroModeKey = cube3d.gyroStabilized ? 'snap' : 'free';
+      document.querySelectorAll('#seg-gyro-mode .seg-btn, #bt-seg-gyro-mode .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.gyroMode === gyroModeKey);
+      });
       document.getElementById('set-replay-top').value = s.replayTopFace || 'yellow';
 
       document.querySelectorAll('#seg-cube-style .seg-btn').forEach(b => {
@@ -9111,7 +9592,11 @@
       if (!replayState.active || !replayState.solve?.gyro?.length) return;
       replayState.useGyro = !replayState.useGyro;
       document.getElementById('replay-gyro-btn').classList.toggle('btn-accent', replayState.useGyro);
-      updateReplayGyro();
+      if (getActiveUser().settings.gyroStabilized !== false) {
+        refreshReplaySteps();
+      } else {
+        updateReplayGyro();
+      }
     };
     document.getElementById('replay-scrubber').oninput = (e) => {
       if (replayState.playing) toggleReplayPlay();
@@ -9135,6 +9620,16 @@
     };
     document.getElementById('set-gyro-switch').onclick = toggleGyro;
     document.getElementById('bt-gyro-switch').onclick = toggleGyro;
+
+    document.querySelectorAll('#seg-gyro-mode .seg-btn, #bt-seg-gyro-mode .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        const isSnap = btn.dataset.gyroMode === 'snap';
+        getActiveUser().settings.gyroStabilized = isSnap;
+        saveState();
+        applySettingsToApp();
+        refreshMoveNormalizationViews();
+      };
+    });
 
     // Session CRUD
     document.getElementById('session-select').onchange = (e) => {
@@ -9241,6 +9736,7 @@
     document.getElementById('settings-profile-select').onchange = (e) => {
       appState.activeUserId = e.target.value;
       saveState();
+      statsModeTab = getActiveTimerModeKey();
       applySettingsToApp();
       renderAllStatsAndSolves();
     };
@@ -9289,13 +9785,7 @@
       };
     });
 
-    document.getElementById('set-replay-top').onchange = (e) => {
-      getActiveUser().settings.replayTopFace = e.target.value;
-      saveState();
-      refreshMoveNormalizationViews();
-    };
-
-    const refreshMoveNormalizationViews = () => {
+    function refreshMoveNormalizationViews() {
       renderAllStatsAndSolves();
       updateTimerUI();
       if (replayState.active) {
@@ -9307,6 +9797,18 @@
       if (document.getElementById('modal-analytics')?.classList.contains('open')) {
         renderSessionAnalyticsModal();
       }
+      if (document.getElementById('modal-favorites')?.classList.contains('open')) {
+        renderFavoritesModal();
+      }
+      if (document.getElementById('modal-top100')?.classList.contains('open')) {
+        renderTop100();
+      }
+    }
+
+    document.getElementById('set-replay-top').onchange = (e) => {
+      getActiveUser().settings.replayTopFace = e.target.value;
+      saveState();
+      refreshMoveNormalizationViews();
     };
 
     document.getElementById('set-bld-u').onchange = (e) => {
