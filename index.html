@@ -1160,7 +1160,7 @@
 
     .setting-row:last-child { border-bottom: none; }
 
-    .setting-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .setting-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 200px; }
     .setting-label { font-size: 13px; font-weight: 500; color: var(--text); }
     .setting-desc { font-size: 11.5px; color: var(--text-muted); }
 
@@ -2008,7 +2008,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.1</span>
+        <span class="version-tag" id="header-version">v1.5.2</span>
       </div>
 
       <div class="header-actions">
@@ -2763,17 +2763,20 @@
               <div class="setting-desc">Download current session solves as a spreadsheet</div>
             </div>
             <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
+          </div>
+        </div>
+
         <!-- App Updates & Installation -->
         <span class="micro-label">App Updates &amp; Installation</span>
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-              <span>Check &amp; Update</span>
+              <span>Update</span>
             </button>
           </div>
           <div class="setting-row" style="flex-wrap:wrap;">
@@ -2823,7 +2826,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.1';
+    const APP_VERSION = 'v1.5.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2978,7 +2981,7 @@
           sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVersion);
           showToast(`Updating to ${remoteVersion}...`, 'success');
           statusEl.textContent = `New version ${remoteVersion} found. Reloading...`;
-          if (updateBtnLabel) updateBtnLabel.textContent = `Updating to ${remoteVersion}...`;
+          if (updateBtnLabel) updateBtnLabel.textContent = 'Updating...';
           setTimeout(() => {
             window.location.replace(`${baseUrl}?v=${encodeURIComponent(remoteVersion)}&t=${Date.now()}`);
           }, 550);
@@ -2994,7 +2997,7 @@
       } finally {
         if (manual && !reloading) {
           if (updateBtn) updateBtn.disabled = false;
-          if (updateBtnLabel) updateBtnLabel.textContent = 'Check & Update';
+          if (updateBtnLabel) updateBtnLabel.textContent = 'Update';
         }
       }
     }
@@ -8954,18 +8957,36 @@
       const installGuideEl = document.getElementById('install-guide-text');
       const installBtnEl = document.getElementById('btn-install-settings');
       if (installGuideEl) installGuideEl.textContent = 'Running as an installed app on this device';
-      if (installBtnEl) installBtnEl.textContent = 'Installed';
+      if (installBtnEl) {
+        installBtnEl.textContent = 'Installed';
+        installBtnEl.disabled = true;
+      }
     }
 
     async function triggerAppInstall() {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        showToast('Smart Cube is already installed on this device', 'info');
+        return;
+      }
       if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const choice = await deferredInstallPrompt.userChoice;
-        if (choice.outcome === 'accepted') {
-          showToast('Smart Cube installed!', 'success');
-          document.getElementById('btn-install-header').style.display = 'none';
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('Smart Cube installed!', 'success');
+            document.getElementById('btn-install-header').style.display = 'none';
+            const installBtnEl = document.getElementById('btn-install-settings');
+            if (installBtnEl) {
+              installBtnEl.textContent = 'Installed';
+              installBtnEl.disabled = true;
+            }
+          }
+        } catch (err) {
+          console.warn('Install prompt failed:', err);
+          showToast('Could not complete app installation', 'error');
+        } finally {
+          deferredInstallPrompt = null;
         }
-        deferredInstallPrompt = null;
       } else {
         const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
         const guide = isIOS
