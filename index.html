@@ -502,6 +502,11 @@
     .timer-display.ready { color: var(--green); }
     .timer-display.inspecting { color: var(--amber); }
     .timer-display.danger { color: var(--red); }
+    .timer-display.masked {
+      font-family: var(--font-sans);
+      letter-spacing: -0.01em;
+      color: var(--accent);
+    }
 
     .inspection-bar-wrap {
       width: min(360px, 100%);
@@ -2184,7 +2189,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.2</span>
+        <span class="version-tag" id="header-version">v1.6.3</span>
       </div>
 
       <div class="header-actions">
@@ -2926,6 +2931,14 @@
 
           <div class="setting-row">
             <div class="setting-info">
+              <div class="setting-label">Hide Timer While Solving</div>
+              <div class="setting-desc">Show "Solving" instead of ticking time (3×3, 3BLD, Corners &amp; Edges)</div>
+            </div>
+            <div class="switch-track" id="set-hide-timer-switch" role="switch" tabindex="0"></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <div class="setting-label">Replay Default Top Face</div>
               <div class="setting-desc">Default orientation for 3×3 Replay</div>
             </div>
@@ -3022,7 +3035,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3079,7 +3092,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.2';
+    const APP_VERSION = 'v1.6.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3095,6 +3108,7 @@
       gyroEnabled: false,
       gyroStabilized: true,      // Lock cube flat & snap cleanly on ~90° X/Y/Z cube rotations
       inspectionEnabled: false,
+      hideTimerWhileSolving: false, // Replace ticking timer with "Solving" during 3x3 & 3BLD solves
       is3BLDMode: false,
       bldSubMode: 'full',        // 'full' | 'corners' | 'edges'
       bldTopColor: 'yellow',     // 3BLD U face color (default: Yellow)
@@ -3346,6 +3360,7 @@
       };
       // Enforce valid boolean defaults for slice toggles & gyro stabilization
       merged.gyroStabilized = merged.gyroStabilized !== false;
+      merged.hideTimerWhileSolving = !!merged.hideTimerWhileSolving;
       merged.detectMSlices = merged.detectMSlices !== false;
       merged.detectESlices = !!merged.detectESlices;
       merged.detectSSlices = !!merged.detectSSlices;
@@ -5430,18 +5445,30 @@
       mac: '',
       hardwareInfo: '',
       battery: null,
+      lastEventAt: 0,
+      missedHeartbeats: 0,
       batteryRetryTimer: null,
-      batteryPollTimer: null
+      batteryPollTimer: null,
+      keepaliveTimer: null
     };
 
     const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-    async function sendCubeCommandSafe(conn, cmd) {
-      if (!conn || btState.conn !== conn) return;
+    async function sendCubeCommandSafe(conn, cmd, detectDisconnect = true) {
+      if (!conn || btState.conn !== conn) return false;
       try {
         await conn.sendCubeCommand(cmd);
+        return true;
       } catch (err) {
         console.warn(`Cube command ${cmd?.type} failed:`, err);
+        const msg = String(err?.message || err || '');
+        const isLinkLost = err?.name === 'NetworkError' ||
+          err?.name === 'InvalidStateError' ||
+          /disconnect|gatt|not connected|closed|stale|unreachable/i.test(msg);
+        if (detectDisconnect && isLinkLost && btState.connected && btState.conn === conn) {
+          disconnectSmartCube('Smart Cube connection lost — tap Connect Cube to reconnect');
+        }
+        return false;
       }
     }
 
@@ -5453,6 +5480,10 @@
       if (btState.batteryPollTimer) {
         clearInterval(btState.batteryPollTimer);
         btState.batteryPollTimer = null;
+      }
+      if (btState.keepaliveTimer) {
+        clearInterval(btState.keepaliveTimer);
+        btState.keepaliveTimer = null;
       }
     }
 
@@ -5584,6 +5615,8 @@
         btState.deviceName = conn.deviceName || 'Smart Cube';
         btState.mac = conn.deviceMAC || presetMac || '';
         btState.battery = null;
+        btState.lastEventAt = Date.now();
+        btState.missedHeartbeats = 0;
 
         savePairedCube(btState.deviceName, btState.mac);
         updateBluetoothUI();
@@ -5591,6 +5624,10 @@
 
         btState.sub = conn.events$.subscribe((ev) => {
           if (!ev) return;
+          if (ev.type !== 'DISCONNECT') {
+            btState.lastEventAt = Date.now();
+            btState.missedHeartbeats = 0;
+          }
           if (ev.type === 'MOVE' && ev.move) {
             handleCubeMove(ev.move, 'bluetooth');
           } else if (ev.type === 'BATTERY') {
@@ -5637,11 +5674,17 @@
           }
         }, 2500);
 
-        btState.batteryPollTimer = setInterval(() => {
-          if (btState.connected && btState.conn === conn) {
-            sendCubeCommandSafe(conn, { type: 'REQUEST_BATTERY' });
+        // Keep BLE link awake during long 3BLD memorization & detect silent GATT stalls
+        btState.keepaliveTimer = setInterval(async () => {
+          if (!btState.connected || btState.conn !== conn) return;
+          if (Date.now() - btState.lastEventAt < 14000) return;
+          btState.missedHeartbeats++;
+          if (btState.missedHeartbeats >= 3) {
+            disconnectSmartCube('Smart Cube stopped responding (sleep/timeout) — please reconnect');
+            return;
           }
-        }, 60000);
+          await sendCubeCommandSafe(conn, { type: 'REQUEST_BATTERY' });
+        }, 15000);
       } catch (err) {
         btState.connecting = false;
         btState.connected = false;
@@ -5655,32 +5698,39 @@
       }
     }
 
-    async function disconnectSmartCube() {
+    async function disconnectSmartCube(customMsg = null) {
+      const conn = btState.conn;
+      const sub = btState.sub;
+      handleBluetoothDisconnect(customMsg);
       try {
-        if (btState.sub) btState.sub.unsubscribe();
-        if (btState.conn) await btState.conn.disconnect();
+        if (sub) sub.unsubscribe();
+        if (conn) await conn.disconnect();
       } catch {}
-      handleBluetoothDisconnect();
     }
 
-    function handleBluetoothDisconnect() {
+    function handleBluetoothDisconnect(customMsg = null) {
+      const wasActive = btState.connected || btState.connecting || !!btState.conn;
       clearBatteryTimers();
       btState.connected = false;
       btState.connecting = false;
       btState.conn = null;
       btState.sub = null;
       btState.battery = null;
+      btState.lastEventAt = 0;
+      btState.missedHeartbeats = 0;
       cube3d.clearGyro();
       updateBluetoothUI();
-      showToast('Smart Cube disconnected', 'warn');
+      if (wasActive) {
+        showToast(customMsg || 'Smart Cube disconnected', 'warn');
+      }
     }
 
     async function requestBluetoothFacelets() {
       if (!btState.conn) return;
-      try {
-        await btState.conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
+      const ok = await sendCubeCommandSafe(btState.conn, { type: 'REQUEST_FACELETS' });
+      if (ok) {
         showToast('Synced facelets from Smart Cube', 'success');
-      } catch {
+      } else if (btState.connected) {
         showToast('Could not sync facelets', 'error');
       }
     }
@@ -5688,9 +5738,7 @@
     async function resetPhysicalAndVirtualCube() {
       if (replayState.active) exitReplay();
       if (btState.conn) {
-        try {
-          await btState.conn.sendCubeCommand({ type: 'REQUEST_RESET' });
-        } catch {}
+        await sendCubeCommandSafe(btState.conn, { type: 'REQUEST_RESET' });
       }
       liveCube.reset();
       cube3d.clearAnimationsAndSync(liveCube.toString());
@@ -6071,6 +6119,11 @@
       cancelInspection(false);
       stopTimerLoop();
 
+      // Wake/verify Bluetooth link right before blindfold memorization begins
+      if (btState.connected && btState.conn) {
+        sendCubeCommandSafe(btState.conn, { type: 'REQUEST_BATTERY' });
+      }
+
       timerState.phase = 'MEMORIZING';
       timerState.penalty = 'OK';
       timerState.startFacelets = liveCube.toString();
@@ -6088,8 +6141,13 @@
         const elapsed = performance.now() - timerState.memoStart;
         timerState.memoTimeMs = elapsed;
         timerState.elapsedMs = elapsed;
-        document.getElementById('timer-display').textContent = formatTime(elapsed);
-        document.getElementById('live-metrics').textContent = `Memo: ${formatTime(elapsed)}s · Exec: 0.00s`;
+        if (getActiveUser().settings.hideTimerWhileSolving) {
+          document.getElementById('timer-display').textContent = 'Solving';
+          document.getElementById('live-metrics').textContent = 'Timer hidden · Turn cube to execute';
+        } else {
+          document.getElementById('timer-display').textContent = formatTime(elapsed);
+          document.getElementById('live-metrics').textContent = `Memo: ${formatTime(elapsed)}s · Exec: 0.00s`;
+        }
         timerState.rafId = requestAnimationFrame(memoLoop);
       };
       timerState.rafId = requestAnimationFrame(memoLoop);
@@ -6347,19 +6405,30 @@
         if (timerState.phase !== 'SOLVING') return;
         const cur = performance.now();
         const mvCount = getLiveMoveCount();
+        const hideTimer = !!getActiveUser().settings.hideTimerWhileSolving;
         if (is3BLDExec) {
           timerState.execTimeMs = cur - timerState.execStart;
           timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
-          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-          const sec = Math.max(0.01, timerState.execTimeMs / 1000);
-          const tps = (mvCount / sec).toFixed(2);
-          document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${mvCount}m · ${tps} TPS`;
+          if (hideTimer) {
+            document.getElementById('timer-display').textContent = 'Solving';
+            document.getElementById('live-metrics').textContent = 'Timer hidden · Solve or press Stop';
+          } else {
+            document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+            const sec = Math.max(0.01, timerState.execTimeMs / 1000);
+            const tps = (mvCount / sec).toFixed(2);
+            document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${mvCount}m · ${tps} TPS`;
+          }
         } else {
           timerState.elapsedMs = cur - timerState.startTime;
-          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-          const sec = Math.max(0.01, timerState.elapsedMs / 1000);
-          const tps = (mvCount / sec).toFixed(2);
-          document.getElementById('live-metrics').textContent = `${mvCount} moves · ${tps} TPS`;
+          if (hideTimer) {
+            document.getElementById('timer-display').textContent = 'Solving';
+            document.getElementById('live-metrics').textContent = 'Timer hidden while solving';
+          } else {
+            document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+            const sec = Math.max(0.01, timerState.elapsedMs / 1000);
+            const tps = (mvCount / sec).toFixed(2);
+            document.getElementById('live-metrics').textContent = `${mvCount} moves · ${tps} TPS`;
+          }
         }
         timerState.rafId = requestAnimationFrame(loop);
       };
@@ -6572,7 +6641,13 @@
       } else if (timerState.phase === 'MEMORIZING') {
         statusEl.textContent = '3BLD MEMORIZING — TURN CUBE TO EXECUTE';
         statusEl.className = 'timer-status inspecting';
-        dispEl.className = 'timer-display inspecting';
+        if (s.hideTimerWhileSolving) {
+          dispEl.textContent = 'Solving';
+          dispEl.className = 'timer-display masked';
+          metricsEl.textContent = 'Timer hidden · Turn cube to execute';
+        } else {
+          dispEl.className = 'timer-display inspecting';
+        }
       } else if (timerState.phase === 'READY') {
         statusEl.textContent = 'SCRAMBLE VERIFIED — TURN CUBE TO START';
         statusEl.className = 'timer-status ready';
@@ -6582,7 +6657,13 @@
       } else if (timerState.phase === 'SOLVING') {
         statusEl.textContent = is3BLD ? '3BLD EXECUTING — SOLVE OR PRESS STOP' : (timerState.penalty === '+2' ? 'SOLVING (+2 INSPECTION)' : 'SOLVING...');
         statusEl.className = 'timer-status solving';
-        dispEl.className = 'timer-display';
+        if (s.hideTimerWhileSolving) {
+          dispEl.textContent = 'Solving';
+          dispEl.className = 'timer-display masked';
+          metricsEl.textContent = is3BLD ? 'Timer hidden · Solve or press Stop' : 'Timer hidden while solving';
+        } else {
+          dispEl.className = 'timer-display';
+        }
       } else if (timerState.phase === 'SOLVED' && lastSolve) {
         statusEl.textContent = lastSolve.is3BLD
           ? (lastSolve.penalty === 'DNF' ? '3BLD DNF — SCRAMBLE FOR NEXT' : '3BLD SOLVED — SCRAMBLE FOR NEXT')
@@ -10047,6 +10128,7 @@
       syncSliceDetectControls();
 
       document.getElementById('set-audio-switch').classList.toggle('on', s.audioEnabled);
+      document.getElementById('set-hide-timer-switch').classList.toggle('on', !!s.hideTimerWhileSolving);
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
       cube3d.useGyro = !!s.gyroEnabled;
@@ -10636,6 +10718,13 @@
       applySettingsToApp();
     };
 
+    document.getElementById('set-hide-timer-switch').onclick = () => {
+      const u = getActiveUser();
+      u.settings.hideTimerWhileSolving = !u.settings.hideTimerWhileSolving;
+      saveState();
+      applySettingsToApp();
+    };
+
     document.getElementById('set-flick-range').oninput = (e) => {
       const val = Math.max(80, Math.min(300, Number(e.target.value) || 160));
       getActiveUser().settings.doubleFlickWindowMs = val;
@@ -10780,6 +10869,13 @@
       if (timerState.bldHoldActive) {
         e.preventDefault();
         release3BLDHold();
+      }
+    });
+
+    // Verify Bluetooth link when returning to the tab/app (prevents silent zombie state on iOS/macOS)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && btState.connected && btState.conn) {
+        sendCubeCommandSafe(btState.conn, { type: 'REQUEST_BATTERY' });
       }
     });
 
