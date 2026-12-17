@@ -2138,7 +2138,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.8</span>
+        <span class="version-tag" id="header-version">v1.5.9</span>
       </div>
 
       <div class="header-actions">
@@ -2597,6 +2597,7 @@
           <div class="detail-box">
             <div class="micro-label">Moves / TPS</div>
             <div class="detail-val" id="detail-tps">-</div>
+            <div id="detail-rot-sub" style="display:none; font-size:10.5px; color:var(--teal); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Overall Rank</div>
@@ -2620,7 +2621,10 @@
         <div class="cfop-section" id="detail-cfop-section">
           <div class="cfop-header">
             <span class="micro-label">CFOP Solve Breakdown</span>
-            <span class="badge badge-accent" id="detail-cfop-cross-badge">Cross</span>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="badge badge-teal" id="detail-cfop-rot-badge" style="display:none;"></span>
+              <span class="badge badge-accent" id="detail-cfop-cross-badge">Cross</span>
+            </div>
           </div>
           <div class="cfop-overview" id="detail-cfop-overview">
             <div class="cfop-chart-wrap" id="detail-cfop-chart"></div>
@@ -2689,7 +2693,7 @@
           <span class="badge" id="analytics-solve-count">0 solves</span>
         </div>
 
-        <div class="analytics-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));">
+        <div class="analytics-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));">
           <div class="detail-box">
             <div class="micro-label">Session Mean</div>
             <div class="detail-val" id="an-mean">-</div>
@@ -2701,6 +2705,11 @@
           <div class="detail-box">
             <div class="micro-label">Avg Moves</div>
             <div class="detail-val" style="color:var(--accent);" id="an-avg-moves">-</div>
+          </div>
+          <div class="detail-box" id="an-avg-rot-box" style="display:none;">
+            <div class="micro-label">Avg Rotations</div>
+            <div class="detail-val" style="color:var(--teal);" id="an-avg-rot">-</div>
+            <div id="an-avg-rot-sub" style="display:none; font-size:10px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Avg Flow</div>
@@ -2753,6 +2762,7 @@
                   <th>Phase</th>
                   <th>Avg Time</th>
                   <th>Avg Moves</th>
+                  <th id="an-cfop-th-rot" style="display:none;">Avg Rot</th>
                   <th>Avg TPS</th>
                   <th>Avg Pause</th>
                 </tr>
@@ -2942,7 +2952,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.9</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -2999,7 +3009,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.8';
+    const APP_VERSION = 'v1.5.9';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6509,14 +6519,15 @@
         statusEl.className = lastSolve.penalty === 'DNF' ? 'timer-status danger' : 'timer-status ready';
         dispEl.textContent = formatSolveTime(lastSolve);
         dispEl.className = 'timer-display' + (lastSolve.penalty === 'DNF' ? ' danger' : '');
-        const norm = getNormalizedSolveMoves(lastSolve, s);
+        const summary = getSolveMoveAndRotSummary(lastSolve, s);
+        const rotTxt = summary.usedGyro ? ` · ${summary.rotations} rot` : '';
         if (lastSolve.is3BLD) {
           const execSec = Math.max(0.01, (lastSolve.execTimeMs || 1) / 1000);
-          const execTps = lastSolve.execTimeMs > 0 ? (norm.length / execSec).toFixed(2) : '0.00';
-          metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${execTps} TPS)`;
+          const execTps = lastSolve.execTimeMs > 0 ? (summary.moves / execSec).toFixed(2) : '0.00';
+          metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${summary.moves}m${rotTxt} (${execTps} TPS)`;
         } else {
           const sec = Math.max(0.01, lastSolve.timeMs / 1000);
-          metricsEl.textContent = `${norm.length} moves · ${(norm.length / sec).toFixed(2)} TPS`;
+          metricsEl.textContent = `${summary.moves} moves${rotTxt} · ${(summary.moves / sec).toFixed(2)} TPS`;
         }
       } else if (timerState.phase === 'SOLVED' && !lastSolve) {
         statusEl.textContent = is3BLD ? '3BLD READY — SCRAMBLE OR HOLD TO START' : 'SCRAMBLE CUBE TO BEGIN';
@@ -6534,14 +6545,15 @@
         dispEl.textContent = lastSolve ? formatSolveTime(lastSolve) : '0.00';
         dispEl.className = 'timer-display';
         if (lastSolve) {
-          const norm = getNormalizedSolveMoves(lastSolve, s);
+          const summary = getSolveMoveAndRotSummary(lastSolve, s);
+          const rotTxt = summary.usedGyro ? ` · ${summary.rotations} rot` : '';
           if (lastSolve.is3BLD) {
             const execSec = Math.max(0.01, (lastSolve.execTimeMs || 1) / 1000);
-            const execTps = lastSolve.execTimeMs > 0 ? (norm.length / execSec).toFixed(2) : '0.00';
-            metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${execTps} TPS)`;
+            const execTps = lastSolve.execTimeMs > 0 ? (summary.moves / execSec).toFixed(2) : '0.00';
+            metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${summary.moves}m${rotTxt} (${execTps} TPS)`;
           } else {
             const sec = Math.max(0.01, lastSolve.timeMs / 1000);
-            metricsEl.textContent = `${norm.length} moves · ${(norm.length / sec).toFixed(2)} TPS`;
+            metricsEl.textContent = `${summary.moves} moves${rotTxt} · ${(summary.moves / sec).toFixed(2)} TPS`;
           }
         } else {
           metricsEl.textContent = '0 moves · 0.00 TPS';
@@ -7601,6 +7613,19 @@
       return tl.items.filter(item => !item.isRotation);
     }
 
+    function getSolveMoveAndRotSummary(solve, settings = null) {
+      const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
+      if (!rawMoves.length) return { moves: 0, rotations: 0, usedGyro: false };
+      const s = settings || getActiveUser().settings;
+      const allowGyro = s.gyroStabilized !== false;
+      const tl = buildOrientedSolveTimeline(solve, s, null, allowGyro);
+      return {
+        moves: tl.faceMoveCount,
+        rotations: tl.rotationCount,
+        usedGyro: tl.usedGyro
+      };
+    }
+
     const CFOP_PHASE_META = [
       { key: 'cross', label: 'Cross', color: '#38bdf8' },
       { key: 'f2l',   label: 'F2L',   color: '#22c55e' },
@@ -7941,6 +7966,8 @@
           totalPauseMs,
           flowIndex,
           totalMoves: faceMovesOnly.length,
+          totalRotations: timeline.rotationCount,
+          usedGyro: timeline.usedGyro,
           execTps
         };
       }
@@ -8036,7 +8063,7 @@
       const phases = [
         {
           key: 'memo', label: 'Memo', color: '#a855f7',
-          moves: [], moveCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
+          moves: [], moveCount: 0, rotCount: 0, timeMs: memoMs, pct: (memoMs / totalTimeMs) * 100,
           tps: 0, pauseMs: 0, targets: null, isMemo: true
         },
         {
@@ -8070,6 +8097,8 @@
         totalPauseMs,
         flowIndex,
         totalMoves: faceMovesOnly.length,
+        totalRotations: timeline.rotationCount,
+        usedGyro: timeline.usedGyro,
         execTps
       };
     }
@@ -8227,6 +8256,7 @@
         flowIndex,
         totalMoves: allFaceMoves.length,
         totalRotations: timeline.rotationCount,
+        usedGyro: timeline.usedGyro,
         avgTps: allFaceMoves.length / Math.max(0.01, totalTimeMs / 1000)
       };
     }
@@ -8283,13 +8313,50 @@
       const legendEl = document.getElementById('detail-cfop-legend');
       const phasesEl = document.getElementById('detail-cfop-phases');
       const crossBadge = document.getElementById('detail-cfop-cross-badge');
+      const rotBadge = document.getElementById('detail-cfop-rot-badge');
+      const rotSubEl = document.getElementById('detail-rot-sub');
       const flowEl = document.getElementById('detail-flow');
       const pauseEl = document.getElementById('detail-pause');
       const titleEl = document.querySelector('#detail-cfop-section .micro-label');
 
+      const updateDetailRotIndicators = (analysisObj) => {
+        if (analysisObj && analysisObj.usedGyro) {
+          let rx = 0, ry = 0, rz = 0;
+          for (const ph of (analysisObj.phases || [])) {
+            for (const tok of (ph.moves || [])) {
+              if (tok[0] === 'x') rx++;
+              else if (tok[0] === 'y') ry++;
+              else if (tok[0] === 'z') rz++;
+            }
+          }
+          const total = analysisObj.totalRotations || 0;
+          if (rotBadge) {
+            rotBadge.style.display = 'inline-flex';
+            rotBadge.textContent = `${total} rot`;
+          }
+          if (rotSubEl) {
+            const parts = [];
+            if (ry) parts.push(`${ry}y`);
+            if (rx) parts.push(`${rx}x`);
+            if (rz) parts.push(`${rz}z`);
+            rotSubEl.style.display = 'block';
+            rotSubEl.textContent = total === 0
+              ? '0 rotations'
+              : `${total} rot${parts.length ? ` (${parts.join(' · ')})` : ''}`;
+          }
+        } else {
+          if (rotBadge) rotBadge.style.display = 'none';
+          if (rotSubEl) {
+            rotSubEl.style.display = 'none';
+            rotSubEl.textContent = '';
+          }
+        }
+      };
+
       if (solve.is3BLD) {
         if (titleEl) titleEl.textContent = '3BLD M2 / OP Breakdown';
         const bld = analyzeSolve3BLD(solve);
+        updateDetailRotIndicators(bld);
         if (!bld) {
           flowEl.textContent = '-';
           pauseEl.textContent = '-';
@@ -8347,6 +8414,7 @@
       if (titleEl) titleEl.textContent = 'CFOP Solve Breakdown';
       crossBadge.className = 'badge badge-accent';
       const analysis = analyzeSolveCFOP(solve);
+      updateDetailRotIndicators(analysis);
       if (!analysis) {
         flowEl.textContent = '-';
         flowEl.style.color = 'var(--text)';
@@ -8738,11 +8806,13 @@
       const activeSettings = activeUser.settings;
       for (const item of items) {
         const slv = item.solve;
-        const mv = getNormalizedSolveMoves(slv, activeSettings).length;
-        const denomMs = slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs;
-        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const card = document.createElement('div');
         card.className = 'fav-card';
+        const summary = getSolveMoveAndRotSummary(slv, activeSettings);
+        const mv = summary.moves;
+        const denomMs = slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs;
+        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
+        const rotBadgeInline = summary.usedGyro ? ` <span style="color:var(--teal);">· ${summary.rotations}r</span>` : '';
         card.innerHTML = `
           <div class="fav-card-main">
             <div class="fav-card-top">
@@ -8752,7 +8822,7 @@
               ${hideSession ? '' : `<span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(item.sessionName)}</span>`}
             </div>
             <div class="fav-card-meta">
-              <span>${mv}m · ${tps} TPS</span>
+              <span>${mv}m · ${tps} TPS${rotBadgeInline}</span>
               <span>${new Date(slv.date).toLocaleString()}</span>
             </div>
           </div>
@@ -8855,33 +8925,81 @@
 
       const anTitle = document.getElementById('an-cfop-title');
       const anAvgMovesEl = document.getElementById('an-avg-moves');
+      const anAvgRotBox = document.getElementById('an-avg-rot-box');
+      const anAvgRotEl = document.getElementById('an-avg-rot');
+      const anAvgRotSubEl = document.getElementById('an-avg-rot-sub');
+      const anThRotEl = document.getElementById('an-cfop-th-rot');
+      const gyroOn = !!user.settings.gyroEnabled;
+      const gyroSnapOn = user.settings.gyroStabilized !== false;
+
+      const applyRotKpiVisibility = (showRot, gyroCount, totalAnalyzed, avgRot) => {
+        if (anAvgRotBox) anAvgRotBox.style.display = showRot ? '' : 'none';
+        if (anThRotEl) anThRotEl.style.display = showRot ? '' : 'none';
+        if (!anAvgRotEl) return;
+        if (!showRot) {
+          anAvgRotEl.textContent = '-';
+          if (anAvgRotSubEl) { anAvgRotSubEl.style.display = 'none'; anAvgRotSubEl.textContent = ''; }
+          return;
+        }
+        if (gyroCount > 0) {
+          anAvgRotEl.textContent = avgRot.toFixed(1);
+          if (anAvgRotSubEl) {
+            if (gyroCount < totalAnalyzed) {
+              anAvgRotSubEl.textContent = `${gyroCount}/${totalAnalyzed} gyro`;
+              anAvgRotSubEl.style.display = 'block';
+            } else {
+              anAvgRotSubEl.textContent = '';
+              anAvgRotSubEl.style.display = 'none';
+            }
+          }
+        } else {
+          anAvgRotEl.textContent = '-';
+          if (anAvgRotSubEl) {
+            if (gyroOn && !gyroSnapOn) {
+              anAvgRotSubEl.textContent = 'Needs 90° Snap';
+              anAvgRotSubEl.style.display = 'block';
+            } else {
+              anAvgRotSubEl.textContent = '';
+              anAvgRotSubEl.style.display = 'none';
+            }
+          }
+        }
+      };
+
       const isBldAnalytics = ['3bld', 'corners', 'edges'].includes(analyticsModeFilter);
       if (isBldAnalytics) {
         const modeLabel = analyticsModeFilter === 'corners' ? '3BLD Corners' : analyticsModeFilter === 'edges' ? '3BLD Edges' : '3BLD Full';
         const analyzedBld = filteredSolves.filter(s => s.penalty !== 'DNF').map(analyzeSolve3BLD).filter(Boolean);
+        const gyroBld = analyzedBld.filter(r => r.usedGyro);
+        const showRot = gyroOn || gyroBld.length > 0;
+        const colSpan = showRot ? 6 : 5;
         document.getElementById('an-cfop-count').textContent = `${analyzedBld.length} analyzed`;
         if (!analyzedBld.length) {
+          applyRotKpiVisibility(showRot, 0, 0, 0);
           if (anTitle) anTitle.textContent = `Average ${modeLabel} Breakdown`;
           if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
           document.getElementById('an-avg-flow').textContent = '-';
           document.getElementById('an-avg-pause').textContent = '-';
           document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
           document.getElementById('an-cfop-overview').style.display = 'none';
-          document.getElementById('an-cfop-tbody').innerHTML = `<tr><td colspan="5" class="empty-state" style="padding:14px;">Complete a ${modeLabel} solve to see phase analytics.</td></tr>`;
+          document.getElementById('an-cfop-tbody').innerHTML = `<tr><td colspan="${colSpan}" class="empty-state" style="padding:14px;">Complete a ${modeLabel} solve to see phase analytics.</td></tr>`;
           return;
         }
         document.getElementById('an-cfop-overview').style.display = 'grid';
         const cnt = analyzedBld.length;
+        const gCnt = gyroBld.length;
         const avgFlow = Math.round(analyzedBld.reduce((a, r) => a + r.flowIndex, 0) / cnt);
         const avgPause = analyzedBld.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
         const avgMoves = analyzedBld.reduce((a, r) => a + r.totalMoves, 0) / cnt;
         const avgTps = analyzedBld.reduce((a, r) => a + r.execTps, 0) / cnt;
         const avgTotal = analyzedBld.reduce((a, r) => a + r.totalTimeMs, 0) / cnt;
+        const avgRot = gCnt > 0 ? gyroBld.reduce((a, r) => a + (r.totalRotations || 0), 0) / gCnt : 0;
 
+        applyRotKpiVisibility(showRot, gCnt, cnt, avgRot);
         if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
         document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
         document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
-        document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
+        document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS${gCnt > 0 ? ` · ${avgRot.toFixed(1)} rot` : ''}`;
 
         let summaryPhases;
         if (analyticsModeFilter === '3bld') {
@@ -8893,7 +9011,10 @@
             const moveCount = matches.reduce((a, p) => a + p.moveCount, 0) / cnt;
             const pauseMs = matches.reduce((a, p) => a + p.pauseMs, 0) / cnt;
             const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
-            return { label, color, timeMs, moveCount, pauseMs, tps, pct: avgTotal > 0 ? (timeMs / avgTotal) * 100 : 0 };
+            const rotAvg = (key !== 'memo' && gCnt > 0)
+              ? gyroBld.reduce((a, r) => a + (r.phases.find(p => p.key === key)?.rotCount || 0), 0) / gCnt
+              : null;
+            return { label, color, timeMs, moveCount, rotAvg, pauseMs, tps, pct: avgTotal > 0 ? (timeMs / avgTotal) * 100 : 0 };
           };
           summaryPhases = [
             avgByKey('memo', 'Memo', '#a855f7'),
@@ -8907,8 +9028,8 @@
           const avgExec = analyzedBld.reduce((a, r) => a + r.execMs, 0) / cnt;
           const execColor = analyticsModeFilter === 'corners' ? '#818cf8' : '#14b8a6';
           summaryPhases = [
-            { label: 'Memo', color: '#a855f7', timeMs: avgMemo, pct: (avgMemo / avgTotal) * 100, moveCount: 0, tps: 0, pauseMs: 0 },
-            { label: 'Exec', color: execColor, timeMs: avgExec, pct: (avgExec / avgTotal) * 100, moveCount: avgMoves, tps: avgTps, pauseMs: avgPause }
+            { label: 'Memo', color: '#a855f7', timeMs: avgMemo, pct: (avgMemo / avgTotal) * 100, moveCount: 0, rotAvg: null, tps: 0, pauseMs: 0 },
+            { label: 'Exec', color: execColor, timeMs: avgExec, pct: (avgExec / avgTotal) * 100, moveCount: avgMoves, rotAvg: gCnt > 0 ? avgRot : null, tps: avgTps, pauseMs: avgPause }
           ];
         }
 
@@ -8919,6 +9040,7 @@
             <td style="white-space:nowrap;"><span style="display:inline-flex; align-items:center; gap:6px; font-weight:600;"><span class="cfop-dot" style="background:${p.color};"></span>${p.label}</span></td>
             <td style="font-family:var(--font-mono); white-space:nowrap;">${formatTime(p.timeMs)}s <span style="color:var(--text-dim);">(${Math.round(p.pct)}%)</span></td>
             <td style="font-family:var(--font-mono);">${p.moveCount ? p.moveCount.toFixed(1) : '—'}</td>
+            ${showRot ? `<td style="font-family:var(--font-mono); color:var(--teal);">${p.rotAvg !== null ? p.rotAvg.toFixed(1) : '—'}</td>` : ''}
             <td style="font-family:var(--font-mono);">${p.tps ? p.tps.toFixed(2) : '—'}</td>
             <td style="font-family:var(--font-mono); color:var(--text-muted);">${p.pauseMs ? formatTime(p.pauseMs) + 's' : '—'}</td>
           </tr>
@@ -8927,6 +9049,7 @@
             <td style="white-space:nowrap; font-weight:700; color:var(--text);">Total (Whole Solve)</td>
             <td style="font-family:var(--font-mono); font-weight:700; white-space:nowrap;">${formatTime(avgTotal)}s <span style="color:var(--text-dim);">(100%)</span></td>
             <td style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">${avgMoves.toFixed(1)}</td>
+            ${showRot ? `<td style="font-family:var(--font-mono); font-weight:700; color:var(--teal);">${gCnt > 0 ? avgRot.toFixed(1) : '—'}</td>` : ''}
             <td style="font-family:var(--font-mono); font-weight:700;">${avgTps.toFixed(2)}</td>
             <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-muted);">${formatTime(avgPause)}s</td>
           </tr>
@@ -8942,38 +9065,46 @@
         if (res) analyzed.push(res);
       }
 
+      const gyroCfop = analyzed.filter(r => r.usedGyro);
+      const showRot = gyroOn || gyroCfop.length > 0;
+      const colSpan = showRot ? 6 : 5;
       document.getElementById('an-cfop-count').textContent = `${analyzed.length} analyzed`;
 
       if (!analyzed.length) {
+        applyRotKpiVisibility(showRot, 0, 0, 0);
         if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
         document.getElementById('an-avg-flow').textContent = '-';
         document.getElementById('an-avg-pause').textContent = '-';
         document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
         document.getElementById('an-cfop-overview').style.display = 'none';
-        document.getElementById('an-cfop-tbody').innerHTML = '<tr><td colspan="5" class="empty-state" style="padding:14px;">Complete a solve to see CFOP phase analytics.</td></tr>';
+        document.getElementById('an-cfop-tbody').innerHTML = `<tr><td colspan="${colSpan}" class="empty-state" style="padding:14px;">Complete a solve to see CFOP phase analytics.</td></tr>`;
         return;
       }
 
       document.getElementById('an-cfop-overview').style.display = 'grid';
       const cnt = analyzed.length;
+      const gCnt = gyroCfop.length;
       const avgFlow = Math.round(analyzed.reduce((a, r) => a + r.flowIndex, 0) / cnt);
       const avgPause = analyzed.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
       const avgMoves = analyzed.reduce((a, r) => a + r.totalMoves, 0) / cnt;
       const avgTps = analyzed.reduce((a, r) => a + r.avgTps, 0) / cnt;
       const avgTotalTime = analyzed.reduce((a, r) => a + r.totalTimeMs, 0) / cnt;
+      const avgRot = gCnt > 0 ? gyroCfop.reduce((a, r) => a + (r.totalRotations || 0), 0) / gCnt : 0;
 
+      applyRotKpiVisibility(showRot, gCnt, cnt, avgRot);
       if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
       document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
       document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
-      document.getElementById('an-avg-tps').textContent = `Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
+      document.getElementById('an-avg-tps').textContent = `Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS${gCnt > 0 ? ` · ${avgRot.toFixed(1)} rot` : ''}`;
 
       const avgPhases = CFOP_PHASE_META.map((meta, pIdx) => {
         const timeMs = analyzed.reduce((a, r) => a + r.phases[pIdx].timeMs, 0) / cnt;
         const moveCount = analyzed.reduce((a, r) => a + r.phases[pIdx].moveCount, 0) / cnt;
         const pauseMs = analyzed.reduce((a, r) => a + r.phases[pIdx].pauseMs, 0) / cnt;
+        const rotAvg = gCnt > 0 ? gyroCfop.reduce((a, r) => a + (r.phases[pIdx].rotCount || 0), 0) / gCnt : null;
         const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
         const pct = avgTotalTime > 0 ? (timeMs / avgTotalTime) * 100 : 0;
-        return { ...meta, timeMs, moveCount, pauseMs, tps, pct };
+        return { ...meta, timeMs, moveCount, rotAvg, pauseMs, tps, pct };
       });
 
       document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(avgPhases, `${formatTime(avgTotalTime)}s`, `Flow ${avgFlow}%`);
@@ -8988,6 +9119,7 @@
           </td>
           <td style="font-family:var(--font-mono); white-space:nowrap;">${formatTime(p.timeMs)}s <span style="color:var(--text-dim);">(${Math.round(p.pct)}%)</span></td>
           <td style="font-family:var(--font-mono);">${p.moveCount.toFixed(1)}</td>
+          ${showRot ? `<td style="font-family:var(--font-mono); color:var(--teal);">${p.rotAvg !== null ? p.rotAvg.toFixed(1) : '—'}</td>` : ''}
           <td style="font-family:var(--font-mono);">${p.tps.toFixed(2)}</td>
           <td style="font-family:var(--font-mono); color:var(--text-muted);">${formatTime(p.pauseMs)}s</td>
         </tr>
@@ -8996,6 +9128,7 @@
           <td style="white-space:nowrap; font-weight:700; color:var(--text);">Total (Whole Solve)</td>
           <td style="font-family:var(--font-mono); font-weight:700; white-space:nowrap;">${formatTime(avgTotalTime)}s <span style="color:var(--text-dim);">(100%)</span></td>
           <td style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">${avgMoves.toFixed(1)}</td>
+          ${showRot ? `<td style="font-family:var(--font-mono); font-weight:700; color:var(--teal);">${gCnt > 0 ? avgRot.toFixed(1) : '—'}</td>` : ''}
           <td style="font-family:var(--font-mono); font-weight:700;">${avgTps.toFixed(2)}</td>
           <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-muted);">${formatTime(avgPause)}s</td>
         </tr>
@@ -9077,11 +9210,13 @@
         const eff = getEffectiveTimeMs(slv);
         const isPb = pbByMode[mk] !== null && eff === pbByMode[mk];
         const isFav = !!slv.favorite;
-        const normMv = getNormalizedSolveMoves(slv, user.settings).length;
+        const summary = getSolveMoveAndRotSummary(slv, user.settings);
+        const normMv = summary.moves;
         const tps = (normMv / Math.max(0.01, (slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs) / 1000)).toFixed(2);
+        const rotInline = summary.usedGyro ? ` <span style="color:var(--teal);">· ${summary.rotations}r</span>` : '';
         const metaText = slv.is3BLD
-          ? `${getSolveModeBadgeHtml(slv, true)}${formatTime(slv.memoTimeMs)}/${formatTime(slv.execTimeMs)}`
-          : `${normMv}m · ${tps}`;
+          ? `${getSolveModeBadgeHtml(slv, true)}${formatTime(slv.memoTimeMs)}/${formatTime(slv.execTimeMs)}${rotInline}`
+          : `${normMv}m · ${tps}${rotInline}`;
 
         const row = document.createElement('div');
         row.className = 'solve-item';
@@ -9289,9 +9424,11 @@
 
       ranked.forEach((item, idx) => {
         const rank = idx + 1;
-        const mv = getNormalizedSolveMoves(item.solve, activeSettings).length;
+        const summary = getSolveMoveAndRotSummary(item.solve, activeSettings);
+        const mv = summary.moves;
         const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
+        const rotInline = summary.usedGyro ? ` <span style="color:var(--teal);">· ${summary.rotations}r</span>` : '';
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
         const dateStr = new Date(item.solve.date).toLocaleDateString();
         const actionsHtml = renderSolveActionsHtml(item.solve);
@@ -9304,7 +9441,7 @@
           <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}</td>
           ${hideUser ? '' : `<td><span class="badge badge-accent">${escapeHtml(item.userName)}</span></td>`}
           ${hideSession ? '' : `<td class="col-session" style="color:var(--text-muted);">${escapeHtml(item.sessionName)}</td>`}
-          <td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}</td>
+          <td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}${rotInline}</td>
           <td class="col-date" style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono);">${dateStr}</td>
           <td style="text-align:right; white-space:nowrap;">${actionsHtml}</td>
         `;
@@ -9328,7 +9465,7 @@
             </div>
             <div class="top100-card-meta">
               <span class="top100-card-tags">${contextParts.join('')}</span>
-              <span>${mv}m · ${tps} · <span style="color:var(--text-dim);">${dateStr}</span></span>
+              <span>${mv}m · ${tps}${rotInline} · <span style="color:var(--text-dim);">${dateStr}</span></span>
             </div>
           `;
           card.onclick = (e) => handleTop100Action(e, item, rank);
@@ -9790,9 +9927,10 @@
     function exportSessionCSV() {
       const user = getActiveUser();
       const session = getActiveSession();
-      const rows = [['Index', 'Mode', 'Time', 'TimeMs', 'MemoMs', 'ExecMs', 'Penalty', 'Moves', 'TPS', 'Date', 'Scramble']];
+      const rows = [['Index', 'Mode', 'Time', 'TimeMs', 'MemoMs', 'ExecMs', 'Penalty', 'Moves', 'Rotations', 'TPS', 'Date', 'Scramble']];
       session.solves.forEach((s, idx) => {
-        const mv = getNormalizedSolveMoves(s, user.settings).length;
+        const summary = getSolveMoveAndRotSummary(s, user.settings);
+        const mv = summary.moves;
         const denomMs = s.is3BLD ? (s.execTimeMs || s.timeMs) : s.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         rows.push([
@@ -9804,6 +9942,7 @@
           s.is3BLD ? (s.execTimeMs || 0) : '',
           s.penalty,
           mv,
+          summary.usedGyro ? summary.rotations : '',
           tps,
           new Date(s.date).toISOString(),
           `"${(s.scramble || '').replace(/"/g, '""')}"`
@@ -10080,6 +10219,9 @@
       u.settings.gyroEnabled = !u.settings.gyroEnabled;
       saveState();
       applySettingsToApp();
+      if (document.getElementById('modal-analytics')?.classList.contains('open')) {
+        renderSessionAnalyticsModal();
+      }
     };
     document.getElementById('set-gyro-switch').onclick = toggleGyro;
     document.getElementById('bt-gyro-switch').onclick = toggleGyro;
@@ -10174,13 +10316,15 @@
     document.getElementById('detail-copy-btn').onclick = async () => {
       if (!activeDetailContext) return;
       const s = activeDetailContext.solve;
-      const mv = getNormalizedSolveMoves(s, getActiveUser().settings).length;
+      const summary = getSolveMoveAndRotSummary(s, getActiveUser().settings);
+      const mv = summary.moves;
       const denomMs = s.is3BLD ? (s.execTimeMs || s.timeMs) : s.timeMs;
       const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
       const modeTag = s.is3BLD ? (s.bldType === 'corners' ? '3BLD Corners' : s.bldType === 'edges' ? '3BLD Edges' : '3BLD Full') : '3×3';
       const bldPart = s.is3BLD ? ` [Memo ${formatTime(s.memoTimeMs)}s · Exec ${formatTime(s.execTimeMs)}s]` : '';
-      const summary = `Smart Cube ${modeTag}: ${formatSolveTime(s)}${bldPart} (${mv} moves, ${tps} TPS) | Scramble: ${s.scramble}`;
-      const ok = await copyTextToClipboard(summary);
+      const rotPart = summary.usedGyro ? `, ${summary.rotations} rot` : '';
+      const summaryText = `Smart Cube ${modeTag}: ${formatSolveTime(s)}${bldPart} (${mv} moves${rotPart}, ${tps} TPS) | Scramble: ${s.scramble}`;
+      const ok = await copyTextToClipboard(summaryText);
       showToast(ok ? 'Solve summary copied' : 'Copy failed', ok ? 'success' : 'error');
     };
     document.getElementById('detail-delete-btn').onclick = async () => {
