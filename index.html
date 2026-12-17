@@ -1972,7 +1972,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.8</span>
+        <span class="version-tag" id="header-version">v1.4.9</span>
       </div>
 
       <div class="header-actions">
@@ -2724,7 +2724,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.9</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2769,7 +2769,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.8';
+    const APP_VERSION = 'v1.4.9';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5164,6 +5164,7 @@
     }
 
     async function resetPhysicalAndVirtualCube() {
+      if (replayState.active) exitReplay();
       if (btState.conn) {
         try {
           await btState.conn.sendCubeCommand({ type: 'REQUEST_RESET' });
@@ -5691,6 +5692,7 @@
       });
 
       fitDesktopScrambleFont();
+      requestAnimationFrame(fitDesktopScrambleFont);
     }
 
     /* Inspection Logic */
@@ -5809,9 +5811,10 @@
       const getLiveMoveCount = () => {
         if (timerState.moves.length !== cachedRawLen) {
           cachedRawLen = timerState.moves.length;
-          const curSettings = getActiveUser().settings;
-          const flickWin = curSettings.doubleFlickWindowMs || 160;
-          cachedNormLen = normalizeMoves(timerState.moves, flickWin, getSliceDetectOptions(curSettings)).length;
+          cachedNormLen = getNormalizedSolveMoves(
+            { is3BLD: is3BLDExec, moves: timerState.moves },
+            getActiveUser().settings
+          ).length;
         }
         return cachedNormLen;
       };
@@ -6073,6 +6076,19 @@
         statusEl.className = 'timer-status';
         dispEl.textContent = lastSolve ? formatSolveTime(lastSolve) : '0.00';
         dispEl.className = 'timer-display';
+        if (lastSolve) {
+          const norm = getNormalizedSolveMoves(lastSolve, s);
+          if (lastSolve.is3BLD) {
+            const execSec = Math.max(0.01, (lastSolve.execTimeMs || 1) / 1000);
+            const execTps = lastSolve.execTimeMs > 0 ? (norm.length / execSec).toFixed(2) : '0.00';
+            metricsEl.textContent = `Memo ${formatTime(lastSolve.memoTimeMs)}s · Exec ${formatTime(lastSolve.execTimeMs)}s · ${norm.length}m (${execTps} TPS)`;
+          } else {
+            const sec = Math.max(0.01, lastSolve.timeMs / 1000);
+            metricsEl.textContent = `${norm.length} moves · ${(norm.length / sec).toFixed(2)} TPS`;
+          }
+        } else {
+          metricsEl.textContent = '0 moves · 0.00 TPS';
+        }
       }
 
       updateDesktopTimerFont();
@@ -6090,6 +6106,7 @@
       playing: false,
       speed: 1,
       useGyro: false,
+      gyroStartInv: null,
       currentIndex: 0,
       memoOffsetMs: 0,
       execDurationMs: 0,
@@ -6249,36 +6266,39 @@
       const t = replayState.currentExecMs;
       if (t <= frames[0][0]) {
         _replayGyroOut.set(frames[0][1], frames[0][2], frames[0][3], frames[0][4]).normalize();
-        cube3d.setReplayGyroQuaternion(_replayGyroOut);
-        return;
+      } else {
+        const last = frames[frames.length - 1];
+        if (t >= last[0]) {
+          _replayGyroOut.set(last[1], last[2], last[3], last[4]).normalize();
+        } else {
+          // Binary search bracketing frames
+          let lo = 0, hi = frames.length - 1;
+          while (lo + 1 < hi) {
+            const mid = (lo + hi) >> 1;
+            if (frames[mid][0] <= t) lo = mid;
+            else hi = mid;
+          }
+          const f0 = frames[lo], f1 = frames[hi];
+          const span = Math.max(1, f1[0] - f0[0]);
+          const alpha = Math.max(0, Math.min(1, (t - f0[0]) / span));
+          _replayGyroA.set(f0[1], f0[2], f0[3], f0[4]);
+          _replayGyroB.set(f1[1], f1[2], f1[3], f1[4]);
+          if (_replayGyroA.dot(_replayGyroB) < 0) {
+            _replayGyroB.set(-_replayGyroB.x, -_replayGyroB.y, -_replayGyroB.z, -_replayGyroB.w);
+          }
+          _replayGyroOut.slerpQuaternions(_replayGyroA, _replayGyroB, alpha).normalize();
+        }
       }
-      const last = frames[frames.length - 1];
-      if (t >= last[0]) {
-        _replayGyroOut.set(last[1], last[2], last[3], last[4]).normalize();
-        cube3d.setReplayGyroQuaternion(_replayGyroOut);
-        return;
+      // Normalize relative to t=0 frame so Replay always starts cleanly in the chosen orientation
+      if (replayState.gyroStartInv) {
+        _replayGyroOut.premultiply(replayState.gyroStartInv).normalize();
       }
-      // Binary search bracketing frames
-      let lo = 0, hi = frames.length - 1;
-      while (lo + 1 < hi) {
-        const mid = (lo + hi) >> 1;
-        if (frames[mid][0] <= t) lo = mid;
-        else hi = mid;
-      }
-      const f0 = frames[lo], f1 = frames[hi];
-      const span = Math.max(1, f1[0] - f0[0]);
-      const alpha = Math.max(0, Math.min(1, (t - f0[0]) / span));
-      _replayGyroA.set(f0[1], f0[2], f0[3], f0[4]);
-      _replayGyroB.set(f1[1], f1[2], f1[3], f1[4]);
-      if (_replayGyroA.dot(_replayGyroB) < 0) {
-        _replayGyroB.set(-_replayGyroB.x, -_replayGyroB.y, -_replayGyroB.z, -_replayGyroB.w);
-      }
-      _replayGyroOut.slerpQuaternions(_replayGyroA, _replayGyroB, alpha).normalize();
       cube3d.setReplayGyroQuaternion(_replayGyroOut);
     }
 
     function refreshReplaySteps() {
       if (!replayState.active || !replayState.solve) return;
+      const prevIdx = replayState.currentIndex;
       const prevExec = replayState.currentExecMs;
       const wasPlaying = replayState.playing;
       if (wasPlaying) toggleReplayPlay();
@@ -6294,9 +6314,11 @@
       scrubber.max = String(replayState.steps.length);
 
       let newIdx = 0;
-      for (let i = 0; i < replayState.steps.length; i++) {
-        if ((replayState.steps[i].t || 0) <= prevExec) newIdx = i + 1;
-        else break;
+      if (prevIdx > 0) {
+        for (let i = 0; i < replayState.steps.length; i++) {
+          if ((replayState.steps[i].t || 0) <= prevExec) newIdx = i + 1;
+          else break;
+        }
       }
       replayJumpTo(newIdx, false);
     }
@@ -6324,6 +6346,9 @@
       replayState.steps = buildReplaySteps(solve);
       replayState.playing = false;
       replayState.useGyro = hasGyro;
+      replayState.gyroStartInv = hasGyro
+        ? new THREE.Quaternion(solve.gyro[0][1], solve.gyro[0][2], solve.gyro[0][3], solve.gyro[0][4]).normalize().invert()
+        : null;
       replayState.currentIndex = 0;
       replayState.memoOffsetMs = memoOffsetMs;
       replayState.execDurationMs = execDurationMs;
@@ -6342,6 +6367,7 @@
       document.getElementById('cube-card-title').textContent = '3D Solve Replay';
       document.getElementById('replay-mode-badge').style.display = 'inline-flex';
       document.getElementById('btn-exit-replay').style.display = 'inline-flex';
+      document.getElementById('btn-reset-solved').style.display = 'none';
       document.getElementById('replay-panel').classList.add('active');
       document.getElementById('replay-play-btn').textContent = 'Play';
 
@@ -6378,6 +6404,7 @@
       replayState.solve = null;
       replayState.steps = [];
       replayState.useGyro = false;
+      replayState.gyroStartInv = null;
       replayState.pages = [];
       replayState.pageKey = '';
       replayState.renderedPageIdx = -1;
@@ -6390,6 +6417,7 @@
       document.getElementById('cube-card-title').textContent = 'Live 3D Cube';
       document.getElementById('replay-mode-badge').style.display = 'none';
       document.getElementById('btn-exit-replay').style.display = 'none';
+      document.getElementById('btn-reset-solved').style.display = 'inline-flex';
       document.getElementById('replay-panel').classList.remove('active');
       const gyroBtn = document.getElementById('replay-gyro-btn');
       if (gyroBtn) gyroBtn.style.display = 'none';
@@ -7413,14 +7441,23 @@
       const orientedTopFace = CROSS_TO_TOP_FACE[best.def.face] || 'yellow';
       const orientedMoves = remapMovesForTopFace(rawMoves, orientedTopFace);
 
-      const rawSlices = [
-        orientedMoves.slice(0, crossEnd),
-        orientedMoves.slice(crossEnd, f2lEnd),
-        orientedMoves.slice(f2lEnd, ollEnd),
-        orientedMoves.slice(ollEnd, n)
+      // Normalize the entire solve once so double-flicks & M-core tracking carry seamlessly across OLL -> PLL
+      const allNorm = normalizeMoves(orientedMoves, flickWin, { trackMCore: true, ...sliceOpts });
+      const normSlices = [[], [], [], []];
+      for (const item of allNorm) {
+        if (item.rawEnd < crossEnd) normSlices[0].push(item);
+        else if (item.rawEnd < f2lEnd) normSlices[1].push(item);
+        else if (item.rawEnd < ollEnd) normSlices[2].push(item);
+        else normSlices[3].push(item);
+      }
+
+      const rawEndTimes = [
+        crossEnd > 0 ? (orientedMoves[crossEnd - 1]?.t ?? 0) : 0,
+        f2lEnd > crossEnd ? (orientedMoves[f2lEnd - 1]?.t ?? 0) : null,
+        ollEnd > f2lEnd ? (orientedMoves[ollEnd - 1]?.t ?? 0) : null,
+        totalTimeMs
       ];
 
-      const allNorm = normalizeMoves(orientedMoves, flickWin, { trackMCore: true, ...sliceOpts });
       const allGaps = [];
       let totalPauseMs = 0;
       for (let i = 1; i < allNorm.length; i++) {
@@ -7442,12 +7479,13 @@
 
       let prevEndTime = 0;
       const phases = CFOP_PHASE_META.map((meta, idx) => {
-        const slice = rawSlices[idx];
-        const normSlice = normalizeMoves(slice, flickWin, { trackMCore: true, ...sliceOpts });
+        const normSlice = normSlices[idx];
         const isLast = idx === 3;
         const endTime = isLast
           ? totalTimeMs
-          : (slice.length > 0 ? slice[slice.length - 1].t : prevEndTime);
+          : (normSlice.length > 0
+              ? normSlice[normSlice.length - 1].t
+              : (rawEndTimes[idx] !== null ? Math.max(prevEndTime, rawEndTimes[idx]) : prevEndTime));
         const phaseTimeMs = Math.max(0, endTime - prevEndTime);
 
         let pauseMs = 0;
@@ -8290,7 +8328,8 @@
       const allRanked = getAllValidSolvesRanked('all', modeKey);
       const rankIdx = allRanked.findIndex(item => item.solve.id === solve.id);
 
-      const mv = getNormalizedSolveMoves(solve, user.settings).length;
+      const cfopPre = !solve.is3BLD ? analyzeSolveCFOP(solve) : null;
+      const mv = cfopPre ? cfopPre.totalMoves : getNormalizedSolveMoves(solve, user.settings).length;
       const denomMs = solve.is3BLD ? (solve.execTimeMs || solve.timeMs) : solve.timeMs;
       const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
       const hasGyro = Array.isArray(solve.gyro) && solve.gyro.length >= 2;
@@ -8458,6 +8497,8 @@
       return Math.max(min, Math.min(max, v));
     }
 
+    let desktopLayoutRafId = null;
+
     function fitDesktopScrambleFont() {
       const movesEl = document.getElementById('scramble-moves');
       const rowEl = movesEl?.parentElement;
@@ -8469,18 +8510,17 @@
         return;
       }
 
-      const availW = rowEl.clientWidth - 4;
-      const availH = rowEl.clientHeight - 4;
-      if (availW <= 40 || availH <= 18) return;
+      const availW = rowEl.clientWidth;
+      const availH = rowEl.clientHeight - 2;
+      if (availW <= 40 || availH <= 16 || !movesEl.children.length) return;
 
-      // Upper cap scales nicely with bar height (14..38px)
-      const barH = barEl.clientHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight;
-      const maxFs = Math.round(clampNum((barH - 42) * 0.42, 16, 38));
+      // Scale max font size dynamically with available row height (16..64px)
+      const maxFs = Math.round(clampNum(availH * 0.48, 16, 64));
       const minFs = 11;
 
       const fitsAt = (fs) => {
         movesEl.style.fontSize = `${fs}px`;
-        return movesEl.scrollHeight <= availH + 1 && movesEl.scrollWidth <= availW + 1;
+        return movesEl.scrollHeight <= availH + 1 && movesEl.scrollWidth <= movesEl.clientWidth + 1;
       };
 
       let best = minFs;
@@ -8496,6 +8536,7 @@
       }
       movesEl.style.fontSize = '';
       document.documentElement.style.setProperty('--desk-scramble-fs', `${best}px`);
+      rowEl.scrollTop = 0;
     }
 
     function updateDesktopTimerFont() {
@@ -8553,7 +8594,9 @@
         }
       }
 
-      requestAnimationFrame(() => {
+      if (desktopLayoutRafId) cancelAnimationFrame(desktopLayoutRafId);
+      desktopLayoutRafId = requestAnimationFrame(() => {
+        desktopLayoutRafId = null;
         fitDesktopScrambleFont();
         updateDesktopTimerFont();
         if (typeof cube3d !== 'undefined' && cube3d) cube3d._resize();
@@ -9249,14 +9292,12 @@
     document.getElementById('set-replay-top').onchange = (e) => {
       getActiveUser().settings.replayTopFace = e.target.value;
       saveState();
-      if (replayState.active && !replayState.solve?.is3BLD) {
-        refreshReplaySteps();
-      }
       refreshMoveNormalizationViews();
     };
 
     const refreshMoveNormalizationViews = () => {
       renderAllStatsAndSolves();
+      updateTimerUI();
       if (replayState.active) {
         refreshReplaySteps();
       }
