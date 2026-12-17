@@ -2008,7 +2008,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.2</span>
+        <span class="version-tag" id="header-version">v1.5.3</span>
       </div>
 
       <div class="header-actions">
@@ -2527,7 +2527,7 @@
           <span class="badge" id="analytics-solve-count">0 solves</span>
         </div>
 
-        <div class="analytics-kpi-grid">
+        <div class="analytics-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));">
           <div class="detail-box">
             <div class="micro-label">Session Mean</div>
             <div class="detail-val" id="an-mean">-</div>
@@ -2535,6 +2535,10 @@
           <div class="detail-box">
             <div class="micro-label">Best Single</div>
             <div class="detail-val" style="color:var(--amber);" id="an-pb-single">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">Avg Moves</div>
+            <div class="detail-val" style="color:var(--accent);" id="an-avg-moves">-</div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Avg Flow</div>
@@ -2771,7 +2775,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -2826,7 +2830,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.2';
+    const APP_VERSION = 'v1.5.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3481,6 +3485,15 @@
     function getSolveModeKey(solve) {
       if (!solve || !solve.is3BLD) return '3x3';
       const sub = solve.bldType || 'full';
+      if (sub === 'corners') return 'corners';
+      if (sub === 'edges') return 'edges';
+      return '3bld';
+    }
+
+    function getActiveTimerModeKey() {
+      const s = getActiveUser().settings;
+      if (!s || !s.is3BLDMode) return '3x3';
+      const sub = s.bldSubMode || 'full';
       if (sub === 'corners') return 'corners';
       if (sub === 'edges') return 'edges';
       return '3bld';
@@ -8242,12 +8255,302 @@
     }
 
     let analyticsModeFilter = 'all';
+    let statsModeTab = '3x3';
+    let sessionModeFilter = 'all';
+    let sessionFavFilter = false;
+    let favModalFilter = 'user';
+    let favModalSort = 'newest';
+
+    function getEffectiveTimeMs(solve) {
+      if (!solve || solve.penalty === 'DNF') return Infinity;
+      return solve.timeMs + (solve.penalty === '+2' ? 2000 : 0);
+    }
+
+    function formatTime(ms) {
+      if (ms === null || ms === undefined) return '-';
+      if (ms === Infinity) return 'DNF';
+      const totalSec = ms / 1000;
+      if (totalSec >= 60) {
+        const mins = Math.floor(totalSec / 60);
+        const rem = (totalSec % 60).toFixed(2).padStart(5, '0');
+        return `${mins}:${rem}`;
+      }
+      return totalSec.toFixed(2);
+    }
+
+    function formatSolveTime(solve) {
+      if (!solve) return '-';
+      if (solve.penalty === 'DNF') return 'DNF';
+      const t = formatTime(getEffectiveTimeMs(solve));
+      return solve.penalty === '+2' ? `${t}+` : t;
+    }
+
+    function computeAoN(solvesSlice, n) {
+      if (solvesSlice.length < n) return null;
+      const trim = Math.ceil(n * 0.05);
+      const vals = solvesSlice.map(getEffectiveTimeMs).sort((a, b) => a - b);
+      const middle = vals.slice(trim, n - trim);
+      if (middle.some(v => v === Infinity)) return Infinity;
+      const sum = middle.reduce((acc, v) => acc + v, 0);
+      return sum / middle.length;
+    }
 
     function computeMo3(solvesSlice) {
       if (solvesSlice.length < 3) return null;
       const vals = solvesSlice.map(getEffectiveTimeMs);
       if (vals.some(v => v === Infinity)) return Infinity;
       return (vals[0] + vals[1] + vals[2]) / 3;
+    }
+
+    function computeSessionStats(solves) {
+      const len = solves.length;
+      const curSingle = len ? getEffectiveTimeMs(solves[len - 1]) : null;
+      let pbSingle = null;
+      let validSum = 0;
+      let validCount = 0;
+
+      for (const s of solves) {
+        const t = getEffectiveTimeMs(s);
+        if (t !== Infinity) {
+          validSum += t;
+          validCount++;
+          if (pbSingle === null || t < pbSingle) pbSingle = t;
+        }
+      }
+
+      const calcMo3 = () => {
+        if (len < 3) return { cur: null, pb: null };
+        const cur = computeMo3(solves.slice(len - 3));
+        let pb = null;
+        for (let i = 0; i <= len - 3; i++) {
+          const val = computeMo3(solves.slice(i, i + 3));
+          if (val !== null && (pb === null || val < pb)) pb = val;
+        }
+        return { cur, pb };
+      };
+
+      const calcMetric = (n) => {
+        if (len < n) return { cur: null, pb: null };
+        const cur = computeAoN(solves.slice(len - n), n);
+        let pb = null;
+        for (let i = 0; i <= len - n; i++) {
+          const val = computeAoN(solves.slice(i, i + n), n);
+          if (val !== null && (pb === null || val < pb)) pb = val;
+        }
+        return { cur, pb };
+      };
+
+      return {
+        count: len,
+        mean: validCount ? validSum / validCount : null,
+        curSingle,
+        pbSingle,
+        mo3: calcMo3(),
+        ao5: calcMetric(5),
+        ao12: calcMetric(12),
+        ao50: calcMetric(50),
+        ao100: calcMetric(100)
+      };
+    }
+
+    function getAllValidSolvesRanked(filter = 'all', mode = '3x3') {
+      const list = [];
+      const activeUser = getActiveUser();
+      const activeSession = getActiveSession();
+
+      for (const u of appState.users) {
+        if (filter === 'user' && u.id !== activeUser.id) continue;
+        for (const s of u.sessions) {
+          if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
+          for (const slv of s.solves) {
+            if (mode !== 'all' && getSolveModeKey(slv) !== mode) continue;
+            const eff = getEffectiveTimeMs(slv);
+            if (eff === Infinity) continue;
+            list.push({
+              solve: slv,
+              effectiveMs: eff,
+              userId: u.id,
+              userName: u.name,
+              sessionId: s.id,
+              sessionName: s.name
+            });
+          }
+        }
+      }
+
+      list.sort((a, b) => a.effectiveMs - b.effectiveMs || a.solve.date - b.solve.date);
+      return list;
+    }
+
+    function renderSparkline(solves) {
+      const svg = document.getElementById('sparkline-svg');
+      if (!svg) return;
+      const recent = solves.slice(-30).map((s, idx) => ({ t: getEffectiveTimeMs(s), idx })).filter(x => x.t !== Infinity);
+      if (recent.length < 2) {
+        svg.innerHTML = '<text x="140" y="27" text-anchor="middle" fill="#5d6e87" font-size="10">Complete 2+ solves for trend</text>';
+        return;
+      }
+
+      const w = 280;
+      const h = 46;
+      const padX = 6;
+      const padY = 6;
+      const minT = Math.min(...recent.map(r => r.t));
+      const maxT = Math.max(...recent.map(r => r.t));
+      const range = Math.max(100, maxT - minT);
+
+      const pts = recent.map((r, i) => {
+        const x = padX + (i / (recent.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((r.t - minT) / range) * (h - padY * 2);
+        return { x, y, t: r.t };
+      });
+
+      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
+
+      let runningMin = Infinity;
+      let pbDots = '';
+      for (const p of pts) {
+        if (p.t < runningMin) {
+          runningMin = p.t;
+          pbDots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.7" fill="#f59e0b" />`;
+        }
+      }
+
+      svg.innerHTML = `
+        <polygon points="${area}" fill="rgba(56,189,248,0.12)" />
+        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
+        ${pbDots}
+      `;
+    }
+
+    function getFavoriteSolves(filter = 'user', sort = 'newest') {
+      const list = [];
+      const activeUser = getActiveUser();
+      const activeSession = getActiveSession();
+
+      for (const u of appState.users) {
+        if (filter === 'user' && u.id !== activeUser.id) continue;
+        for (const s of u.sessions) {
+          if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
+          for (const slv of s.solves) {
+            if (!slv.favorite) continue;
+            list.push({
+              solve: slv,
+              effectiveMs: getEffectiveTimeMs(slv),
+              userId: u.id,
+              userName: u.name,
+              sessionId: s.id,
+              sessionName: s.name
+            });
+          }
+        }
+      }
+
+      if (sort === 'fastest') {
+        list.sort((a, b) => a.effectiveMs - b.effectiveMs || b.solve.date - a.solve.date);
+      } else {
+        list.sort((a, b) => (b.solve.date || 0) - (a.solve.date || 0));
+      }
+      return list;
+    }
+
+    function updateDetailFavButton(solve) {
+      const btn = document.getElementById('detail-fav-btn');
+      const lbl = document.getElementById('detail-fav-label');
+      if (!btn || !lbl) return;
+      const isFav = !!solve?.favorite;
+      btn.classList.toggle('btn-rose', isFav);
+      lbl.textContent = isFav ? 'Favorited' : 'Favorite';
+      const svg = btn.querySelector('svg');
+      if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
+    }
+
+    function toggleSolveFavorite(solve) {
+      if (!solve) return;
+      solve.favorite = !solve.favorite;
+      saveState();
+      renderAllStatsAndSolves();
+      updateTimerUI();
+      if (activeDetailContext && activeDetailContext.solve?.id === solve.id) {
+        updateDetailFavButton(solve);
+      }
+      if (document.getElementById('modal-favorites')?.classList.contains('open')) {
+        renderFavoritesModal();
+      }
+      if (document.getElementById('modal-top100')?.classList.contains('open')) {
+        renderTop100();
+      }
+    }
+
+    function renderFavoritesModal(filter = favModalFilter, sort = favModalSort) {
+      favModalFilter = filter;
+      favModalSort = sort;
+
+      document.querySelectorAll('#fav-filter-tabs button').forEach(b => {
+        b.classList.toggle('btn-accent', b.dataset.favFilter === filter);
+      });
+      document.querySelectorAll('#fav-sort-seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.favSort === sort);
+      });
+
+      const listEl = document.getElementById('favorites-list');
+      const countEl = document.getElementById('fav-modal-count');
+      if (!listEl) return;
+
+      const items = getFavoriteSolves(filter, sort);
+      if (countEl) countEl.textContent = String(items.length);
+
+      if (!items.length) {
+        listEl.innerHTML = '<div class="empty-state">No favorite solves yet.</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      const activeSettings = getActiveUser().settings;
+      for (const item of items) {
+        const slv = item.solve;
+        const mv = getNormalizedSolveMoves(slv, activeSettings).length;
+        const denomMs = slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs;
+        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
+        const card = document.createElement('div');
+        card.className = 'fav-card';
+        card.innerHTML = `
+          <div class="fav-card-main">
+            <div class="fav-card-top">
+              <span class="fav-card-time">${formatSolveTime(slv)}</span>
+              ${getSolveModeBadgeHtml(slv)}
+              <span class="badge badge-accent">${escapeHtml(item.userName)}</span>
+              <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(item.sessionName)}</span>
+            </div>
+            <div class="fav-card-meta">
+              <span>${mv}m · ${tps} TPS</span>
+              <span>${new Date(slv.date).toLocaleString()}</span>
+            </div>
+          </div>
+          <div class="fav-card-actions">
+            <button class="btn btn-icon btn-sm btn-heart is-fav" data-unfav title="Remove from Favorites">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="btn btn-sm btn-indigo" data-replay-fav>Replay</button>
+          </div>
+        `;
+        card.onclick = (e) => {
+          if (e.target.closest('[data-unfav]')) {
+            e.stopPropagation();
+            toggleSolveFavorite(slv);
+            return;
+          }
+          if (e.target.closest('[data-replay-fav]')) {
+            e.stopPropagation();
+            openReplay(slv);
+            return;
+          }
+          closeModal('modal-favorites');
+          openSolveDetails(slv, item.userId, item.sessionId);
+        };
+        listEl.appendChild(card);
+      }
     }
 
     function renderSessionAnalyticsModal() {
@@ -8293,6 +8596,7 @@
       renderAnalyticsTrendSVG(filteredSolves);
 
       const anTitle = document.getElementById('an-cfop-title');
+      const anAvgMovesEl = document.getElementById('an-avg-moves');
       const isBldAnalytics = ['3bld', 'corners', 'edges'].includes(analyticsModeFilter);
       if (isBldAnalytics) {
         const modeLabel = analyticsModeFilter === 'corners' ? '3BLD Corners' : analyticsModeFilter === 'edges' ? '3BLD Edges' : '3BLD Full';
@@ -8300,6 +8604,7 @@
         document.getElementById('an-cfop-count').textContent = `${analyzedBld.length} analyzed`;
         if (!analyzedBld.length) {
           if (anTitle) anTitle.textContent = `Average ${modeLabel} Breakdown`;
+          if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
           document.getElementById('an-avg-flow').textContent = '-';
           document.getElementById('an-avg-pause').textContent = '-';
           document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
@@ -8315,6 +8620,7 @@
         const avgTps = analyzedBld.reduce((a, r) => a + r.execTps, 0) / cnt;
         const avgTotal = analyzedBld.reduce((a, r) => a + r.totalTimeMs, 0) / cnt;
 
+        if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
         document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
         document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
         document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
@@ -8358,7 +8664,15 @@
             <td style="font-family:var(--font-mono);">${p.tps ? p.tps.toFixed(2) : '—'}</td>
             <td style="font-family:var(--font-mono); color:var(--text-muted);">${p.pauseMs ? formatTime(p.pauseMs) + 's' : '—'}</td>
           </tr>
-        `).join('');
+        `).join('') + `
+          <tr style="border-top: 1px solid var(--border-strong); background: rgba(56, 189, 248, 0.05);">
+            <td style="white-space:nowrap; font-weight:700; color:var(--text);">Total (Whole Solve)</td>
+            <td style="font-family:var(--font-mono); font-weight:700; white-space:nowrap;">${formatTime(avgTotal)}s <span style="color:var(--text-dim);">(100%)</span></td>
+            <td style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">${avgMoves.toFixed(1)}</td>
+            <td style="font-family:var(--font-mono); font-weight:700;">${avgTps.toFixed(2)}</td>
+            <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-muted);">${formatTime(avgPause)}s</td>
+          </tr>
+        `;
         return;
       }
 
@@ -8373,6 +8687,7 @@
       document.getElementById('an-cfop-count').textContent = `${analyzed.length} analyzed`;
 
       if (!analyzed.length) {
+        if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
         document.getElementById('an-avg-flow').textContent = '-';
         document.getElementById('an-avg-pause').textContent = '-';
         document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
@@ -8389,6 +8704,7 @@
       const avgTps = analyzed.reduce((a, r) => a + r.avgTps, 0) / cnt;
       const avgTotalTime = analyzed.reduce((a, r) => a + r.totalTimeMs, 0) / cnt;
 
+      if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
       document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
       document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
       document.getElementById('an-avg-tps').textContent = `Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS`;
@@ -8417,306 +8733,14 @@
           <td style="font-family:var(--font-mono);">${p.tps.toFixed(2)}</td>
           <td style="font-family:var(--font-mono); color:var(--text-muted);">${formatTime(p.pauseMs)}s</td>
         </tr>
-      `).join('');
-    }
-
-    function getEffectiveTimeMs(solve) {
-      if (!solve || solve.penalty === 'DNF') return Infinity;
-      return solve.timeMs + (solve.penalty === '+2' ? 2000 : 0);
-    }
-
-    function formatTime(ms) {
-      if (ms === null || ms === undefined) return '-';
-      if (ms === Infinity) return 'DNF';
-      const totalSec = ms / 1000;
-      if (totalSec >= 60) {
-        const mins = Math.floor(totalSec / 60);
-        const rem = (totalSec % 60).toFixed(2).padStart(5, '0');
-        return `${mins}:${rem}`;
-      }
-      return totalSec.toFixed(2);
-    }
-
-    function formatSolveTime(solve) {
-      if (!solve) return '-';
-      if (solve.penalty === 'DNF') return 'DNF';
-      const t = formatTime(getEffectiveTimeMs(solve));
-      return solve.penalty === '+2' ? `${t}+` : t;
-    }
-
-    function computeAoN(solvesSlice, n) {
-      if (solvesSlice.length < n) return null;
-      const trim = Math.ceil(n * 0.05);
-      const vals = solvesSlice.map(getEffectiveTimeMs).sort((a, b) => a - b);
-      const middle = vals.slice(trim, n - trim);
-      if (middle.some(v => v === Infinity)) return Infinity;
-      const sum = middle.reduce((acc, v) => acc + v, 0);
-      return sum / middle.length;
-    }
-
-    function computeSessionStats(solves) {
-      const len = solves.length;
-      const curSingle = len ? getEffectiveTimeMs(solves[len - 1]) : null;
-      let pbSingle = null;
-      let validSum = 0;
-      let validCount = 0;
-
-      for (const s of solves) {
-        const t = getEffectiveTimeMs(s);
-        if (t !== Infinity) {
-          validSum += t;
-          validCount++;
-          if (pbSingle === null || t < pbSingle) pbSingle = t;
-        }
-      }
-
-      const calcMetric = (n) => {
-        if (len < n) return { cur: null, pb: null };
-        const cur = computeAoN(solves.slice(len - n), n);
-        let pb = null;
-        for (let i = 0; i <= len - n; i++) {
-          const val = computeAoN(solves.slice(i, i + n), n);
-          if (val !== null && (pb === null || val < pb)) pb = val;
-        }
-        return { cur, pb };
-      };
-
-      const calcMo3Metric = () => {
-        if (len < 3) return { cur: null, pb: null };
-        const cur = computeMo3(solves.slice(len - 3));
-        let pb = null;
-        for (let i = 0; i <= len - 3; i++) {
-          const val = computeMo3(solves.slice(i, i + 3));
-          if (val !== null && (pb === null || val < pb)) pb = val;
-        }
-        return { cur, pb };
-      };
-
-      return {
-        count: len,
-        mean: validCount ? validSum / validCount : null,
-        curSingle,
-        pbSingle,
-        mo3: calcMo3Metric(),
-        ao5: calcMetric(5),
-        ao12: calcMetric(12),
-        ao50: calcMetric(50),
-        ao100: calcMetric(100)
-      };
-    }
-
-    function getAllValidSolvesRanked(filter = 'all', mode = '3x3') {
-      const list = [];
-      const activeUser = getActiveUser();
-      const activeSession = getActiveSession();
-
-      for (const u of appState.users) {
-        if (filter === 'user' && u.id !== activeUser.id) continue;
-        for (const s of u.sessions) {
-          if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
-          for (const slv of s.solves) {
-            if (getSolveModeKey(slv) !== mode) continue;
-            const eff = getEffectiveTimeMs(slv);
-            if (eff === Infinity) continue;
-            list.push({
-              solve: slv,
-              effectiveMs: eff,
-              userId: u.id,
-              userName: u.name,
-              sessionId: s.id,
-              sessionName: s.name
-            });
-          }
-        }
-      }
-
-      list.sort((a, b) => a.effectiveMs - b.effectiveMs || a.solve.date - b.solve.date);
-      return list;
-    }
-
-    let statsModeTab = '3x3';
-    let sessionModeFilter = 'all';
-    let sessionFavFilter = false;
-    let favModalFilter = 'user';
-    let favModalSort = 'newest';
-
-    function getActiveTimerModeKey() {
-      const s = getActiveUser().settings;
-      if (!s.is3BLDMode) return '3x3';
-      if (s.bldSubMode === 'corners') return 'corners';
-      if (s.bldSubMode === 'edges') return 'edges';
-      return '3bld';
-    }
-
-    function getFavoriteSolves(filter = 'user', sort = 'newest') {
-      const list = [];
-      const activeUser = getActiveUser();
-      const activeSession = getActiveSession();
-
-      for (const u of appState.users) {
-        if (filter === 'user' && u.id !== activeUser.id) continue;
-        for (const s of u.sessions) {
-          if (filter === 'session' && (u.id !== activeUser.id || s.id !== activeSession.id)) continue;
-          for (const slv of s.solves) {
-            if (!slv.favorite) continue;
-            list.push({
-              solve: slv,
-              effectiveMs: getEffectiveTimeMs(slv),
-              userId: u.id,
-              userName: u.name,
-              sessionId: s.id,
-              sessionName: s.name
-            });
-          }
-        }
-      }
-
-      if (sort === 'fastest') {
-        list.sort((a, b) => a.effectiveMs - b.effectiveMs || b.solve.date - a.solve.date);
-      } else {
-        list.sort((a, b) => b.solve.date - a.solve.date);
-      }
-      return list;
-    }
-
-    function toggleSolveFavorite(solve) {
-      if (!solve) return;
-      solve.favorite = !solve.favorite;
-      saveState();
-      renderAllStatsAndSolves();
-      updateTimerUI();
-      if (activeDetailContext && activeDetailContext.solve.id === solve.id) {
-        updateDetailFavButton(solve);
-      }
-      if (document.getElementById('modal-favorites')?.classList.contains('open')) {
-        renderFavoritesModal();
-      }
-      if (document.getElementById('modal-top100')?.classList.contains('open')) {
-        renderTop100();
-      }
-      showToast(solve.favorite ? 'Added to Favorites' : 'Removed from Favorites', solve.favorite ? 'success' : 'info');
-    }
-
-    function updateDetailFavButton(solve) {
-      const btn = document.getElementById('detail-fav-btn');
-      const lbl = document.getElementById('detail-fav-label');
-      if (!btn || !lbl) return;
-      const isFav = !!solve?.favorite;
-      btn.className = 'btn btn-sm' + (isFav ? ' btn-rose' : '');
-      lbl.textContent = isFav ? 'Favorited' : 'Favorite';
-      const svg = btn.querySelector('svg');
-      if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
-    }
-
-    function renderFavoritesModal(filter = favModalFilter, sort = favModalSort) {
-      favModalFilter = filter;
-      favModalSort = sort;
-
-      document.querySelectorAll('#fav-filter-tabs button').forEach(b => {
-        b.classList.toggle('btn-accent', b.dataset.favFilter === filter);
-      });
-      document.querySelectorAll('#fav-sort-seg button').forEach(b => {
-        b.classList.toggle('active', b.dataset.favSort === sort);
-      });
-
-      const items = getFavoriteSolves(filter, sort);
-      document.getElementById('fav-modal-count').textContent = String(items.length);
-
-      const listEl = document.getElementById('favorites-list');
-      if (!items.length) {
-        listEl.innerHTML = '<div class="empty-state">No favorite solves here yet. Tap the heart icon on any solve to save it.</div>';
-        return;
-      }
-
-      listEl.innerHTML = '';
-      const activeSettings = getActiveUser().settings;
-      for (const item of items) {
-        const slv = item.solve;
-        const mv = getNormalizedSolveMoves(slv, activeSettings).length;
-        const denomMs = slv.is3BLD ? (slv.execTimeMs || slv.timeMs) : slv.timeMs;
-        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
-        const analysis = slv.is3BLD ? analyzeSolve3BLD(slv) : analyzeSolveCFOP(slv);
-        const flowText = analysis ? ` · Flow ${analysis.flowIndex}%` : '';
-        const bldMemoText = slv.is3BLD ? `Memo ${formatTime(slv.memoTimeMs)}s / Exec ${formatTime(slv.execTimeMs)}s · ` : '';
-
-        const card = document.createElement('div');
-        card.className = 'fav-card';
-        card.innerHTML = `
-          <div class="fav-card-main">
-            <div class="fav-card-top">
-              <span class="fav-card-time ${slv.penalty === 'DNF' ? 'dnf' : ''}">${formatSolveTime(slv)}</span>
-              ${getSolveModeBadgeHtml(slv)}
-              <span class="badge badge-accent">${escapeHtml(item.userName)}</span>
-              <span class="badge">${escapeHtml(item.sessionName)}</span>
-            </div>
-            <div class="fav-card-meta">
-              <span>${bldMemoText}${mv}m · ${tps} TPS${flowText}</span>
-              <span style="color:var(--text-dim);">${new Date(slv.date).toLocaleDateString()}</span>
-            </div>
-          </div>
-          <div class="fav-card-actions">
-            <button class="btn btn-icon btn-sm btn-heart is-fav" data-fav-toggle title="Remove from Favorites" style="width:28px;height:28px;">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-            </button>
-            <button class="btn btn-sm btn-indigo" data-fav-replay title="3D Replay">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-              <span class="hide-xs">Replay</span>
-            </button>
-          </div>
-        `;
-        card.onclick = (e) => {
-          if (e.target.closest('[data-fav-toggle]')) {
-            e.stopPropagation();
-            toggleSolveFavorite(slv);
-            return;
-          }
-          if (e.target.closest('[data-fav-replay]')) {
-            e.stopPropagation();
-            openReplay(slv);
-            return;
-          }
-          closeModal('modal-favorites');
-          openSolveDetails(slv, item.userId, item.sessionId);
-        };
-        listEl.appendChild(card);
-      }
-    }
-
-    function renderSparkline(solves) {
-      const svg = document.getElementById('sparkline-svg');
-      const recent = solves.slice(-30).map((s, idx) => ({ t: getEffectiveTimeMs(s), idx })).filter(x => x.t !== Infinity);
-      if (recent.length < 2) {
-        svg.innerHTML = '<text x="140" y="27" text-anchor="middle" fill="#5d6e87" font-size="10">Complete 2+ solves for trend</text>';
-        return;
-      }
-
-      const w = 280, h = 46, padX = 6, padY = 6;
-      const minT = Math.min(...recent.map(r => r.t));
-      const maxT = Math.max(...recent.map(r => r.t));
-      const range = Math.max(100, maxT - minT);
-
-      const pts = recent.map((r, i) => {
-        const x = padX + (i / (recent.length - 1)) * (w - padX * 2);
-        const y = h - padY - ((r.t - minT) / range) * (h - padY * 2);
-        return { x, y, t: r.t };
-      });
-
-      const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const area = `${pts[0].x.toFixed(1)},${h} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${h}`;
-
-      let runningMin = Infinity;
-      let pbDots = '';
-      for (const p of pts) {
-        if (p.t < runningMin) {
-          runningMin = p.t;
-          pbDots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.7" fill="#f59e0b" />`;
-        }
-      }
-
-      svg.innerHTML = `
-        <polygon points="${area}" fill="rgba(56,189,248,0.12)" />
-        <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" />
-        ${pbDots}
+      `).join('') + `
+        <tr style="border-top: 1px solid var(--border-strong); background: rgba(56, 189, 248, 0.05);">
+          <td style="white-space:nowrap; font-weight:700; color:var(--text);">Total (Whole Solve)</td>
+          <td style="font-family:var(--font-mono); font-weight:700; white-space:nowrap;">${formatTime(avgTotalTime)}s <span style="color:var(--text-dim);">(100%)</span></td>
+          <td style="font-family:var(--font-mono); font-weight:700; color:var(--accent);">${avgMoves.toFixed(1)}</td>
+          <td style="font-family:var(--font-mono); font-weight:700;">${avgTps.toFixed(2)}</td>
+          <td style="font-family:var(--font-mono); font-weight:700; color:var(--text-muted);">${formatTime(avgPause)}s</td>
+        </tr>
       `;
     }
 
