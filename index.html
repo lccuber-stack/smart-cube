@@ -1939,7 +1939,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.5</span>
+        <span class="version-tag" id="header-version">v1.4.6</span>
       </div>
 
       <div class="header-actions">
@@ -2676,7 +2676,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.5</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.6</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2721,7 +2721,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.5';
+    const APP_VERSION = 'v1.4.6';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3495,11 +3495,652 @@
     }
 
     /**
-     * Generates a WCA-realistic pure Corners-only scramble (all 12 edges remain solved,
-     * 7-8 corners scrambled) with a single WCA wide orientation move appended via
-     * P^-1 * R * P conjugation so edges stay 100% solved while randomizing orientation.
+     * Self-contained Two-Phase Kociemba Solver (100% offline, exact move & pruning tables
+     * derived directly from CubeEngine) for true uniform Random-State 3BLD Corners-only
+     * and Edges-only scrambles (~14-19 moves including WCA wide orientation move).
      */
-    function generateCornersOnlyScramble() {
+    const KociembaSolver = (() => {
+      const FACE_NAMES = ['U', 'R', 'F', 'D', 'L', 'B'];
+      const MOVE_NAMES_18 = [
+        'U', 'U2', "U'",
+        'R', 'R2', "R'",
+        'F', 'F2', "F'",
+        'D', 'D2', "D'",
+        'L', 'L2', "L'",
+        'B', 'B2', "B'"
+      ];
+      const P2_MOVES = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16]; // U, U2, U', R2, F2, D, D2, D', L2, B2
+      const P2_FACES = [0, 0, 0, 1, 2, 3, 3, 3, 4, 5];
+      const IS_P2_MOVE = new Uint8Array(18);
+      for (const m of P2_MOVES) IS_P2_MOVE[m] = 1;
+
+      // Clockwise corner facelet indices (U/D sticker first) in CubeEngine's 54-facelet layout
+      const CORNER_F = [
+        [8, 9, 20],   // 0: URF
+        [6, 18, 38],  // 1: UFL
+        [0, 36, 47],  // 2: ULB
+        [2, 45, 11],  // 3: UBR
+        [29, 26, 15], // 4: DFR
+        [27, 44, 24], // 5: DLF
+        [33, 53, 42], // 6: DBL
+        [35, 17, 51]  // 7: DRB
+      ];
+      const CORNER_C = [
+        ['U', 'R', 'F'],
+        ['U', 'F', 'L'],
+        ['U', 'L', 'B'],
+        ['U', 'B', 'R'],
+        ['D', 'F', 'R'],
+        ['D', 'L', 'F'],
+        ['D', 'B', 'L'],
+        ['D', 'R', 'B']
+      ];
+
+      // Edge facelet indices (U/D first for 0..7, F/B first for UD-slice 8..11)
+      const EDGE_F = [
+        [5, 10],  // 0: UR
+        [7, 19],  // 1: UF
+        [3, 37],  // 2: UL
+        [1, 46],  // 3: UB
+        [32, 16], // 4: DR
+        [28, 25], // 5: DF
+        [30, 43], // 6: DL
+        [34, 52], // 7: DB
+        [23, 12], // 8: FR
+        [21, 41], // 9: FL
+        [50, 39], // 10: BL
+        [48, 14]  // 11: BR
+      ];
+      const EDGE_C = [
+        ['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'],
+        ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'],
+        ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']
+      ];
+
+      // Binomial coefficients C[n][k] for combinadic UD-slice encoding (0..494)
+      const C = Array.from({ length: 13 }, () => new Int16Array(5));
+      for (let n = 0; n <= 12; n++) {
+        C[n][0] = 1;
+        for (let k = 1; k <= Math.min(n, 4); k++) {
+          C[n][k] = C[n - 1][k - 1] + C[n - 1][k];
+        }
+      }
+
+      let ready = false;
+      let initPromise = null;
+      let MOVES_18 = null;
+      let twistMove = null;
+      let flipMove = null;
+      let sliceMove = null;
+      let cpMove = null;
+      let epMove = null;
+      let spMove = null;
+      let sliceTwistPrun = null;
+      let sliceFlipPrun = null;
+      let sliceCPPrun = null;
+      let sliceEPPrun = null;
+
+      function faceletsToCubie(f) {
+        const cp = new Int8Array(8);
+        const co = new Int8Array(8);
+        const ep = new Int8Array(12);
+        const eo = new Int8Array(12);
+
+        for (let i = 0; i < 8; i++) {
+          const cf = CORNER_F[i];
+          let ori = 0;
+          for (; ori < 3; ori++) {
+            const ch = f[cf[ori]];
+            if (ch === 'U' || ch === 'D') break;
+          }
+          const c0 = f[cf[ori]];
+          const c1 = f[cf[(ori + 1) % 3]];
+          const c2 = f[cf[(ori + 2) % 3]];
+          for (let j = 0; j < 8; j++) {
+            if (CORNER_C[j][0] === c0 && CORNER_C[j][1] === c1 && CORNER_C[j][2] === c2) {
+              cp[i] = j;
+              co[i] = ori;
+              break;
+            }
+          }
+        }
+
+        for (let i = 0; i < 12; i++) {
+          const ef = EDGE_F[i];
+          const e0 = f[ef[0]];
+          const e1 = f[ef[1]];
+          for (let j = 0; j < 12; j++) {
+            if (EDGE_C[j][0] === e0 && EDGE_C[j][1] === e1) {
+              ep[i] = j;
+              eo[i] = 0;
+              break;
+            }
+            if (EDGE_C[j][0] === e1 && EDGE_C[j][1] === e0) {
+              ep[i] = j;
+              eo[i] = 1;
+              break;
+            }
+          }
+        }
+        return { cp, co, ep, eo };
+      }
+
+      function cubieToFacelets(cubie) {
+        const f = SOLVED_FACELETS.split('');
+        for (let i = 0; i < 8; i++) {
+          const c = cubie.cp[i];
+          const ori = cubie.co[i];
+          const cf = CORNER_F[i];
+          const cc = CORNER_C[c];
+          for (let k = 0; k < 3; k++) {
+            f[cf[(k + ori) % 3]] = cc[k];
+          }
+        }
+        for (let i = 0; i < 12; i++) {
+          const e = cubie.ep[i];
+          const ori = cubie.eo[i];
+          const ef = EDGE_F[i];
+          const ec = EDGE_C[e];
+          f[ef[ori]] = ec[0];
+          f[ef[ori ^ 1]] = ec[1];
+        }
+        return f.join('');
+      }
+
+      function mulCubie(a, b) {
+        const cp = new Int8Array(8);
+        const co = new Int8Array(8);
+        const ep = new Int8Array(12);
+        const eo = new Int8Array(12);
+        for (let i = 0; i < 8; i++) {
+          const idx = b.cp[i];
+          cp[i] = a.cp[idx];
+          co[i] = (a.co[idx] + b.co[i]) % 3;
+        }
+        for (let i = 0; i < 12; i++) {
+          const idx = b.ep[i];
+          ep[i] = a.ep[idx];
+          eo[i] = a.eo[idx] ^ b.eo[i];
+        }
+        return { cp, co, ep, eo };
+      }
+
+      function getTwist(co) {
+        let t = 0;
+        for (let i = 0; i < 7; i++) t = t * 3 + co[i];
+        return t;
+      }
+
+      function setTwist(co, t) {
+        let sum = 0;
+        for (let i = 6; i >= 0; i--) {
+          const v = t % 3;
+          co[i] = v;
+          sum += v;
+          t = (t / 3) | 0;
+        }
+        co[7] = (3 - (sum % 3)) % 3;
+      }
+
+      function getFlip(eo) {
+        let fl = 0;
+        for (let i = 0; i < 11; i++) fl = (fl << 1) | eo[i];
+        return fl;
+      }
+
+      function setFlip(eo, fl) {
+        let sum = 0;
+        for (let i = 10; i >= 0; i--) {
+          const v = fl & 1;
+          eo[i] = v;
+          sum ^= v;
+          fl >>= 1;
+        }
+        eo[11] = sum;
+      }
+
+      function getSlice(ep) {
+        let idx = 0;
+        let k = 4;
+        for (let i = 11; i >= 0 && k > 0; i--) {
+          if (ep[i] >= 8) {
+            k--;
+          } else {
+            idx += C[i][k - 1];
+          }
+        }
+        return idx;
+      }
+
+      function setSlice(ep, idx) {
+        let k = 4;
+        let sVal = 8;
+        let oVal = 0;
+        for (let i = 11; i >= 0; i--) {
+          if (k > 0 && idx < C[i][k - 1]) {
+            ep[i] = sVal++;
+            k--;
+          } else {
+            if (k > 0) idx -= C[i][k - 1];
+            ep[i] = oVal++;
+          }
+        }
+      }
+
+      function permToIdx(arr, offset, n) {
+        let idx = 0;
+        for (let i = 0; i < n; i++) {
+          let smaller = 0;
+          const v = arr[offset + i];
+          for (let j = i + 1; j < n; j++) {
+            if (arr[offset + j] < v) smaller++;
+          }
+          idx = idx * (n - i) + smaller;
+        }
+        return idx;
+      }
+
+      function idxToPerm(idx, arr, offset, n) {
+        const digits = new Int8Array(n);
+        for (let i = n - 1; i >= 0; i--) {
+          const base = n - i;
+          digits[i] = idx % base;
+          idx = (idx / base) | 0;
+        }
+        const used = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          let cnt = digits[i];
+          let val = 0;
+          while (used[val] || cnt > 0) {
+            if (!used[val]) cnt--;
+            val++;
+          }
+          used[val] = 1;
+          arr[offset + i] = val;
+        }
+      }
+
+      function initBaseAndMoveTables() {
+        MOVES_18 = new Array(18);
+        for (let f = 0; f < 6; f++) {
+          const eng = new CubeEngine();
+          eng.applyMove(FACE_NAMES[f]);
+          const m1 = faceletsToCubie(eng.f);
+          const m2 = mulCubie(m1, m1);
+          const m3 = mulCubie(m2, m1);
+          MOVES_18[f * 3 + 0] = m1;
+          MOVES_18[f * 3 + 1] = m2;
+          MOVES_18[f * 3 + 2] = m3;
+        }
+
+        // Phase 1 move tables
+        twistMove = new Uint16Array(2187 * 18);
+        const co = new Int8Array(8);
+        const nco = new Int8Array(8);
+        for (let t = 0; t < 2187; t++) {
+          setTwist(co, t);
+          const off = t * 18;
+          for (let m = 0; m < 18; m++) {
+            const mv = MOVES_18[m];
+            for (let i = 0; i < 7; i++) nco[i] = (co[mv.cp[i]] + mv.co[i]) % 3;
+            twistMove[off + m] = getTwist(nco);
+          }
+        }
+
+        flipMove = new Uint16Array(2048 * 18);
+        const eo = new Int8Array(12);
+        const neo = new Int8Array(12);
+        for (let fl = 0; fl < 2048; fl++) {
+          setFlip(eo, fl);
+          const off = fl * 18;
+          for (let m = 0; m < 18; m++) {
+            const mv = MOVES_18[m];
+            for (let i = 0; i < 11; i++) neo[i] = eo[mv.ep[i]] ^ mv.eo[i];
+            flipMove[off + m] = getFlip(neo);
+          }
+        }
+
+        sliceMove = new Uint16Array(495 * 18);
+        const ep12 = new Int8Array(12);
+        const nep12 = new Int8Array(12);
+        for (let sl = 0; sl < 495; sl++) {
+          setSlice(ep12, sl);
+          const off = sl * 18;
+          for (let m = 0; m < 18; m++) {
+            const mv = MOVES_18[m];
+            for (let i = 0; i < 12; i++) nep12[i] = ep12[mv.ep[i]];
+            sliceMove[off + m] = getSlice(nep12);
+          }
+        }
+
+        // Phase 2 move tables (10 G1 moves)
+        cpMove = new Uint16Array(40320 * 10);
+        epMove = new Uint16Array(40320 * 10);
+        spMove = new Uint8Array(24 * 10);
+
+        const p8 = new Int8Array(8);
+        const np8 = new Int8Array(8);
+        for (let idx = 0; idx < 40320; idx++) {
+          idxToPerm(idx, p8, 0, 8);
+          const off = idx * 10;
+          for (let m = 0; m < 10; m++) {
+            const mv = MOVES_18[P2_MOVES[m]];
+            for (let i = 0; i < 8; i++) np8[i] = p8[mv.cp[i]];
+            cpMove[off + m] = permToIdx(np8, 0, 8);
+            for (let i = 0; i < 8; i++) np8[i] = p8[mv.ep[i]];
+            epMove[off + m] = permToIdx(np8, 0, 8);
+          }
+        }
+
+        const p4 = new Int8Array(4);
+        const np4 = new Int8Array(4);
+        for (let idx = 0; idx < 24; idx++) {
+          idxToPerm(idx, p4, 0, 4);
+          const off = idx * 10;
+          for (let m = 0; m < 10; m++) {
+            const mv = MOVES_18[P2_MOVES[m]];
+            for (let i = 0; i < 4; i++) np4[i] = p4[mv.ep[8 + i] - 8];
+            spMove[off + m] = permToIdx(np4, 0, 4);
+          }
+        }
+      }
+
+      function buildPrunTable(sizeA, sizeB, moveA, moveB, numMoves) {
+        const total = sizeA * sizeB;
+        const dist = new Uint8Array(total);
+        dist.fill(255);
+        const queue = new Int32Array(total);
+        dist[0] = 0;
+        let head = 0;
+        let tail = 1;
+        queue[0] = 0;
+
+        while (head < tail) {
+          const cur = queue[head++];
+          const nextDist = dist[cur] + 1;
+          const a = (cur / sizeB) | 0;
+          const b = cur - a * sizeB;
+          const aOff = a * numMoves;
+          const bOff = b * numMoves;
+          for (let m = 0; m < numMoves; m++) {
+            const nxt = moveA[aOff + m] * sizeB + moveB[bOff + m];
+            if (dist[nxt] === 255) {
+              dist[nxt] = nextDist;
+              queue[tail++] = nxt;
+            }
+          }
+        }
+        return dist;
+      }
+
+      async function ensureReady() {
+        if (ready) return true;
+        if (initPromise) return initPromise;
+        initPromise = (async () => {
+          const yieldTick = () => new Promise(r => setTimeout(r, 0));
+          initBaseAndMoveTables();
+          await yieldTick();
+          sliceTwistPrun = buildPrunTable(495, 2187, sliceMove, twistMove, 18);
+          await yieldTick();
+          sliceFlipPrun = buildPrunTable(495, 2048, sliceMove, flipMove, 18);
+          await yieldTick();
+          sliceCPPrun = buildPrunTable(24, 40320, spMove, cpMove, 10);
+          await yieldTick();
+          sliceEPPrun = buildPrunTable(24, 40320, spMove, epMove, 10);
+          ready = true;
+          return true;
+        })();
+        return initPromise;
+      }
+
+      function solveFacelets(facelets, { forbidA = -1, forbidB = -1, targetLen = 16, maxTotal = 24, timeBudgetMs = 85 } = {}) {
+        if (!ready) return null;
+        const startCubie = faceletsToCubie(facelets);
+        const t0 = performance.now();
+
+        const startTwist = getTwist(startCubie.co);
+        const startFlip = getFlip(startCubie.eo);
+        const startSlice = getSlice(startCubie.ep);
+        const startH1 = Math.max(
+          sliceTwistPrun[startSlice * 2187 + startTwist],
+          sliceFlipPrun[startSlice * 2048 + startFlip]
+        );
+
+        const p1Moves = new Int8Array(24);
+        const p2Moves = new Int8Array(24);
+        let bestSol = null;
+        let maxLen = maxTotal;
+        let nodes = 0;
+        let aborted = false;
+
+        const workCp = new Int8Array(8);
+        const workEp = new Int8Array(12);
+        const tmpCp = new Int8Array(8);
+        const tmpEp = new Int8Array(12);
+        const spArr = new Int8Array(4);
+
+        function searchP2(cp, ep, sp, rem, lastFace, depth, enforceForbid) {
+          if (aborted) return false;
+          if ((++nodes & 4095) === 0) {
+            const elapsed = performance.now() - t0;
+            if ((bestSol && elapsed > timeBudgetMs) || elapsed > 900) {
+              aborted = true;
+              return false;
+            }
+          }
+          const h = Math.max(sliceCPPrun[sp * 40320 + cp], sliceEPPrun[sp * 40320 + ep]);
+          if (h > rem) return false;
+          if (rem === 0) return cp === 0 && ep === 0 && sp === 0;
+
+          const cpOff = cp * 10;
+          const epOff = ep * 10;
+          const spOff = sp * 10;
+          for (let m = 0; m < 10; m++) {
+            const face = P2_FACES[m];
+            if (face === lastFace || face === lastFace - 3) continue;
+            if (enforceForbid && depth === 0 && (face === forbidA || face === forbidB)) continue;
+            p2Moves[depth] = P2_MOVES[m];
+            if (searchP2(cpMove[cpOff + m], epMove[epOff + m], spMove[spOff + m], rem - 1, face, depth + 1, enforceForbid)) {
+              return true;
+            }
+          }
+          return false;
+        }
+
+        function enterPhase2(d1) {
+          workCp.set(startCubie.cp);
+          workEp.set(startCubie.ep);
+          for (let step = 0; step < d1; step++) {
+            const mv = MOVES_18[p1Moves[step]];
+            const mcp = mv.cp;
+            const mep = mv.ep;
+            for (let i = 0; i < 8; i++) tmpCp[i] = workCp[mcp[i]];
+            for (let i = 0; i < 12; i++) tmpEp[i] = workEp[mep[i]];
+            workCp.set(tmpCp);
+            workEp.set(tmpEp);
+          }
+          const cpIdx = permToIdx(workCp, 0, 8);
+          const epIdx = permToIdx(workEp, 0, 8);
+          for (let i = 0; i < 4; i++) spArr[i] = workEp[8 + i] - 8;
+          const spIdx = permToIdx(spArr, 0, 4);
+
+          const h2 = Math.max(sliceCPPrun[spIdx * 40320 + cpIdx], sliceEPPrun[spIdx * 40320 + epIdx]);
+          const maxD2 = Math.min(18, maxLen - 1 - d1);
+          if (h2 > maxD2) return false;
+
+          const lastFace = d1 > 0 ? ((p1Moves[d1 - 1] / 3) | 0) : -1;
+          for (let d2 = h2; d2 <= maxD2; d2++) {
+            if (searchP2(cpIdx, epIdx, spIdx, d2, lastFace, 0, d1 === 0)) {
+              bestSol = [];
+              for (let i = 0; i < d1; i++) bestSol.push(MOVE_NAMES_18[p1Moves[i]]);
+              for (let i = 0; i < d2; i++) bestSol.push(MOVE_NAMES_18[p2Moves[i]]);
+              maxLen = d1 + d2;
+              if (maxLen <= targetLen) aborted = true;
+              return true;
+            }
+            if (aborted) return false;
+          }
+          return false;
+        }
+
+        function searchP1(twist, flip, slice, rem, lastFace, depth, d1) {
+          if (aborted) return;
+          if ((++nodes & 4095) === 0) {
+            const elapsed = performance.now() - t0;
+            if ((bestSol && elapsed > timeBudgetMs) || elapsed > 900) {
+              aborted = true;
+              return;
+            }
+          }
+          const h = Math.max(sliceTwistPrun[slice * 2187 + twist], sliceFlipPrun[slice * 2048 + flip]);
+          if (h > rem) return;
+          if (rem === 0) {
+            if (h === 0) enterPhase2(d1);
+            return;
+          }
+          if (depth > 0 && h === 0) return;
+
+          const twOff = twist * 18;
+          const flOff = flip * 18;
+          const slOff = slice * 18;
+          const skipG1AtRoot = (depth === 0 && h === 0 && d1 > 0);
+
+          for (let m = 0; m < 18; m++) {
+            const face = (m / 3) | 0;
+            if (face === lastFace || face === lastFace - 3) continue;
+            if (depth === 0 && (face === forbidA || face === forbidB)) continue;
+            if (skipG1AtRoot && IS_P2_MOVE[m]) continue;
+            p1Moves[depth] = m;
+            searchP1(twistMove[twOff + m], flipMove[flOff + m], sliceMove[slOff + m], rem - 1, face, depth + 1, d1);
+            if (aborted || d1 >= maxLen) return;
+          }
+        }
+
+        for (let d1 = startH1; d1 < maxLen && d1 <= 12 && !aborted; d1++) {
+          if (d1 === 0) {
+            enterPhase2(0);
+          } else {
+            searchP1(startTwist, startFlip, startSlice, d1, -1, 0, d1);
+          }
+        }
+        return bestSol;
+      }
+
+      function randomEvenPerm(n) {
+        const p = new Int8Array(n);
+        for (let i = 0; i < n; i++) p[i] = i;
+        let parity = 0;
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          if (i !== j) {
+            const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+            parity ^= 1;
+          }
+        }
+        if (parity) {
+          const tmp = p[0]; p[0] = p[1]; p[1] = tmp;
+        }
+        return p;
+      }
+
+      function randomCornersOnlyFacelets() {
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const cp = randomEvenPerm(8);
+          const co = new Int8Array(8);
+          let sum = 0;
+          for (let i = 0; i < 7; i++) {
+            co[i] = Math.floor(Math.random() * 3);
+            sum += co[i];
+          }
+          co[7] = (3 - (sum % 3)) % 3;
+
+          let unsolved = 0;
+          for (let i = 0; i < 8; i++) {
+            if (cp[i] !== i || co[i] !== 0) unsolved++;
+          }
+          if (unsolved < 4) continue;
+
+          const ep = new Int8Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+          const eo = new Int8Array(12);
+          return cubieToFacelets({ cp, co, ep, eo });
+        }
+        return null;
+      }
+
+      function randomEdgesOnlyFacelets() {
+        for (let attempt = 0; attempt < 25; attempt++) {
+          const ep = randomEvenPerm(12);
+          const eo = new Int8Array(12);
+          let sum = 0;
+          for (let i = 0; i < 11; i++) {
+            eo[i] = Math.floor(Math.random() * 2);
+            sum ^= eo[i];
+          }
+          eo[11] = sum;
+
+          let unsolved = 0;
+          for (let i = 0; i < 12; i++) {
+            if (ep[i] !== i || eo[i] !== 0) unsolved++;
+          }
+          if (unsolved < 6) continue;
+
+          const cp = new Int8Array([0, 1, 2, 3, 4, 5, 6, 7]);
+          const co = new Int8Array(8);
+          return cubieToFacelets({ cp, co, ep, eo });
+        }
+        return null;
+      }
+
+      return {
+        ensureReady,
+        solveFacelets,
+        randomCornersOnlyFacelets,
+        randomEdgesOnlyFacelets
+      };
+    })();
+
+    /**
+     * Generates a true uniform Random-State Corners-only scramble (~14-19 moves)
+     * with a WCA 3BLD wide orientation move appended, verified on CubeEngine.
+     */
+    async function generateCornersOnlyScramble() {
+      try {
+        await KociembaSolver.ensureReady();
+        const faceIdxMap = { U: 0, R: 1, F: 2, D: 3, L: 4, B: 5 };
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const targetFacelets = KociembaSolver.randomCornersOnlyFacelets();
+          if (!targetFacelets) continue;
+          const wideMove = pick3BLDWideMoves()[0];
+          const physMove = toPhysicalMove(wideMove);
+          const preEng = new CubeEngine(targetFacelets);
+          preEng.applyMove(invertMove(physMove));
+
+          const sol = KociembaSolver.solveFacelets(preEng.f, {
+            forbidA: faceIdxMap[physMove[0]],
+            forbidB: faceIdxMap[wideMove[0]],
+            targetLen: 16,
+            maxTotal: 24,
+            timeBudgetMs: 85
+          });
+          if (!sol || !sol.length) continue;
+
+          const fullMoves = [...sol.slice().reverse().map(invertMove), wideMove];
+          const verify = new CubeEngine();
+          verify.applyAlg(fullMoves);
+          if (verify.toString() === targetFacelets && areAllEdgesSolved(verify) && countUnsolvedCorners(verify) >= 4) {
+            return { moves: fullMoves, source: 'Random-State Corners' };
+          }
+        }
+      } catch (err) {
+        console.warn('Kociemba Corners-only solver fallback:', err);
+      }
+      return { moves: generateCornersOnlyScrambleFallback(), source: '3BLD Corners Only' };
+    }
+
+    /**
+     * Fallback conjugate generator if the Kociemba solver is unavailable.
+     */
+    function generateCornersOnlyScrambleFallback() {
       const baseAlgs = [
         "U R' D' R U' R' D R",
         "U' R' D' R U R' D R",
@@ -3556,11 +4197,47 @@
     }
 
     /**
-     * Generates a WCA-realistic pure Edges-only scramble (all 8 corners remain solved,
-     * 9-12 edges scrambled) with a single WCA wide orientation move appended via
-     * P^-1 * R * P conjugation so corners stay 100% solved while randomizing orientation.
+     * Generates a true uniform Random-State Edges-only scramble (~14-19 moves)
+     * with a WCA 3BLD wide orientation move appended, verified on CubeEngine.
      */
-    function generateEdgesOnlyScramble() {
+    async function generateEdgesOnlyScramble() {
+      try {
+        await KociembaSolver.ensureReady();
+        const faceIdxMap = { U: 0, R: 1, F: 2, D: 3, L: 4, B: 5 };
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const targetFacelets = KociembaSolver.randomEdgesOnlyFacelets();
+          if (!targetFacelets) continue;
+          const wideMove = pick3BLDWideMoves()[0];
+          const physMove = toPhysicalMove(wideMove);
+          const preEng = new CubeEngine(targetFacelets);
+          preEng.applyMove(invertMove(physMove));
+
+          const sol = KociembaSolver.solveFacelets(preEng.f, {
+            forbidA: faceIdxMap[physMove[0]],
+            forbidB: faceIdxMap[wideMove[0]],
+            targetLen: 16,
+            maxTotal: 24,
+            timeBudgetMs: 85
+          });
+          if (!sol || !sol.length) continue;
+
+          const fullMoves = [...sol.slice().reverse().map(invertMove), wideMove];
+          const verify = new CubeEngine();
+          verify.applyAlg(fullMoves);
+          if (verify.toString() === targetFacelets && areAllCornersSolved(verify) && countUnsolvedEdges(verify) >= 6) {
+            return { moves: fullMoves, source: 'Random-State Edges' };
+          }
+        }
+      } catch (err) {
+        console.warn('Kociemba Edges-only solver fallback:', err);
+      }
+      return { moves: generateEdgesOnlyScrambleFallback(), source: '3BLD Edges Only' };
+    }
+
+    /**
+     * Fallback conjugate generator if the Kociemba solver is unavailable.
+     */
+    function generateEdgesOnlyScrambleFallback() {
       const baseAlgs = [
         "R U' R U R U R U' R' U' R2",
         "R2 U R U R' U' R' U' R' U R'",
@@ -3659,10 +4336,10 @@
 
     async function generateWCAScramble(is3BLD = false, bldSubMode = 'full') {
       if (is3BLD && bldSubMode === 'corners') {
-        return { moves: generateCornersOnlyScramble(), source: '3BLD Corners Only' };
+        return await generateCornersOnlyScramble();
       }
       if (is3BLD && bldSubMode === 'edges') {
-        return { moves: generateEdgesOnlyScramble(), source: '3BLD Edges Only' };
+        return await generateEdgesOnlyScramble();
       }
 
       let moves = null;
@@ -4773,6 +5450,8 @@
       targetFacelets: SOLVED_FACELETS
     };
 
+    let scrambleRequestSeq = 0;
+
     const timerState = {
       phase: 'IDLE',       // IDLE | SCRAMBLING | READY | INSPECTING | BLD_READY | BLD_HOLDING | BLD_HOLD_READY | MEMORIZING | SOLVING | SOLVED
       startTime: 0,
@@ -4844,10 +5523,13 @@
       cancel3BLDHold(false);
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
+      const reqId = ++scrambleRequestSeq;
       const s = getActiveUser().settings;
       const is3BLD = !!s.is3BLDMode;
       const bldSub = s.bldSubMode || 'full';
       const res = await generateWCAScramble(is3BLD, bldSub);
+      if (reqId !== scrambleRequestSeq) return;
+
       scrambleState.moves = res.moves;
       scrambleState.source = res.source;
       computeTargetScrambleFacelets();
@@ -5107,7 +5789,9 @@
       renderAllStatsAndSolves();
       updateTimerUI();
 
+      const reqId = ++scrambleRequestSeq;
       generateWCAScramble(true, bldType).then(res => {
+        if (reqId !== scrambleRequestSeq) return;
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
         computeTargetScrambleFacelets();
@@ -5363,7 +6047,9 @@
       renderAllStatsAndSolves();
       updateTimerUI();
 
+      const reqId = ++scrambleRequestSeq;
       generateWCAScramble(is3BLD, bldType).then(res => {
+        if (reqId !== scrambleRequestSeq) return;
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
         computeTargetScrambleFacelets();
