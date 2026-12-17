@@ -653,32 +653,65 @@
       cursor: pointer;
     }
 
-    .replay-moves-strip {
+    .replay-strip-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       width: 100%;
       min-width: 0;
       max-width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+    }
+
+    .replay-moves-strip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
       padding: 4px 0 2px;
       font-family: var(--font-mono);
       font-size: 12px;
+      min-height: 29px;
     }
 
     .r-move {
-      padding: 2px 6px;
+      min-width: 2.4em;
+      text-align: center;
+      padding: 2px 5px;
       border-radius: 4px;
       border: 1px solid var(--border);
       background: var(--bg-card);
       color: var(--text-muted);
       cursor: pointer;
       flex-shrink: 0;
+      white-space: nowrap;
+      line-height: 1.35;
     }
 
     .r-move.past { color: var(--text); border-color: var(--border-strong); }
     .r-move.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+
+    .replay-page-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--text-dim);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      flex-shrink: 0;
+      white-space: nowrap;
+      user-select: none;
+    }
 
     /* Sidebar: Session & Stats */
     .stats-card {
@@ -1770,7 +1803,7 @@
       /* Compact replay controls on iPhone portrait */
       .replay-panel { padding: 6px 8px; gap: 5px; }
       .replay-panel .btn-sm { height: 24px; padding: 0 6px; font-size: 11px; }
-      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; }
+      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; min-height: 25px; }
 
       /* Compact Stats card in portrait so Session Solves gets generous height */
       .stats-card { padding: 9px 10px; gap: 7px; }
@@ -1910,7 +1943,7 @@
       /* Compact replay controls in landscape */
       .replay-panel { padding: 5px 8px; gap: 4px; }
       .replay-panel .btn-sm { height: 22px; padding: 0 5px; font-size: 10.5px; }
-      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; }
+      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; min-height: 24px; }
 
       /* When switched to Stats tab in landscape, show 2-column stats + solves */
       .workspace[data-tab="stats"] .col-side {
@@ -1939,7 +1972,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.4.6</span>
+        <span class="version-tag" id="header-version">v1.4.7</span>
       </div>
 
       <div class="header-actions">
@@ -2098,7 +2131,10 @@
               </div>
             </div>
             <input type="range" class="replay-scrubber" id="replay-scrubber" min="0" max="0" value="0" />
-            <div class="replay-moves-strip" id="replay-moves-strip"></div>
+            <div class="replay-strip-row" id="replay-strip-row">
+              <div class="replay-moves-strip" id="replay-moves-strip"></div>
+              <span class="replay-page-badge" id="replay-page-badge"></span>
+            </div>
           </div>
         </section>
       </div>
@@ -2676,7 +2712,7 @@
           </div>
           <div class="setting-row">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.6</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.4.7</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
@@ -2721,7 +2757,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.4.6';
+    const APP_VERSION = 'v1.4.7';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6246,6 +6282,7 @@
       active: false,
       solve: null,
       steps: [],
+      pages: [],
       playing: false,
       speed: 1,
       currentIndex: 0,
@@ -6369,6 +6406,7 @@
       const prevIdx = replayState.currentIndex;
       const prevLen = replayState.steps.length;
       replayState.steps = buildReplaySteps(replayState.solve);
+      replayState.pages = [];
       const scrubber = document.getElementById('replay-scrubber');
       scrubber.min = '0';
       scrubber.max = String(replayState.steps.length);
@@ -6497,6 +6535,7 @@
       replayState.active = true;
       replayState.solve = solve;
       replayState.steps = buildReplaySteps(solve);
+      replayState.pages = [];
       replayState.playing = false;
       replayState.currentIndex = 0;
       replayState.memoOffsetMs = memoOffsetMs;
@@ -6528,6 +6567,17 @@
       scrubber.max = String(replayState.steps.length);
       scrubber.value = '0';
 
+      const stripEl = document.getElementById('replay-moves-strip');
+      if (stripEl) {
+        stripEl.dataset.pageKey = '';
+        stripEl.dataset.renderedKey = '';
+      }
+      const pageBadge = document.getElementById('replay-page-badge');
+      if (pageBadge) {
+        pageBadge.style.display = 'none';
+        pageBadge.style.minWidth = '';
+      }
+
       renderReplayMoveStrip();
       updateReplayMetrics();
       updateTimerUI();
@@ -6539,15 +6589,21 @@
     function exitReplay() {
       if (!replayState.active) return;
       replayState.playing = false;
-      if (replayState.rafId) cancelAnimationFrame(replayState.rafId);
+      if (replayState.rafId) {
+        cancelAnimationFrame(replayState.rafId);
+        replayState.rafId = null;
+      }
       replayState.active = false;
       replayState.solve = null;
       replayState.steps = [];
+      replayState.pages = [];
       replayState.hasGyro = false;
+      replayState.playGyro = false;
       replayState.gyroBaseInv = null;
       replayState.gyroOrientQuat = null;
       replayState.gyroOrientQuatInv = null;
       cube3d.setReplayGyroQuaternion(null);
+      cube3d.resetCoreQuat();
 
       document.getElementById('cube-card-title').textContent = 'Live 3D Cube';
       document.getElementById('replay-mode-badge').style.display = 'none';
@@ -6555,6 +6611,17 @@
       document.getElementById('replay-panel').classList.remove('active');
       const gyroBtn = document.getElementById('replay-gyro-btn');
       if (gyroBtn) gyroBtn.style.display = 'none';
+
+      const stripEl = document.getElementById('replay-moves-strip');
+      if (stripEl) {
+        stripEl.dataset.pageKey = '';
+        stripEl.dataset.renderedKey = '';
+      }
+      const pageBadge = document.getElementById('replay-page-badge');
+      if (pageBadge) {
+        pageBadge.style.display = 'none';
+        pageBadge.style.minWidth = '';
+      }
 
       cube3d.setOrientation('white', false);
       cube3d.clearAnimationsAndSync(liveCube.toString(), null);
@@ -6682,46 +6749,6 @@
       }
     }
 
-    function renderReplayMoveStrip() {
-      const strip = document.getElementById('replay-moves-strip');
-      if (!strip || !replayState.solve) return;
-      const steps = replayState.steps || [];
-      const ori = getReplayOrientation(replayState.solve);
-      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
-      const solveKey = `${replayState.solve.id || ''}|${ori.key}|${flickWin}`;
-      if (strip.dataset.solveKey !== solveKey || strip.childElementCount !== steps.length) {
-        strip.dataset.solveKey = solveKey;
-        strip.innerHTML = '';
-        if (!steps.length) {
-          strip.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">No execution moves recorded</span>';
-          return;
-        }
-        steps.forEach((step, idx) => {
-          const el = document.createElement('span');
-          el.className = 'r-move';
-          el.textContent = step.move;
-          el.onclick = () => {
-            if (replayState.playing) toggleReplayPlay();
-            replayJumpTo(idx + 1, false);
-          };
-          strip.appendChild(el);
-        });
-      }
-      if (!steps.length) return;
-      const children = strip.children;
-      for (let i = 0; i < children.length; i++) {
-        const cls = i === replayState.currentIndex - 1 ? 'r-move active' : (i < replayState.currentIndex ? 'r-move past' : 'r-move');
-        if (children[i].className !== cls) children[i].className = cls;
-      }
-      if (replayState.currentIndex > 0 && children[replayState.currentIndex - 1]) {
-        const activeEl = children[replayState.currentIndex - 1];
-        const targetScroll = activeEl.offsetLeft - (strip.clientWidth / 2) + (activeEl.offsetWidth / 2);
-        strip.scrollLeft = Math.max(0, targetScroll);
-      } else {
-        strip.scrollLeft = 0;
-      }
-    }
-
     /* =========================================================================
        12. MOVE NORMALIZATION, WCA STATS, CFOP & 3BLD (M2/OP) ANALYZER
        ========================================================================= */
@@ -6786,191 +6813,364 @@
     }
 
     /**
-     * Normalizes raw timestamped moves:
-     * 1) Merges identical quarter-turns within thresholdMs (e.g. R + R -> R2).
-     * 2) Detects opposite-face slice turns (M, E, S) AND 3-token split-flick M2/E2/S2
-     *    sandwiches (e.g. R' + L2 + R' -> M2, L + R2 + L -> M2).
-     * 3) Merges consecutive identical quarter slices (e.g. M' + M' -> M2, M + M -> M2).
-     * 4) Optionally tracks virtual M-slice core rotation (trackMCore) so U/F/D/B turns
-     *    after odd M/M'/M2 moves stay in human hand coordinates (e.g. D' L2 D M2 D' L2 D).
+     * Packs replay move steps into static horizontal rows (pages) that fit
+     * cleanly inside the strip without clipping or horizontal scrolling.
+     * Reserves a fixed width for the row badge when multiple rows are needed.
+     */
+    function computeReplayMovePages(strip, rowEl, pageBadge, steps) {
+      const rowCs = getComputedStyle(rowEl);
+      const rowGap = parseFloat(rowCs.columnGap || rowCs.gap) || 6;
+      const rowWidth = rowEl.clientWidth;
+      const stripCs = getComputedStyle(strip);
+      const gap = parseFloat(stripCs.columnGap || stripCs.gap) || 4;
+      const padX = (parseFloat(stripCs.paddingLeft) || 0) + (parseFloat(stripCs.paddingRight) || 0);
+      const fullAvail = Math.max(40, rowWidth - padX - 2);
+
+      // Measure each unique token using bold active styling so neighbors never shift horizontally
+      const probe = document.createElement('span');
+      probe.className = 'r-move active';
+      probe.style.position = 'absolute';
+      probe.style.visibility = 'hidden';
+      probe.style.pointerEvents = 'none';
+      probe.style.left = '0';
+      probe.style.top = '0';
+      strip.appendChild(probe);
+
+      const widthCache = new Map();
+      const getTokW = (txt) => {
+        if (widthCache.has(txt)) return widthCache.get(txt);
+        probe.textContent = txt;
+        const w = Math.ceil(probe.getBoundingClientRect().width);
+        widthCache.set(txt, w);
+        return w;
+      };
+
+      const tokWidths = steps.map(s => getTokW(s.move));
+      probe.remove();
+
+      let totalSingleW = 0;
+      for (let i = 0; i < tokWidths.length; i++) {
+        totalSingleW += (i === 0 ? 0 : gap) + tokWidths[i];
+      }
+
+      if (totalSingleW <= fullAvail) {
+        return { pages: [[0, steps.length]], badgeW: 0 };
+      }
+
+      const packWithAvail = (avail) => {
+        const result = [];
+        let start = 0;
+        let used = 0;
+        for (let i = 0; i < tokWidths.length; i++) {
+          const w = tokWidths[i];
+          const needed = (i === start) ? w : (gap + w);
+          if (i > start && (used + needed) > avail) {
+            result.push([start, i]);
+            start = i;
+            used = w;
+          } else {
+            used += needed;
+          }
+        }
+        if (start < tokWidths.length) result.push([start, tokWidths.length]);
+        return result;
+      };
+
+      const measureBadgeW = (sampleText) => {
+        if (!pageBadge) return 0;
+        const prevDisplay = pageBadge.style.display;
+        const prevMinW = pageBadge.style.minWidth;
+        const prevText = pageBadge.textContent;
+        pageBadge.style.minWidth = '';
+        pageBadge.style.display = 'inline-flex';
+        pageBadge.textContent = sampleText;
+        const w = Math.ceil(pageBadge.getBoundingClientRect().width);
+        pageBadge.style.display = prevDisplay;
+        pageBadge.style.minWidth = prevMinW;
+        pageBadge.textContent = prevText;
+        return w;
+      };
+
+      const estPages = Math.max(2, Math.ceil(totalSingleW / Math.max(60, fullAvail - 44)));
+      let sample = estPages >= 100 ? '999/999' : (estPages >= 10 ? '99/99' : '9/9');
+      let badgeW = measureBadgeW(sample);
+      let pages = packWithAvail(Math.max(40, fullAvail - badgeW - rowGap));
+
+      // Re-pack once if actual row count crosses a digit boundary (e.g. 9 -> 10)
+      const neededSample = pages.length >= 100 ? '999/999' : (pages.length >= 10 ? '99/99' : '9/9');
+      if (neededSample !== sample) {
+        sample = neededSample;
+        badgeW = measureBadgeW(sample);
+        pages = packWithAvail(Math.max(40, fullAvail - badgeW - rowGap));
+      }
+
+      return { pages, badgeW };
+    }
+
+    function renderReplayMoveStrip() {
+      const strip = document.getElementById('replay-moves-strip');
+      const rowEl = document.getElementById('replay-strip-row');
+      const pageBadge = document.getElementById('replay-page-badge');
+      if (!strip || !rowEl || !replayState.solve) return;
+
+      const steps = replayState.steps || [];
+      if (!steps.length) {
+        replayState.pages = [];
+        strip.dataset.pageKey = '';
+        strip.dataset.renderedKey = '';
+        strip.innerHTML = '<span style="color:var(--text-dim); font-size:11px;">No execution moves recorded</span>';
+        if (pageBadge) {
+          pageBadge.style.display = 'none';
+          pageBadge.style.minWidth = '';
+        }
+        return;
+      }
+
+      // Defer measurement cleanly if container is not laid out yet
+      const rowWidth = Math.round(rowEl.clientWidth);
+      if (rowWidth <= 0) return;
+
+      const ori = getReplayOrientation(replayState.solve);
+      const flickWin = getActiveUser().settings.doubleFlickWindowMs || 160;
+      const fontSize = getComputedStyle(strip).fontSize;
+      const pageKey = `${replayState.solve.id || ''}|${ori.key}|${flickWin}|${rowWidth}|${fontSize}`;
+
+      if (strip.dataset.pageKey !== pageKey || !Array.isArray(replayState.pages) || !replayState.pages.length) {
+        const computed = computeReplayMovePages(strip, rowEl, pageBadge, steps);
+        replayState.pages = computed.pages;
+        strip.dataset.pageKey = pageKey;
+        strip.dataset.renderedKey = '';
+        if (pageBadge) {
+          if (computed.pages.length > 1) {
+            pageBadge.style.display = 'inline-flex';
+            pageBadge.style.minWidth = `${computed.badgeW}px`;
+          } else {
+            pageBadge.style.display = 'none';
+            pageBadge.style.minWidth = '';
+          }
+        }
+      }
+
+      const pages = replayState.pages;
+      const activeIdx = replayState.currentIndex > 0 ? replayState.currentIndex - 1 : -1;
+      let pageIdx = 0;
+      if (activeIdx >= 0) {
+        for (let p = 0; p < pages.length; p++) {
+          if (activeIdx >= pages[p][0] && activeIdx < pages[p][1]) {
+            pageIdx = p;
+            break;
+          }
+        }
+      }
+
+      const [start, end] = pages[pageIdx];
+      const renderedKey = `${pageKey}|${pageIdx}`;
+      if (strip.dataset.renderedKey !== renderedKey || strip.childElementCount !== (end - start)) {
+        strip.dataset.renderedKey = renderedKey;
+        strip.innerHTML = '';
+        for (let i = start; i < end; i++) {
+          const el = document.createElement('span');
+          el.className = 'r-move';
+          el.textContent = steps[i].move;
+          el.onclick = () => {
+            if (replayState.playing) toggleReplayPlay();
+            replayJumpTo(i + 1, false);
+          };
+          strip.appendChild(el);
+        }
+      }
+
+      if (pageBadge && pages.length > 1) {
+        const label = `${pageIdx + 1}/${pages.length}`;
+        if (pageBadge.textContent !== label) pageBadge.textContent = label;
+        pageBadge.title = `Row ${pageIdx + 1} of ${pages.length}`;
+      }
+
+      // Highlight statically left-to-right within the current row (no scrolling drift)
+      const children = strip.children;
+      for (let local = 0; local < children.length; local++) {
+        const globalIdx = start + local;
+        const cls = globalIdx === activeIdx ? 'r-move active' : (globalIdx < activeIdx ? 'r-move past' : 'r-move');
+        if (children[local].className !== cls) children[local].className = cls;
+      }
+      strip.scrollLeft = 0;
+    }
+
+    /**
+     * Normalizes raw timestamped moves into user-perspective notation:
+     * 1) Merges identical quarter-turns within thresholdMs (R + R -> R2).
+     * 2) Detects 2-move opposite-face slices (M/E/S) and 3-move split double-slices (R' L2 R' -> M2),
+     *    optionally tracking smart-cube M-slice core rotation (trackMCore).
+     * 3) Merges consecutive identical quarter-slices within thresholdMs into double slices.
      */
     function normalizeMoves(rawMoves, thresholdMs = 160, options = {}) {
       if (!Array.isArray(rawMoves) || rawMoves.length === 0) return [];
       const win = Math.max(60, Math.min(400, Number(thresholdMs) || 160));
-      const sliceWin = Math.max(win, 180);
-      const doubleSliceWin = Math.max(Math.round(win * 1.8), 280);
       const trackMCore = !!options.trackMCore;
 
-      // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2)
+      // Pass 1: Double-flick merge (R + R -> R2, R' + R' -> R2) preserving raw index spans
       const pass1 = [];
       for (let i = 0; i < rawMoves.length; i++) {
         const cur = rawMoves[i];
         if (!cur || !cur.move) continue;
-        const curT = Number(cur.t) || 0;
         const prev = pass1.length ? pass1[pass1.length - 1] : null;
         if (
           prev &&
           prev.move === cur.move &&
           !cur.move.endsWith('2') &&
-          (curT - prev.t) <= win
+          (cur.t - prev.t) <= win
         ) {
           prev.move = cur.move[0] + '2';
-          prev.t = curT;
+          prev.t = cur.t;
           prev.rawEnd = i;
         } else {
-          pass1.push({ move: cur.move, t: curT, startT: curT, rawStart: i, rawEnd: i });
+          pass1.push({ move: cur.move, t: cur.t, startT: cur.t, rawStart: i, rawEnd: i });
         }
       }
 
-      // Pass 2: 3-token M2/E2/S2 sandwich merge (e.g. R' + L2 + R' -> M2) & 2-token slice merge
+      // Pass 2: Slice detection (verified against Cube3D.MOVE_AXES right-hand rule)
+      //   M follows L  -> outer layers R + L'
+      //   M' follows R -> outer layers R' + L
+      //   E follows D  -> outer layers U + D'
+      //   S follows F  -> outer layers F' + B
       const slicePairs = {
-        "R|L'": "M",  "L'|R": "M",
-        "R'|L": "M'", "L|R'": "M'",
-        "R2|L2": "M2","L2|R2": "M2",
-        "U|D'": "E",  "D'|U": "E",
-        "U'|D": "E'", "D|U'": "E'",
-        "U2|D2": "E2","D2|U2": "E2",
-        "F'|B": "S",  "B|F'": "S",
-        "F|B'": "S'", "B'|F": "S'",
-        "F2|B2": "S2","B2|F2": "S2"
+        "R|L'": "M",   "L'|R": "M",
+        "R'|L": "M'",  "L|R'": "M'",
+        "R2|L2": "M2", "L2|R2": "M2",
+        "U|D'": "E",   "D'|U": "E",
+        "U'|D": "E'",  "D|U'": "E'",
+        "U2|D2": "E2", "D2|U2": "E2",
+        "F'|B": "S",   "B|F'": "S",
+        "F|B'": "S'",  "B'|F": "S'",
+        "F2|B2": "S2", "B2|F2": "S2"
       };
-      const oppAxisSlice2 = {
-        'R|L': 'M2', 'L|R': 'M2',
-        'U|D': 'E2', 'D|U': 'E2',
-        'F|B': 'S2', 'B|F': 'S2'
+
+      const splitDoubleSlices = {
+        "R'|L2|R'": "M2", "R|L2|R": "M2", "L'|R2|L'": "M2", "L|R2|L": "M2",
+        "U'|D2|U'": "E2", "U|D2|U": "E2", "D'|U2|D'": "E2", "D|U2|D": "E2",
+        "F'|B2|F'": "S2", "F|B2|F": "S2", "B'|F2|B'": "S2", "B|F2|B": "S2"
+      };
+
+      const CORE_CYCLE = ['U', 'F', 'D', 'B'];
+      const CORE_IDX = { U: 0, F: 1, D: 2, B: 3 };
+      const mapByMCore = (mv, shift) => {
+        if (!trackMCore || shift === 0 || !mv) return mv;
+        const idx = CORE_IDX[mv[0]];
+        if (idx === undefined) return mv;
+        return CORE_CYCLE[(idx - shift + 4) % 4] + mv.slice(1);
       };
 
       const pass2 = [];
+      let mShift = 0;
       for (let i = 0; i < pass1.length; i++) {
         const cur = pass1[i];
         const next = pass1[i + 1];
         const next2 = pass1[i + 2];
 
-        // Check 3-token split double-slice sandwich first (e.g. R' L2 R' -> M2, L R2 L -> M2)
+        const mCur = mapByMCore(cur.move, mShift);
+        const mNext = next ? mapByMCore(next.move, mShift) : null;
+        const mNext2 = next2 ? mapByMCore(next2.move, mShift) : null;
+
+        // 3-move split double-slice (e.g. R' + L2 + R' -> M2)
         if (
           next && next2 &&
-          !cur.move.endsWith('2') &&
-          cur.move === next2.move &&
-          next.move.endsWith('2') &&
-          oppAxisSlice2[`${cur.move[0]}|${next.move[0]}`] &&
-          (next.startT - cur.t) <= sliceWin &&
-          (next2.startT - next.t) <= sliceWin
+          (next.startT - cur.t) <= win &&
+          (next2.startT - next.t) <= win
         ) {
-          pass2.push({
-            move: oppAxisSlice2[`${cur.move[0]}|${next.move[0]}`],
-            t: next2.t,
-            startT: cur.startT,
-            rawStart: cur.rawStart,
-            rawEnd: next2.rawEnd
-          });
-          i += 2;
-          continue;
+          const sl3 = splitDoubleSlices[`${mCur}|${mNext}|${mNext2}`];
+          if (sl3) {
+            pass2.push({
+              move: sl3,
+              t: next2.t,
+              startT: cur.startT,
+              rawStart: cur.rawStart,
+              rawEnd: next2.rawEnd
+            });
+            if (sl3 === 'M2') mShift = (mShift + 2) % 4;
+            i += 2;
+            continue;
+          }
         }
 
-        // Check 2-token opposite-face slice pair (e.g. R' + L -> M', R2 + L2 -> M2)
-        if (next && (next.startT - cur.t) <= sliceWin) {
-          const key = `${cur.move}|${next.move}`;
-          if (slicePairs[key]) {
+        // 2-move opposite-face slice pair (e.g. R' + L -> M', R2 + L2 -> M2)
+        if (next && (next.startT - cur.t) <= win) {
+          const sl2 = slicePairs[`${mCur}|${mNext}`];
+          if (sl2) {
             pass2.push({
-              move: slicePairs[key],
+              move: sl2,
               t: next.t,
               startT: cur.startT,
               rawStart: cur.rawStart,
               rawEnd: next.rawEnd
             });
+            if (sl2 === "M'") mShift = (mShift + 1) % 4;
+            else if (sl2 === 'M') mShift = (mShift + 3) % 4;
+            else if (sl2 === 'M2') mShift = (mShift + 2) % 4;
             i++;
             continue;
           }
         }
 
-        pass2.push({ ...cur });
+        pass2.push({
+          move: mCur,
+          t: cur.t,
+          startT: cur.startT,
+          rawStart: cur.rawStart,
+          rawEnd: cur.rawEnd
+        });
       }
 
-      // Pass 3: Merge consecutive identical quarter slices (e.g. M' + M' -> M2, M + M -> M2)
-      const pass3 = [];
+      // Pass 3: Merge consecutive identical quarter-slices within threshold into double slices
+      const out = [];
       for (let i = 0; i < pass2.length; i++) {
         const cur = pass2[i];
-        const prev = pass3.length ? pass3[pass3.length - 1] : null;
+        const prev = out.length ? out[out.length - 1] : null;
         if (
           prev &&
-          'MES'.includes(cur.move[0]) &&
-          !cur.move.endsWith('2') &&
           prev.move === cur.move &&
-          (cur.startT - prev.t) <= doubleSliceWin
+          (cur.move === 'M' || cur.move === "M'" || cur.move === 'E' || cur.move === "E'" || cur.move === 'S' || cur.move === "S'") &&
+          (cur.startT - prev.t) <= win
         ) {
           prev.move = cur.move[0] + '2';
           prev.t = cur.t;
           prev.rawEnd = cur.rawEnd;
         } else {
-          pass3.push(cur);
+          out.push(cur);
         }
       }
 
-      if (!trackMCore) return pass3;
-
-      // Pass 4: Compensate for physical smart-cube core rotation during M / M' / M2 flicks
-      // mQuarter counts net M' quarter-turns (0=normal, 1=F->U, 2=U<->D & F<->B, 3=B->U)
-      const mCoreMaps = [
-        { U: 'U', F: 'F', D: 'D', B: 'B', R: 'R', L: 'L' },
-        { F: 'U', U: 'B', B: 'D', D: 'F', R: 'R', L: 'L' },
-        { D: 'U', U: 'D', B: 'F', F: 'B', R: 'R', L: 'L' },
-        { B: 'U', D: 'B', F: 'D', U: 'F', R: 'R', L: 'L' }
-      ];
-
-      let mQuarter = 0;
-      return pass3.map(item => {
-        const mv = item.move;
-        const face = mv[0];
-        const mod = mv.slice(1);
-        let mappedMove = mv;
-
-        if (face === 'M') {
-          if (mod === "'") mQuarter = (mQuarter + 1) % 4;
-          else if (mod === '2') mQuarter = (mQuarter + 2) % 4;
-          else mQuarter = (mQuarter + 3) % 4;
-        } else if (mQuarter !== 0) {
-          if (face === 'E' || face === 'S') {
-            if (mQuarter === 2 && mod !== '2') {
-              mappedMove = mod === "'" ? face : `${face}'`;
-            }
-          } else {
-            const mappedFace = mCoreMaps[mQuarter][face];
-            if (mappedFace) mappedMove = mappedFace + mod;
-          }
-        }
-        return { ...item, move: mappedMove };
-      });
+      return out;
     }
 
-    /**
-     * Returns consistently normalized moves for any solve (3x3 or 3BLD)
-     * so Solve Details, Session Solves, Top 100, Favorites, and CSV agree 100%.
-     */
-    function getNormalizedSolveMoves(solve, settings = getActiveUser().settings) {
-      if (!solve || !Array.isArray(solve.moves) || !solve.moves.length) return [];
-      const flickWin = settings?.doubleFlickWindowMs || 160;
-      if (solve.is3BLD) {
-        const { topColor, frontColor } = getValid3BLDOrientation(settings);
-        const oriented = remapMovesForOrientation(solve.moves, topColor, frontColor);
+    function getNormalizedSolveMoves(solve, settings = null) {
+      const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
+      if (!rawMoves.length) return [];
+      const s = settings || getActiveUser().settings;
+      const flickWin = s.doubleFlickWindowMs || 160;
+      if (solve?.is3BLD) {
+        const { topColor, frontColor } = getValid3BLDOrientation(s);
+        const oriented = remapMovesForOrientation(rawMoves, topColor, frontColor);
         return normalizeMoves(oriented, flickWin, { trackMCore: true });
       }
-      return normalizeMoves(solve.moves, flickWin, { trackMCore: true });
+      const topFace = s.replayTopFace || 'yellow';
+      const oriented = remapMovesForTopFace(rawMoves, topFace);
+      return normalizeMoves(oriented, flickWin, { trackMCore: true });
     }
 
     function cornersMatchFacelets(fA, fB) {
-      for (const [a, b, c] of CORNER_FACELETS) {
+      for (let i = 0; i < CORNER_FACELETS.length; i++) {
+        const [a, b, c] = CORNER_FACELETS[i];
         if (fA[a] !== fB[a] || fA[b] !== fB[b] || fA[c] !== fB[c]) return false;
       }
       return true;
     }
 
     /**
-     * Uses exact 54-facelet simulation from startFacelets to find true raw move
-     * boundaries for Full 3BLD (Edges -> Corners, Edges -> Parity -> Corners,
-     * Corners -> Edges, and Corners -> Parity -> Edges).
+     * Simulates raw physical moves on the 54-facelet engine to locate exact
+     * Edges (M2) / Parity / Corners (OP) boundaries for Full 3BLD solves.
      */
-    function detect3BLDPhaseBoundaries(solve, topColor, frontColor) {
-      if (!solve?.startFacelets || solve.startFacelets.length !== 54 || !Array.isArray(solve.moves) || !solve.moves.length) {
+    function detect3BLDPhaseBoundaries(solve, topColor = 'yellow', frontColor = 'red') {
+      if (!solve || !solve.startFacelets || !Array.isArray(solve.moves) || solve.moves.length === 0) {
         return null;
       }
 
@@ -9161,6 +9361,13 @@
     document.querySelectorAll('#replay-speeds button').forEach(btn => {
       btn.onclick = () => setReplaySpeed(Number(btn.dataset.speed));
     });
+
+    const replayStripRow = document.getElementById('replay-strip-row');
+    if (replayStripRow) {
+      new ResizeObserver(() => {
+        if (replayState.active) renderReplayMoveStrip();
+      }).observe(replayStripRow);
+    }
 
     // Bluetooth Modal Actions
     document.getElementById('btn-bt-connect').onclick = () => connectSmartCube(null);
