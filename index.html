@@ -2008,7 +2008,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.3</span>
+        <span class="version-tag" id="header-version">v1.5.4</span>
       </div>
 
       <div class="header-actions">
@@ -2775,7 +2775,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -2830,7 +2830,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.3';
+    const APP_VERSION = 'v1.5.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6176,7 +6176,14 @@
     }
 
     function handleCubeMove(move, source = 'virtual') {
-      if (replayState.active) return;
+      if (replayState.active) {
+        if (source === 'bluetooth') {
+          exitReplay();
+          showToast('Exited Replay — live cube active', 'info');
+        } else {
+          return;
+        }
+      }
 
       const preFacelets = liveCube.toString();
 
