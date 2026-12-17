@@ -1482,6 +1482,15 @@
       padding: 9px 10px;
     }
 
+    .detail-box-clickable {
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .detail-box-clickable:hover {
+      background: var(--bg-hover);
+      border-color: var(--amber-border);
+    }
+
     .detail-val {
       font-family: var(--font-mono);
       font-size: 15px;
@@ -2175,7 +2184,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.0</span>
+        <span class="version-tag" id="header-version">v1.6.1</span>
       </div>
 
       <div class="header-actions">
@@ -2730,16 +2739,7 @@
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <select class="select" id="analytics-session-select" style="max-width:220px;"></select>
           <div class="segmented" id="analytics-mode-seg">
-            <button class="seg-btn active" data-an-mode="all">All</button>
-            <button class="seg-btn" data-an-mode="3x3">3×3</button>
-            <button class="seg-btn" data-an-mode="3bld">3BLD</button>
-            <button class="seg-btn" data-an-mode="corners">Corners</button>
-            <button class="seg-btn" data-an-mode="edges">Edges</button>
-          </div>
-          <span class="badge" id="analytics-solve-count">0 solves</span>
-        </div>
-
-        <div class="analytics-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));">
+        <div class="analytics-kpi-grid">
           <div class="detail-box">
             <div class="micro-label">Session Mean</div>
             <div class="detail-val" id="an-mean">-</div>
@@ -2747,6 +2747,15 @@
           <div class="detail-box">
             <div class="micro-label">Best Single</div>
             <div class="detail-val" style="color:var(--amber);" id="an-pb-single">-</div>
+          </div>
+          <div class="detail-box">
+            <div class="micro-label">Avg TPS</div>
+            <div class="detail-val" style="color:var(--indigo);" id="an-kpi-avg-tps">-</div>
+          </div>
+          <div class="detail-box" id="an-best-tps-box">
+            <div class="micro-label">Best TPS</div>
+            <div class="detail-val" style="color:var(--amber);" id="an-best-tps">-</div>
+            <div id="an-best-tps-sub" style="display:none; font-size:10px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Avg Moves</div>
@@ -2998,7 +3007,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.0</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.1</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3055,7 +3064,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.0';
+    const APP_VERSION = 'v1.6.1';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -7673,6 +7682,17 @@
       };
     }
 
+    function getSolveTps(solve, settings = null) {
+      if (!solve || solve.penalty === 'DNF') return null;
+      const summary = getSolveMoveAndRotSummary(solve, settings);
+      const mv = summary.moves;
+      if (!mv || mv <= 0) return null;
+      const denomMs = solve.is3BLD ? (solve.execTimeMs || solve.timeMs) : solve.timeMs;
+      if (!denomMs || denomMs <= 0) return null;
+      const tps = mv / Math.max(0.01, denomMs / 1000);
+      return Number.isFinite(tps) ? { tps, moves: mv, denomMs, summary } : null;
+    }
+
     const CFOP_PHASE_META = [
       { key: 'cross', label: 'Cross', color: '#38bdf8' },
       { key: 'f2l',   label: 'F2L',   color: '#22c55e' },
@@ -8969,6 +8989,49 @@
       document.getElementById('an-pb-ao100').textContent = formatTime(st.ao100.pb);
 
       renderAnalyticsTrendSVG(filteredSolves);
+
+      // Compute Avg TPS & Best TPS across valid solves in current filter
+      const kpiAvgTpsEl = document.getElementById('an-kpi-avg-tps');
+      const bestTpsBox = document.getElementById('an-best-tps-box');
+      const bestTpsEl = document.getElementById('an-best-tps');
+      const bestTpsSubEl = document.getElementById('an-best-tps-sub');
+      let tpsSum = 0;
+      let tpsCount = 0;
+      let bestTpsEntry = null;
+
+      for (const s of filteredSolves) {
+        const info = getSolveTps(s, user.settings);
+        if (!info) continue;
+        tpsSum += info.tps;
+        tpsCount++;
+        if (!bestTpsEntry || info.tps > bestTpsEntry.tps) {
+          bestTpsEntry = { solve: s, ...info };
+        }
+      }
+
+      if (kpiAvgTpsEl) {
+        kpiAvgTpsEl.textContent = tpsCount > 0 ? (tpsSum / tpsCount).toFixed(2) : '-';
+      }
+      if (bestTpsEl && bestTpsBox && bestTpsSubEl) {
+        if (bestTpsEntry) {
+          bestTpsEl.textContent = bestTpsEntry.tps.toFixed(2);
+          bestTpsSubEl.textContent = `${formatSolveTime(bestTpsEntry.solve)}s · ${bestTpsEntry.moves}m`;
+          bestTpsSubEl.style.display = 'block';
+          bestTpsBox.classList.add('detail-box-clickable');
+          bestTpsBox.title = 'Click to view Solve Details for Best TPS';
+          bestTpsBox.onclick = () => {
+            closeModal('modal-analytics');
+            openSolveDetails(bestTpsEntry.solve, user.id, session.id);
+          };
+        } else {
+          bestTpsEl.textContent = '-';
+          bestTpsSubEl.textContent = '';
+          bestTpsSubEl.style.display = 'none';
+          bestTpsBox.classList.remove('detail-box-clickable');
+          bestTpsBox.title = '';
+          bestTpsBox.onclick = null;
+        }
+      }
 
       const anTitle = document.getElementById('an-cfop-title');
       const anAvgMovesEl = document.getElementById('an-avg-moves');
