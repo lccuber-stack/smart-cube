@@ -936,7 +936,7 @@
 
     .solve-item {
       display: grid;
-      grid-template-columns: 30px minmax(64px, auto) minmax(0, 1fr) 26px 26px;
+      grid-template-columns: 30px minmax(56px, auto) minmax(0, 1fr) auto;
       align-items: center;
       gap: 5px;
       padding: 7px 8px;
@@ -948,6 +948,13 @@
     }
 
     .solve-item:hover { background: var(--bg-hover); border-color: var(--border); }
+
+    .solve-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
 
     .solve-idx { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
     .solve-time { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
@@ -1301,7 +1308,72 @@
       white-space: nowrap;
     }
 
-    .top100-replay-icon { display: none; }
+    .top100-cards {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .top100-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 9px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      cursor: pointer;
+      min-width: 0;
+      transition: background-color 0.12s, border-color 0.12s;
+    }
+
+    .top100-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .top100-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .top100-card-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .top100-card-time {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .top100-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .top100-card-tags {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
 
     .data-table tr:hover td { background: var(--bg-hover); }
 
@@ -1848,16 +1920,10 @@
       .sparkline-svg { height: 34px; }
       .solves-card .card-header { padding: 8px 10px; }
 
-      /* Fit Top 100 Highscores cleanly on iPhone without clipping Date or Replay */
+      /* Switch Top 100 Highscores to spacious two-row cards on iPhone */
       #modal-top100 .modal-body { padding: 10px; }
-      #modal-top100 .data-table th { font-size: 9.5px; padding: 6px 4px; }
-      #modal-top100 .data-table td { font-size: 11px; padding: 6px 4px; }
-      #modal-top100 .col-session { display: none; }
-      #modal-top100 .col-date { font-size: 10px; }
-      #modal-top100 .col-moves { font-size: 10.5px; }
-      #modal-top100 .top100-replay-text { display: none; }
-      #modal-top100 .top100-replay-icon { display: inline-flex; }
-      #modal-top100 [data-replay-row] { width: 26px; height: 26px; padding: 0; }
+      #modal-top100 .top100-table-wrap { display: none; }
+      #modal-top100 .top100-cards { display: flex; }
 
       .mobile-tabs {
         padding: 4px 10px calc(4px + var(--safe-bottom));
@@ -2008,7 +2074,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.4</span>
+        <span class="version-tag" id="header-version">v1.5.6</span>
       </div>
 
       <div class="header-actions">
@@ -2357,7 +2423,10 @@
   <div class="modal-backdrop" id="modal-top100">
     <div class="modal modal-lg">
       <div class="modal-head">
-        <div class="modal-title">Top 100 Highscores</div>
+        <div class="modal-title">
+          <span>Top 100 Highscores</span>
+          <span class="badge badge-accent" id="top100-scope-badge" style="display:none;"></span>
+        </div>
         <button class="btn btn-icon btn-sm" data-close-modal="modal-top100">✕</button>
       </div>
       <div class="modal-body">
@@ -2374,14 +2443,14 @@
             <button class="seg-btn" data-top-mode="edges">Edges</button>
           </div>
         </div>
-        <div style="overflow-x:auto;">
+        <div class="top100-table-wrap" style="overflow-x:auto;">
           <table class="data-table">
             <thead>
               <tr>
                 <th>#</th>
                 <th>Time</th>
-                <th>User</th>
-                <th class="col-session">Session</th>
+                <th id="top100-th-user">User</th>
+                <th id="top100-th-session" class="col-session">Session</th>
                 <th>Moves / TPS</th>
                 <th>Date</th>
                 <th></th>
@@ -2390,6 +2459,7 @@
             <tbody id="top100-tbody"></tbody>
           </table>
         </div>
+        <div class="top100-cards" id="top100-cards"></div>
       </div>
       <div class="modal-foot">
         <button class="btn" data-close-modal="modal-top100">Close</button>
@@ -2775,7 +2845,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.6</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -2830,7 +2900,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.4';
+    const APP_VERSION = 'v1.5.6';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -8838,17 +8908,52 @@
           <span class="solve-idx">#${i + 1}</span>
           <span class="solve-time ${slv.penalty === 'DNF' ? 'dnf' : isPb ? 'pb' : ''}">${formatSolveTime(slv)}</span>
           <span class="solve-meta">${metaText}</span>
-          <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" style="width:26px;height:26px;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-          </button>
-          <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" style="width:26px;height:26px;">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          </button>
+          <div class="solve-actions">
+            <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" style="width:26px;height:26px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-red" data-del-btn title="Delete Solve" style="width:26px;height:26px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-accent" data-analytics-btn title="Solve Analytics &amp; Details" style="width:26px;height:26px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" style="width:26px;height:26px;">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+          </div>
         `;
-        row.onclick = (e) => {
+        row.onclick = async (e) => {
           if (e.target.closest('[data-fav-btn]')) {
             e.stopPropagation();
             toggleSolveFavorite(slv);
+            return;
+          }
+          if (e.target.closest('[data-del-btn]')) {
+            e.stopPropagation();
+            const ok = await showDialog({
+              title: 'Delete Solve',
+              message: `Permanently delete solve #${i + 1} (${formatSolveTime(slv)})?`,
+              okText: 'Delete',
+              danger: true
+            });
+            if (!ok) return;
+            if (replayState.active && replayState.solve?.id === slv.id) {
+              exitReplay();
+            }
+            session.solves = session.solves.filter(x => x.id !== slv.id);
+            if (timerState.lastSolveId === slv.id) {
+              timerState.lastSolveId = session.solves.length ? session.solves[session.solves.length - 1].id : null;
+            }
+            saveState();
+            renderAllStatsAndSolves();
+            updateTimerUI();
+            showToast('Solve deleted', 'info');
+            return;
+          }
+          if (e.target.closest('[data-analytics-btn]')) {
+            e.stopPropagation();
+            openSolveDetails(slv, user.id, session.id);
             return;
           }
           if (e.target.closest('[data-replay-btn]')) {
@@ -8923,52 +9028,159 @@
         b.classList.toggle('active', b.dataset.topMode === mode);
       });
 
+      const activeUser = getActiveUser();
+      const activeSession = getActiveSession();
+      const hideUser = filter === 'user' || filter === 'session';
+      const hideSession = filter === 'session';
+
+      const scopeBadge = document.getElementById('top100-scope-badge');
+      if (scopeBadge) {
+        if (filter === 'user') {
+          scopeBadge.textContent = activeUser.name;
+          scopeBadge.style.display = 'inline-flex';
+        } else if (filter === 'session') {
+          scopeBadge.textContent = `${activeUser.name} · ${activeSession.name}`;
+          scopeBadge.style.display = 'inline-flex';
+        } else {
+          scopeBadge.style.display = 'none';
+        }
+      }
+
+      const thUser = document.getElementById('top100-th-user');
+      const thSession = document.getElementById('top100-th-session');
+      if (thUser) thUser.style.display = hideUser ? 'none' : '';
+      if (thSession) thSession.style.display = hideSession ? 'none' : '';
+
       const tbody = document.getElementById('top100-tbody');
+      const cardsEl = document.getElementById('top100-cards');
       const ranked = getAllValidSolvesRanked(filter, mode).slice(0, 100);
+      const colCount = 7 - (hideUser ? 1 : 0) - (hideSession ? 1 : 0);
 
       if (!ranked.length) {
         const modeNames = { '3x3': '3×3', '3bld': '3BLD Full', 'corners': '3BLD Corners', 'edges': '3BLD Edges' };
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No valid ${modeNames[mode] || mode} solves recorded yet.</td></tr>`;
+        const emptyMsg = `No valid ${modeNames[mode] || mode} solves recorded yet.`;
+        tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${emptyMsg}</td></tr>`;
+        if (cardsEl) cardsEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
         return;
       }
 
       tbody.innerHTML = '';
-      const activeSettings = getActiveUser().settings;
+      if (cardsEl) cardsEl.innerHTML = '';
+      const activeSettings = activeUser.settings;
+
+      const handleTop100Action = async (e, item, rank) => {
+        if (e.target.closest('[data-fav-btn]')) {
+          e.stopPropagation();
+          toggleSolveFavorite(item.solve);
+          return;
+        }
+        if (e.target.closest('[data-del-btn]')) {
+          e.stopPropagation();
+          const ok = await showDialog({
+            title: 'Delete Solve',
+            message: `Permanently delete #${rank} (${formatSolveTime(item.solve)}) from ${item.userName} · ${item.sessionName}?`,
+            okText: 'Delete',
+            danger: true
+          });
+          if (!ok) return;
+          const targetUser = appState.users.find(u => u.id === item.userId);
+          const targetSession = targetUser?.sessions.find(s => s.id === item.sessionId);
+          if (targetSession) {
+            if (replayState.active && replayState.solve?.id === item.solve.id) {
+              exitReplay();
+            }
+            targetSession.solves = targetSession.solves.filter(x => x.id !== item.solve.id);
+            if (timerState.lastSolveId === item.solve.id) {
+              const curSes = getActiveSession();
+              timerState.lastSolveId = curSes.solves.length ? curSes.solves[curSes.solves.length - 1].id : null;
+            }
+            saveState();
+            renderAllStatsAndSolves();
+            updateTimerUI();
+            renderTop100();
+            showToast('Solve deleted', 'info');
+          }
+          return;
+        }
+        if (e.target.closest('[data-analytics-btn]')) {
+          e.stopPropagation();
+          closeModal('modal-top100');
+          openSolveDetails(item.solve, item.userId, item.sessionId);
+          return;
+        }
+        if (e.target.closest('[data-replay-btn]')) {
+          e.stopPropagation();
+          openReplay(item.solve);
+          return;
+        }
+        closeModal('modal-top100');
+        openSolveDetails(item.solve, item.userId, item.sessionId);
+      };
+
       ranked.forEach((item, idx) => {
         const rank = idx + 1;
         const mv = getNormalizedSolveMoves(item.solve, activeSettings).length;
         const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
-        const favIconHtml = item.solve.favorite
-          ? ' <svg width="11" height="11" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2" style="vertical-align:-1px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
-          : '';
+        const isFav = !!item.solve.favorite;
+        const dateStr = new Date(item.solve.date).toLocaleDateString();
+
+        const actionsHtml = `
+          <div class="solve-actions">
+            <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" style="width:26px;height:26px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-red" data-del-btn title="Delete Solve" style="width:26px;height:26px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-accent" data-analytics-btn title="Solve Analytics &amp; Details" style="width:26px;height:26px;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+            </button>
+            <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" style="width:26px;height:26px;">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            </button>
+          </div>
+        `;
+
+        // Desktop / iPad Table Row
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
         tr.innerHTML = `
           <td><span class="${rankClass}">#${rank}</span></td>
-          <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}${favIconHtml}</td>
-          <td><span class="badge badge-accent">${escapeHtml(item.userName)}</span></td>
-          <td class="col-session" style="color:var(--text-muted);">${escapeHtml(item.sessionName)}</td>
+          <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}</td>
+          ${hideUser ? '' : `<td><span class="badge badge-accent">${escapeHtml(item.userName)}</span></td>`}
+          ${hideSession ? '' : `<td class="col-session" style="color:var(--text-muted);">${escapeHtml(item.sessionName)}</td>`}
           <td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}</td>
-          <td class="col-date" style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono);">${new Date(item.solve.date).toLocaleDateString()}</td>
-          <td style="text-align:right;">
-            <button class="btn btn-sm btn-indigo" data-replay-row title="3D Replay">
-              <span class="top100-replay-text">Replay</span>
-              <span class="top100-replay-icon"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
-            </button>
-          </td>
+          <td class="col-date" style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono);">${dateStr}</td>
+          <td style="text-align:right; white-space:nowrap;">${actionsHtml}</td>
         `;
-        tr.onclick = (e) => {
-          if (e.target.closest('[data-replay-row]')) {
-            e.stopPropagation();
-            openReplay(item.solve);
-            return;
-          }
-          closeModal('modal-top100');
-          openSolveDetails(item.solve, item.userId, item.sessionId);
-        };
+        tr.onclick = (e) => handleTop100Action(e, item, rank);
         tbody.appendChild(tr);
+
+        // iPhone Two-Row Card
+        if (cardsEl) {
+          const card = document.createElement('div');
+          card.className = 'top100-card';
+          const contextParts = [];
+          if (!hideUser) contextParts.push(`<span class="badge badge-accent">${escapeHtml(item.userName)}</span>`);
+          if (!hideSession) contextParts.push(`<span>${escapeHtml(item.sessionName)}</span>`);
+          card.innerHTML = `
+            <div class="top100-card-top">
+              <div class="top100-card-left">
+                <span class="${rankClass}">#${rank}</span>
+                <span class="top100-card-time">${formatSolveTime(item.solve)}</span>
+              </div>
+              ${actionsHtml}
+            </div>
+            <div class="top100-card-meta">
+              <span class="top100-card-tags">${contextParts.join('')}</span>
+              <span>${mv}m · ${tps} · <span style="color:var(--text-dim);">${dateStr}</span></span>
+            </div>
+          `;
+          card.onclick = (e) => handleTop100Action(e, item, rank);
+          cardsEl.appendChild(card);
+        }
       });
     }
 
@@ -9814,7 +10026,13 @@
       const u = appState.users.find(x => x.id === activeDetailContext.userId);
       const ses = u?.sessions.find(x => x.id === activeDetailContext.sessionId);
       if (ses) {
+        if (replayState.active && replayState.solve?.id === activeDetailContext.solve.id) {
+          exitReplay();
+        }
         ses.solves = ses.solves.filter(x => x.id !== activeDetailContext.solve.id);
+        if (timerState.lastSolveId === activeDetailContext.solve.id) {
+          timerState.lastSolveId = ses.solves.length ? ses.solves[ses.solves.length - 1].id : null;
+        }
         saveState();
         renderAllStatsAndSolves();
         updateTimerUI();
