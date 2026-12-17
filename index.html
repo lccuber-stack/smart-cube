@@ -188,7 +188,16 @@
 
     .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
     .btn:active { background: #1e2a40; }
+    .btn:focus { outline: none; }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .seg-btn:focus,
+    .switch-pill:focus,
+    .switch-track:focus { outline: none; }
+    .seg-btn:focus-visible,
+    .switch-pill:focus-visible,
+    .switch-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
     .btn-icon { width: 32px; padding: 0; }
     .btn-sm { height: 27px; padding: 0 8px; font-size: 11.5px; }
@@ -235,19 +244,14 @@
     }
 
     .btn-heart {
-      color: var(--text-dim);
+      color: #73849e;
       background: transparent;
       border-color: transparent;
     }
-    .btn-heart:hover {
-      color: var(--rose);
-      background: var(--rose-soft);
-      border-color: var(--rose-border);
-    }
     .btn-heart.is-fav {
       color: var(--rose);
-      background: var(--rose-soft);
-      border-color: var(--rose-border);
+      background: transparent;
+      border-color: transparent;
     }
 
     /* High-contrast neutral trash button (turns red only on hover/focus/press) */
@@ -269,7 +273,7 @@
         background: var(--red-soft);
         border-color: var(--red-border);
       }
-      .solve-actions .btn-heart:hover {
+      .btn-heart:hover {
         color: var(--rose);
         background: rgba(244, 63, 94, 0.14);
         border-color: transparent;
@@ -1978,9 +1982,12 @@
       #modal-top100 .modal-body { padding: 10px; }
       #modal-top100 .top100-table-wrap { display: none; }
       #modal-top100 .top100-cards { display: flex; }
-      #modal-top100 .top100-card .solve-actions { gap: 5px; }
-      #modal-top100 .top100-card .solve-actions .btn-icon { width: 30px; height: 30px; }
-      #modal-top100 .top100-card .solve-actions .btn-heart { width: 28px; }
+      #modal-top100 .top100-card .solve-actions,
+      #modal-favorites .fav-card .solve-actions { gap: 5px; }
+      #modal-top100 .top100-card .solve-actions .btn-icon,
+      #modal-favorites .fav-card .solve-actions .btn-icon { width: 30px; height: 30px; }
+      #modal-top100 .top100-card .solve-actions .btn-heart,
+      #modal-favorites .fav-card .solve-actions .btn-heart { width: 28px; }
 
       .mobile-tabs {
         padding: 4px 10px calc(4px + var(--safe-bottom));
@@ -2131,7 +2138,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.7</span>
+        <span class="version-tag" id="header-version">v1.5.8</span>
       </div>
 
       <div class="header-actions">
@@ -2224,11 +2231,11 @@
           </div>
           <div class="timer-controls">
             <button class="btn btn-indigo btn-sm" id="btn-replay-last" style="display:none;">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               <span>Replay Solve</span>
             </button>
-            <button class="btn btn-sm btn-heart" id="btn-fav-last" style="display:none; width:28px; padding:0; border:1px solid var(--border);" title="Favorite last solve">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <button class="btn btn-icon btn-sm btn-heart" id="btn-fav-last" style="display:none; width:28px; height:27px;" title="Favorite last solve" aria-label="Favorite last solve">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
             </button>
             <div class="live-metrics" id="live-metrics">0 moves · 0.00 TPS</div>
             <div class="switch-pill" id="toggle-inspection-pill" role="switch" aria-checked="false" tabindex="0">
@@ -2274,8 +2281,12 @@
             <div class="replay-top">
               <div class="replay-controls">
                 <button class="btn btn-sm btn-accent" id="replay-play-btn">Play</button>
-                <button class="btn btn-sm" id="replay-prev-btn" title="Step Back (←)">←</button>
-                <button class="btn btn-sm" id="replay-next-btn" title="Step Forward (→)">→</button>
+                <button class="btn btn-icon btn-sm" id="replay-prev-btn" style="width:28px;" title="Step Back (←)" aria-label="Step Back">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </button>
+                <button class="btn btn-icon btn-sm" id="replay-next-btn" style="width:28px;" title="Step Forward (→)" aria-label="Step Forward">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                </button>
                 <button class="btn btn-sm" id="replay-restart-btn" title="Restart">Restart</button>
                 <button class="btn btn-sm btn-accent" id="replay-gyro-btn" style="display:none;" title="Toggle recorded 3D Gyroscope motion">Gyro</button>
               </div>
@@ -2304,11 +2315,13 @@
         <section class="card stats-card">
           <div class="session-row">
             <select class="select" id="session-select" aria-label="Select Session"></select>
-            <button class="btn btn-icon" id="btn-new-session" title="New Session">+</button>
-            <button class="btn btn-icon" id="btn-rename-session" title="Rename Session">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <button class="btn btn-icon" id="btn-new-session" title="New Session" aria-label="New Session">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
-            <button class="btn btn-icon" id="btn-delete-session" title="Delete Session" aria-label="Delete Session">
+            <button class="btn btn-icon" id="btn-rename-session" title="Rename Session" aria-label="Rename Session">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </button>
+            <button class="btn btn-icon btn-trash" id="btn-delete-session" title="Delete Session" aria-label="Delete Session">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
             </button>
           </div>
@@ -2362,7 +2375,7 @@
               <span class="micro-label">Session Solves</span>
               <div style="display:flex; gap:5px; align-items:center;">
                 <button class="btn btn-sm" id="btn-side-fav-filter" title="Filter Favorites">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                   <span id="side-fav-count" style="font-family:var(--font-mono); font-size:10.5px;">0</span>
                 </button>
                 <button class="btn btn-sm btn-amber" id="btn-side-top100">Top 100</button>
@@ -2396,7 +2409,9 @@
     <div class="modal">
       <div class="modal-head">
         <div class="modal-title">Smart Cube Bluetooth</div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-bluetooth">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-bluetooth" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="notice-box" id="bt-support-notice" style="display:none;">
@@ -2461,7 +2476,9 @@
     <div class="modal modal-sm">
       <div class="modal-head">
         <div class="modal-title">Smart Cube MAC Address</div>
-        <button class="btn btn-icon btn-sm" id="btn-mac-cancel-x">✕</button>
+        <button class="btn btn-icon btn-sm" id="btn-mac-cancel-x" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="notice-box">
@@ -2484,7 +2501,9 @@
           <span>Top 100 Highscores</span>
           <span class="badge badge-accent" id="top100-scope-badge" style="display:none;"></span>
         </div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-top100">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-top100" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:10px;">
@@ -2529,11 +2548,14 @@
     <div class="modal modal-lg">
       <div class="modal-head">
         <div class="modal-title">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="var(--rose)" stroke="var(--rose)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           <span>Favorite Solves</span>
           <span class="badge" id="fav-modal-count">0</span>
+          <span class="badge badge-accent" id="fav-scope-badge" style="display:none;"></span>
         </div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-favorites">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-favorites" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="fav-toolbar">
@@ -2562,7 +2584,9 @@
     <div class="modal modal-lg">
       <div class="modal-head">
         <div class="modal-title" id="detail-title">Solve Details</div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-solve-detail">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-solve-detail" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="detail-grid">
@@ -2617,19 +2641,28 @@
             <button class="btn btn-sm" id="detail-pen-p2">+2</button>
             <button class="btn btn-sm" id="detail-pen-dnf">DNF</button>
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
             <button class="btn btn-sm" id="detail-fav-btn">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
               <span id="detail-fav-label">Favorite</span>
             </button>
-            <button class="btn btn-sm" id="detail-copy-btn">Copy Summary</button>
-            <button class="btn btn-sm btn-red" id="detail-delete-btn">Delete</button>
+            <button class="btn btn-sm" id="detail-copy-btn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>Copy Summary</span>
+            </button>
+            <button class="btn btn-sm btn-trash" id="detail-delete-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+              <span>Delete</span>
+            </button>
           </div>
         </div>
       </div>
       <div class="modal-foot">
         <button class="btn" data-close-modal="modal-solve-detail">Close</button>
-        <button class="btn btn-indigo" id="detail-replay-btn">3D Replay</button>
+        <button class="btn btn-indigo" id="detail-replay-btn">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>3D Replay</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2639,7 +2672,9 @@
     <div class="modal modal-lg">
       <div class="modal-head">
         <div class="modal-title">Session Statistics &amp; Analytics</div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-analytics">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-analytics" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -2747,18 +2782,23 @@
     <div class="modal">
       <div class="modal-head">
         <div class="modal-title">Settings</div>
-        <button class="btn btn-icon btn-sm" data-close-modal="modal-settings">✕</button>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-settings" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <!-- User Profiles -->
         <span class="micro-label">User Profile</span>
         <div class="setting-group">
-          <div class="setting-row">
+          <div class="setting-row" style="flex-wrap:wrap;">
             <select class="select" id="settings-profile-select"></select>
             <div style="display:flex; gap:5px;">
               <button class="btn btn-sm btn-accent" id="btn-profile-new">New</button>
               <button class="btn btn-sm" id="btn-profile-rename">Rename</button>
-              <button class="btn btn-sm btn-red" id="btn-profile-delete">Delete</button>
+              <button class="btn btn-sm btn-trash" id="btn-profile-delete" title="Delete Profile">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                <span>Delete</span>
+              </button>
             </div>
           </div>
         </div>
@@ -2902,7 +2942,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.7</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.8</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -2935,7 +2975,9 @@
     <div class="modal modal-sm">
       <div class="modal-head">
         <div class="modal-title" id="dialog-title">Confirm</div>
-        <button class="btn btn-icon btn-sm" id="dialog-close-x">✕</button>
+        <button class="btn btn-icon btn-sm" id="dialog-close-x" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div id="dialog-message" style="font-size:13px; color:var(--text-muted);"></div>
@@ -2957,7 +2999,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.7';
+    const APP_VERSION = 'v1.5.8';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5652,7 +5694,9 @@
           </div>
           <div style="display:flex; gap:6px;">
             <button class="btn btn-sm btn-accent" data-recon="${c.id}">Reconnect</button>
-            <button class="btn btn-sm btn-red" data-del="${c.id}">Delete</button>
+            <button class="btn btn-icon btn-sm btn-trash" data-del="${c.id}" title="Remove Paired Cube" aria-label="Remove Paired Cube">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </button>
           </div>
         `;
         row.querySelector('[data-recon]').onclick = () => connectSmartCube(c.mac || null);
@@ -8606,6 +8650,32 @@
       if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
     }
 
+    /**
+     * Unified row action cluster matching the Top 100 gold-standard hierarchy:
+     * Frameless Heart | Hairline Divider | Crisp Trash | Analytics | 3D Replay
+     */
+    function renderSolveActionsHtml(solve) {
+      const isFav = !!solve?.favorite;
+      const favTitle = isFav ? 'Remove from Favorites' : 'Add to Favorites';
+      return `
+        <div class="solve-actions">
+          <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${favTitle}" aria-label="${favTitle}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+          <span class="solve-action-divider" aria-hidden="true"></span>
+          <button class="btn btn-icon btn-sm btn-trash" data-del-btn title="Delete Solve" aria-label="Delete Solve">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+          </button>
+          <button class="btn btn-icon btn-sm btn-accent" data-analytics-btn title="Solve Analytics &amp; Details" aria-label="Solve Analytics and Details">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </button>
+          <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" aria-label="3D Replay">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </button>
+        </div>
+      `;
+    }
+
     function toggleSolveFavorite(solve) {
       if (!solve) return;
       solve.favorite = !solve.favorite;
@@ -8634,6 +8704,24 @@
         b.classList.toggle('active', b.dataset.favSort === sort);
       });
 
+      const activeUser = getActiveUser();
+      const activeSession = getActiveSession();
+      const hideUser = filter === 'user' || filter === 'session';
+      const hideSession = filter === 'session';
+
+      const scopeBadge = document.getElementById('fav-scope-badge');
+      if (scopeBadge) {
+        if (filter === 'user') {
+          scopeBadge.textContent = activeUser.name;
+          scopeBadge.style.display = 'inline-flex';
+        } else if (filter === 'session') {
+          scopeBadge.textContent = `${activeUser.name} · ${activeSession.name}`;
+          scopeBadge.style.display = 'inline-flex';
+        } else {
+          scopeBadge.style.display = 'none';
+        }
+      }
+
       const listEl = document.getElementById('favorites-list');
       const countEl = document.getElementById('fav-modal-count');
       if (!listEl) return;
@@ -8647,7 +8735,7 @@
       }
 
       listEl.innerHTML = '';
-      const activeSettings = getActiveUser().settings;
+      const activeSettings = activeUser.settings;
       for (const item of items) {
         const slv = item.solve;
         const mv = getNormalizedSolveMoves(slv, activeSettings).length;
@@ -8660,28 +8748,58 @@
             <div class="fav-card-top">
               <span class="fav-card-time">${formatSolveTime(slv)}</span>
               ${getSolveModeBadgeHtml(slv)}
-              <span class="badge badge-accent">${escapeHtml(item.userName)}</span>
-              <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(item.sessionName)}</span>
+              ${hideUser ? '' : `<span class="badge badge-accent">${escapeHtml(item.userName)}</span>`}
+              ${hideSession ? '' : `<span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(item.sessionName)}</span>`}
             </div>
             <div class="fav-card-meta">
               <span>${mv}m · ${tps} TPS</span>
               <span>${new Date(slv.date).toLocaleString()}</span>
             </div>
           </div>
-          <div class="fav-card-actions">
-            <button class="btn btn-icon btn-sm btn-heart is-fav" data-unfav title="Remove from Favorites">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-            </button>
-            <button class="btn btn-sm btn-indigo" data-replay-fav>Replay</button>
-          </div>
+          ${renderSolveActionsHtml(slv)}
         `;
-        card.onclick = (e) => {
-          if (e.target.closest('[data-unfav]')) {
+        card.onclick = async (e) => {
+          if (e.target.closest('[data-fav-btn]')) {
             e.stopPropagation();
             toggleSolveFavorite(slv);
             return;
           }
-          if (e.target.closest('[data-replay-fav]')) {
+          if (e.target.closest('[data-del-btn]')) {
+            e.stopPropagation();
+            const ok = await showDialog({
+              title: 'Delete Solve',
+              message: `Permanently delete favorite solve (${formatSolveTime(slv)}) from ${item.userName} · ${item.sessionName}?`,
+              okText: 'Delete',
+              danger: true
+            });
+            if (!ok) return;
+            const targetUser = appState.users.find(u => u.id === item.userId);
+            const targetSession = targetUser?.sessions.find(s => s.id === item.sessionId);
+            if (targetSession) {
+              if (replayState.active && replayState.solve?.id === slv.id) {
+                exitReplay();
+              }
+              targetSession.solves = targetSession.solves.filter(x => x.id !== slv.id);
+              if (timerState.lastSolveId === slv.id) {
+                const curSes = getActiveSession();
+                timerState.lastSolveId = curSes.solves.length ? curSes.solves[curSes.solves.length - 1].id : null;
+                if (!curSes.solves.length && timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
+              }
+              saveState();
+              renderAllStatsAndSolves();
+              updateTimerUI();
+              renderFavoritesModal();
+              showToast('Solve deleted', 'info');
+            }
+            return;
+          }
+          if (e.target.closest('[data-analytics-btn]')) {
+            e.stopPropagation();
+            closeModal('modal-favorites');
+            openSolveDetails(slv, item.userId, item.sessionId);
+            return;
+          }
+          if (e.target.closest('[data-replay-btn]')) {
             e.stopPropagation();
             openReplay(slv);
             return;
@@ -8971,21 +9089,7 @@
           <span class="solve-idx">#${i + 1}</span>
           <span class="solve-time ${slv.penalty === 'DNF' ? 'dnf' : isPb ? 'pb' : ''}">${formatSolveTime(slv)}</span>
           <span class="solve-meta">${metaText}</span>
-          <div class="solve-actions">
-            <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" aria-label="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-            </button>
-            <span class="solve-action-divider" aria-hidden="true"></span>
-            <button class="btn btn-icon btn-sm btn-trash" data-del-btn title="Delete Solve" aria-label="Delete Solve">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-            </button>
-            <button class="btn btn-icon btn-sm btn-accent" data-analytics-btn title="Solve Analytics &amp; Details" aria-label="Solve Analytics and Details">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-            </button>
-            <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" aria-label="3D Replay">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            </button>
-          </div>
+          ${renderSolveActionsHtml(slv)}
         `;
         row.onclick = async (e) => {
           if (e.target.closest('[data-fav-btn]')) {
@@ -9189,26 +9293,8 @@
         const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
         const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
-        const isFav = !!item.solve.favorite;
         const dateStr = new Date(item.solve.date).toLocaleDateString();
-
-        const actionsHtml = `
-          <div class="solve-actions">
-            <button class="btn btn-icon btn-sm btn-heart ${isFav ? 'is-fav' : ''}" data-fav-btn title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}" aria-label="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-            </button>
-            <span class="solve-action-divider" aria-hidden="true"></span>
-            <button class="btn btn-icon btn-sm btn-trash" data-del-btn title="Delete Solve" aria-label="Delete Solve">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-            </button>
-            <button class="btn btn-icon btn-sm btn-accent" data-analytics-btn title="Solve Analytics &amp; Details" aria-label="Solve Analytics and Details">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
-            </button>
-            <button class="btn btn-icon btn-sm btn-indigo" data-replay-btn title="3D Replay" aria-label="3D Replay">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-            </button>
-          </div>
-        `;
+        const actionsHtml = renderSolveActionsHtml(item.solve);
 
         // Desktop / iPad Table Row
         const tr = document.createElement('tr');
@@ -10046,8 +10132,14 @@
       const s = getActiveSession();
       const ok = await showDialog({ title: 'Delete Session', message: `Delete "${s.name}" and all ${s.solves.length} solves inside it?`, okText: 'Delete', danger: true });
       if (!ok) return;
+      if (replayState.active && s.solves.some(x => x.id === replayState.solve?.id)) {
+        exitReplay();
+      }
       u.sessions = u.sessions.filter(x => x.id !== s.id);
       u.activeSessionId = u.sessions[0].id;
+      const nextSes = getActiveSession();
+      timerState.lastSolveId = nextSes.solves.length ? nextSes.solves[nextSes.solves.length - 1].id : null;
+      if (!nextSes.solves.length && timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       renderAllStatsAndSolves();
       updateTimerUI();
@@ -10160,8 +10252,14 @@
       const u = getActiveUser();
       const ok = await showDialog({ title: 'Delete Profile', message: `Delete profile "${u.name}" and all associated sessions and solves?`, okText: 'Delete', danger: true });
       if (!ok) return;
+      if (replayState.active && u.sessions.some(s => s.solves.some(x => x.id === replayState.solve?.id))) {
+        exitReplay();
+      }
       appState.users = appState.users.filter(x => x.id !== u.id);
       appState.activeUserId = appState.users[0].id;
+      const nextSes = getActiveSession();
+      timerState.lastSolveId = nextSes.solves.length ? nextSes.solves[nextSes.solves.length - 1].id : null;
+      if (!nextSes.solves.length && timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       applySettingsToApp();
       renderAllStatsAndSolves();
