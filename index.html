@@ -2184,7 +2184,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.1</span>
+        <span class="version-tag" id="header-version">v1.6.2</span>
       </div>
 
       <div class="header-actions">
@@ -2567,11 +2567,17 @@
             <button class="btn btn-sm" data-filter="user">My Solves</button>
             <button class="btn btn-sm" data-filter="session">Current Session</button>
           </div>
-          <div class="segmented" id="top100-mode-seg">
-            <button class="seg-btn active" data-top-mode="3x3">3×3</button>
-            <button class="seg-btn" data-top-mode="3bld">3BLD</button>
-            <button class="seg-btn" data-top-mode="corners">Corners</button>
-            <button class="seg-btn" data-top-mode="edges">Edges</button>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div class="segmented" id="top100-sort-seg" role="group" aria-label="Rank Top 100 by">
+              <button class="seg-btn active" data-top-sort="time">Time</button>
+              <button class="seg-btn" data-top-sort="tps">TPS</button>
+            </div>
+            <div class="segmented" id="top100-mode-seg">
+              <button class="seg-btn active" data-top-mode="3x3">3×3</button>
+              <button class="seg-btn" data-top-mode="3bld">3BLD</button>
+              <button class="seg-btn" data-top-mode="corners">Corners</button>
+              <button class="seg-btn" data-top-mode="edges">Edges</button>
+            </div>
           </div>
         </div>
         <div class="top100-table-wrap" style="overflow-x:auto;">
@@ -2579,10 +2585,10 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Time</th>
+                <th id="top100-th-primary">Time</th>
                 <th id="top100-th-user">User</th>
                 <th id="top100-th-session" class="col-session">Session</th>
-                <th>Moves / TPS</th>
+                <th id="top100-th-secondary">Moves / TPS</th>
                 <th>Date</th>
                 <th></th>
               </tr>
@@ -2739,6 +2745,15 @@
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
           <select class="select" id="analytics-session-select" style="max-width:220px;"></select>
           <div class="segmented" id="analytics-mode-seg">
+            <button class="seg-btn active" data-an-mode="all">All</button>
+            <button class="seg-btn" data-an-mode="3x3">3×3</button>
+            <button class="seg-btn" data-an-mode="3bld">3BLD</button>
+            <button class="seg-btn" data-an-mode="corners">Corners</button>
+            <button class="seg-btn" data-an-mode="edges">Edges</button>
+          </div>
+          <span class="badge" id="analytics-solve-count">0 solves</span>
+        </div>
+
         <div class="analytics-kpi-grid">
           <div class="detail-box">
             <div class="micro-label">Session Mean</div>
@@ -3007,7 +3022,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3064,7 +3079,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.1';
+    const APP_VERSION = 'v1.6.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -8672,10 +8687,11 @@
       };
     }
 
-    function getAllValidSolvesRanked(filter = 'all', mode = '3x3') {
+    function getAllValidSolvesRanked(filter = 'all', mode = '3x3', sortBy = 'time') {
       const list = [];
       const activeUser = getActiveUser();
       const activeSession = getActiveSession();
+      const activeSettings = activeUser.settings;
 
       for (const u of appState.users) {
         if (filter === 'user' && u.id !== activeUser.id) continue;
@@ -8685,9 +8701,13 @@
             if (mode !== 'all' && getSolveModeKey(slv) !== mode) continue;
             const eff = getEffectiveTimeMs(slv);
             if (eff === Infinity) continue;
+            const tpsInfo = sortBy === 'tps' ? getSolveTps(slv, activeSettings) : null;
+            if (sortBy === 'tps' && !tpsInfo) continue;
             list.push({
               solve: slv,
               effectiveMs: eff,
+              tps: tpsInfo ? tpsInfo.tps : 0,
+              tpsInfo,
               userId: u.id,
               userName: u.name,
               sessionId: s.id,
@@ -8697,7 +8717,11 @@
         }
       }
 
-      list.sort((a, b) => a.effectiveMs - b.effectiveMs || a.solve.date - b.solve.date);
+      if (sortBy === 'tps') {
+        list.sort((a, b) => b.tps - a.tps || a.effectiveMs - b.effectiveMs || a.solve.date - b.solve.date);
+      } else {
+        list.sort((a, b) => a.effectiveMs - b.effectiveMs || a.solve.date - b.solve.date);
+      }
       return list;
     }
 
@@ -9431,15 +9455,22 @@
 
     let top100Filter = 'all';
     let top100Mode = '3x3';
+    let top100Sort = 'time';
 
-    function renderTop100(filter = top100Filter, mode = top100Mode) {
+    function renderTop100(filter = top100Filter, mode = top100Mode, sortBy = top100Sort) {
       top100Filter = filter;
       top100Mode = mode;
+      top100Sort = sortBy;
+      const isTpsRank = sortBy === 'tps';
+
       document.querySelectorAll('#top100-tabs button').forEach(b => {
         b.classList.toggle('btn-accent', b.dataset.filter === filter);
       });
       document.querySelectorAll('#top100-mode-seg button').forEach(b => {
         b.classList.toggle('active', b.dataset.topMode === mode);
+      });
+      document.querySelectorAll('#top100-sort-seg button').forEach(b => {
+        b.classList.toggle('active', b.dataset.topSort === sortBy);
       });
 
       const activeUser = getActiveUser();
@@ -9460,19 +9491,25 @@
         }
       }
 
+      const thPrimary = document.getElementById('top100-th-primary');
+      const thSecondary = document.getElementById('top100-th-secondary');
       const thUser = document.getElementById('top100-th-user');
       const thSession = document.getElementById('top100-th-session');
+      if (thPrimary) thPrimary.textContent = isTpsRank ? 'TPS' : 'Time';
+      if (thSecondary) thSecondary.textContent = isTpsRank ? 'Time / Moves' : 'Moves / TPS';
       if (thUser) thUser.style.display = hideUser ? 'none' : '';
       if (thSession) thSession.style.display = hideSession ? 'none' : '';
 
       const tbody = document.getElementById('top100-tbody');
       const cardsEl = document.getElementById('top100-cards');
-      const ranked = getAllValidSolvesRanked(filter, mode).slice(0, 100);
+      const ranked = getAllValidSolvesRanked(filter, mode, sortBy).slice(0, 100);
       const colCount = 7 - (hideUser ? 1 : 0) - (hideSession ? 1 : 0);
 
       if (!ranked.length) {
         const modeNames = { '3x3': '3×3', '3bld': '3BLD Full', 'corners': '3BLD Corners', 'edges': '3BLD Edges' };
-        const emptyMsg = `No valid ${modeNames[mode] || mode} solves recorded yet.`;
+        const emptyMsg = isTpsRank
+          ? `No valid ${modeNames[mode] || mode} solves with TPS data yet.`
+          : `No valid ${modeNames[mode] || mode} solves recorded yet.`;
         tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state">${emptyMsg}</td></tr>`;
         if (cardsEl) cardsEl.innerHTML = `<div class="empty-state">${emptyMsg}</div>`;
         return;
@@ -9534,24 +9571,32 @@
 
       ranked.forEach((item, idx) => {
         const rank = idx + 1;
-        const summary = getSolveMoveAndRotSummary(item.solve, activeSettings);
+        const summary = item.tpsInfo ? item.tpsInfo.summary : getSolveMoveAndRotSummary(item.solve, activeSettings);
         const mv = summary.moves;
         const denomMs = item.solve.is3BLD ? (item.solve.execTimeMs || item.solve.timeMs) : item.solve.timeMs;
-        const tps = (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
+        const tps = item.tpsInfo ? item.tpsInfo.tps.toFixed(2) : (mv / Math.max(0.01, denomMs / 1000)).toFixed(2);
+        const timeStr = formatSolveTime(item.solve);
         const rotInline = summary.usedGyro ? ` <span style="color:var(--teal);">· ${summary.rotations}r</span>` : '';
         const rankClass = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
         const dateStr = new Date(item.solve.date).toLocaleDateString();
         const actionsHtml = renderSolveActionsHtml(item.solve);
+
+        const primaryCellHtml = isTpsRank
+          ? `<td class="col-time" style="font-family:var(--font-mono); font-weight:700; color:var(--indigo);">${tps} <span style="font-size:10px; font-weight:600; opacity:0.85;">TPS</span></td>`
+          : `<td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${timeStr}</td>`;
+        const secondaryCellHtml = isTpsRank
+          ? `<td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${timeStr} · ${mv}m${rotInline}</td>`
+          : `<td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}${rotInline}</td>`;
 
         // Desktop / iPad Table Row
         const tr = document.createElement('tr');
         tr.style.cursor = 'pointer';
         tr.innerHTML = `
           <td><span class="${rankClass}">#${rank}</span></td>
-          <td class="col-time" style="font-family:var(--font-mono); font-weight:700;">${formatSolveTime(item.solve)}</td>
+          ${primaryCellHtml}
           ${hideUser ? '' : `<td><span class="badge badge-accent">${escapeHtml(item.userName)}</span></td>`}
           ${hideSession ? '' : `<td class="col-session" style="color:var(--text-muted);">${escapeHtml(item.sessionName)}</td>`}
-          <td class="col-moves" style="font-family:var(--font-mono); color:var(--text-muted);">${mv}m · ${tps}${rotInline}</td>
+          ${secondaryCellHtml}
           <td class="col-date" style="font-size:11px; color:var(--text-dim); font-family:var(--font-mono);">${dateStr}</td>
           <td style="text-align:right; white-space:nowrap;">${actionsHtml}</td>
         `;
@@ -9565,17 +9610,23 @@
           const contextParts = [];
           if (!hideUser) contextParts.push(`<span class="badge badge-accent">${escapeHtml(item.userName)}</span>`);
           if (!hideSession) contextParts.push(`<span>${escapeHtml(item.sessionName)}</span>`);
+          const cardPrimaryHtml = isTpsRank
+            ? `<span class="top100-card-time" style="color:var(--indigo);">${tps} <span style="font-size:11px; opacity:0.85;">TPS</span></span>`
+            : `<span class="top100-card-time">${timeStr}</span>`;
+          const cardSubStatsHtml = isTpsRank
+            ? `${timeStr} · ${mv}m${rotInline}`
+            : `${mv}m · ${tps}${rotInline}`;
           card.innerHTML = `
             <div class="top100-card-top">
               <div class="top100-card-left">
                 <span class="${rankClass}">#${rank}</span>
-                <span class="top100-card-time">${formatSolveTime(item.solve)}</span>
+                ${cardPrimaryHtml}
               </div>
               ${actionsHtml}
             </div>
             <div class="top100-card-meta">
               <span class="top100-card-tags">${contextParts.join('')}</span>
-              <span>${mv}m · ${tps}${rotInline} · <span style="color:var(--text-dim);">${dateStr}</span></span>
+              <span>${cardSubStatsHtml} · <span style="color:var(--text-dim);">${dateStr}</span></span>
             </div>
           `;
           card.onclick = (e) => handleTop100Action(e, item, rank);
@@ -10460,12 +10511,15 @@
       closeModal('modal-solve-detail');
     };
 
-    // Top 100 Filter Tabs & Mode Switcher
+    // Top 100 Filter Tabs, Sort & Mode Switcher
     document.querySelectorAll('#top100-tabs button').forEach(btn => {
-      btn.onclick = () => renderTop100(btn.dataset.filter, top100Mode);
+      btn.onclick = () => renderTop100(btn.dataset.filter, top100Mode, top100Sort);
+    });
+    document.querySelectorAll('#top100-sort-seg button').forEach(btn => {
+      btn.onclick = () => renderTop100(top100Filter, top100Mode, btn.dataset.topSort);
     });
     document.querySelectorAll('#top100-mode-seg button').forEach(btn => {
-      btn.onclick = () => renderTop100(top100Filter, btn.dataset.topMode);
+      btn.onclick = () => renderTop100(top100Filter, btn.dataset.topMode, top100Sort);
     });
 
     // Settings Modal Controls
