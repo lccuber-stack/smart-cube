@@ -217,6 +217,23 @@
     .btn-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
     .btn-violet:hover { background: rgba(168, 85, 247, 0.22); border-color: var(--violet); }
 
+    .btn-update {
+      background: #22c55e;
+      border-color: #4ade80;
+      color: #052e16;
+      font-weight: 700;
+    }
+    .btn-update:hover {
+      background: #4ade80;
+      border-color: #86efac;
+      color: #052e16;
+    }
+    .btn-update:active {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #052e16;
+    }
+
     .btn-heart {
       color: var(--text-dim);
       background: transparent;
@@ -1728,10 +1745,21 @@
         gap: 5px;
       }
       .brand-title, .version-tag { display: none; }
-      .header-actions { gap: 4px; overflow: visible; }
+      .header-actions { gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; overflow-x: auto; }
       .header-actions .btn { height: 30px; font-size: 11.5px; }
       .header-actions .btn-icon { width: 30px; }
-      #btn-profile,
+      #btn-profile {
+        width: auto;
+        height: 30px;
+        padding: 0 9px;
+        max-width: 136px;
+      }
+      #header-username {
+        display: inline;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       #btn-top100,
       #btn-favorites,
       #btn-analytics {
@@ -1740,13 +1768,12 @@
         padding: 0;
         gap: 0;
       }
-      #header-username { display: none; }
       #btn-top100 span { display: none; }
       #btn-favorites .fav-header-label,
       #header-fav-count { display: none; }
       #btn-analytics span { display: none; }
-      #btn-bluetooth { padding: 0 8px; max-width: 118px; }
-      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 72px; }
+      #btn-bluetooth { padding: 0 8px; max-width: 114px; }
+      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
       .cfop-overview {
         grid-template-columns: 1fr;
         gap: 10px;
@@ -1981,14 +2008,13 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.0</span>
+        <span class="version-tag" id="header-version">v1.5.1</span>
       </div>
 
       <div class="header-actions">
         <button class="btn btn-pill btn-accent" id="btn-landscape-tab" title="Switch between Cube and Stats">Stats</button>
 
         <button class="btn btn-pill" id="btn-profile" title="Switch or manage user profile">
-          <span class="avatar-dot" id="header-avatar">U</span>
           <span id="header-username">Player 1</span>
         </button>
 
@@ -2737,25 +2763,25 @@
               <div class="setting-desc">Download current session solves as a spreadsheet</div>
             </div>
             <button class="btn btn-sm" id="btn-export-csv">Export CSV</button>
-          </div>
-        </div>
-
-        <!-- App Install & Updates -->
-        <span class="micro-label">App Installation &amp; Updates</span>
+        <!-- App Updates & Installation -->
+        <span class="micro-label">App Updates &amp; Installation</span>
         <div class="setting-group">
-          <div class="setting-row">
+          <div class="setting-row" style="flex-wrap:wrap;">
+            <div class="setting-info">
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.1</span></div>
+              <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
+            </div>
+            <button class="btn btn-sm btn-update" id="btn-check-update">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <span>Check &amp; Update</span>
+            </button>
+          </div>
+          <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
               <div class="setting-label">Install Smart Cube</div>
               <div class="setting-desc" id="install-guide-text">Add to your taskbar, dock, or home screen for instant access</div>
             </div>
-            <button class="btn btn-sm btn-accent" id="btn-install-settings">Install App</button>
-          </div>
-          <div class="setting-row">
-            <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.0</span></div>
-              <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
-            </div>
-            <button class="btn btn-sm" id="btn-check-update">Check &amp; Update from GitHub</button>
+            <button class="btn btn-sm" id="btn-install-settings">Install App</button>
           </div>
         </div>
 
@@ -2797,7 +2823,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.0';
+    const APP_VERSION = 'v1.5.1';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -2919,6 +2945,8 @@
 
     async function checkGitHubUpdate(manual = false) {
       const statusEl = document.getElementById('update-status-text');
+      const updateBtn = document.getElementById('btn-check-update');
+      const updateBtnLabel = updateBtn?.querySelector('span');
       if (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         if (manual) {
           statusEl.textContent = `Running locally (${APP_VERSION}). Deploy to GitHub Pages to pull remote updates.`;
@@ -2927,8 +2955,13 @@
         return;
       }
 
+      let reloading = false;
       try {
-        if (manual) statusEl.textContent = 'Checking GitHub Pages for updates...';
+        if (manual) {
+          statusEl.textContent = 'Checking GitHub Pages for updates...';
+          if (updateBtn) updateBtn.disabled = true;
+          if (updateBtnLabel) updateBtnLabel.textContent = 'Checking...';
+        }
         const baseUrl = window.location.href.split('?')[0].split('#')[0];
         const res = await fetch(`${baseUrl}?vcheck=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -2941,9 +2974,11 @@
           if (!manual && lastAttempt === remoteVersion) {
             return; // Reload-loop guard
           }
+          reloading = true;
           sessionStorage.setItem(UPDATE_GUARD_KEY, remoteVersion);
           showToast(`Updating to ${remoteVersion}...`, 'success');
           statusEl.textContent = `New version ${remoteVersion} found. Reloading...`;
+          if (updateBtnLabel) updateBtnLabel.textContent = `Updating to ${remoteVersion}...`;
           setTimeout(() => {
             window.location.replace(`${baseUrl}?v=${encodeURIComponent(remoteVersion)}&t=${Date.now()}`);
           }, 550);
@@ -2955,6 +2990,11 @@
         if (manual) {
           statusEl.textContent = 'Could not reach GitHub Pages. Check connection.';
           showToast('Update check failed', 'error');
+        }
+      } finally {
+        if (manual && !reloading) {
+          if (updateBtn) updateBtn.disabled = false;
+          if (updateBtnLabel) updateBtnLabel.textContent = 'Check & Update';
         }
       }
     }
@@ -8682,7 +8722,6 @@
       const session = getActiveSession();
 
       document.getElementById('header-username').textContent = user.name;
-      document.getElementById('header-avatar').textContent = user.name.slice(0, 2).toUpperCase();
 
       const sel = document.getElementById('session-select');
       sel.innerHTML = '';
@@ -8910,6 +8949,13 @@
       document.getElementById('btn-install-header').style.display = 'inline-flex';
       document.getElementById('install-guide-text').textContent = 'Ready for 1-click installation to your taskbar or home screen.';
     });
+
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+      const installGuideEl = document.getElementById('install-guide-text');
+      const installBtnEl = document.getElementById('btn-install-settings');
+      if (installGuideEl) installGuideEl.textContent = 'Running as an installed app on this device';
+      if (installBtnEl) installBtnEl.textContent = 'Installed';
+    }
 
     async function triggerAppInstall() {
       if (deferredInstallPrompt) {
