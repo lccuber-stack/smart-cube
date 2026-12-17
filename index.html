@@ -243,6 +243,21 @@
       color: #052e16;
     }
 
+    /* High-contrast neutral action button (e.g. Recenter 3D view) */
+    .btn-slate {
+      color: #f1f5f9;
+      background: rgba(148, 163, 184, 0.16);
+      border-color: rgba(203, 213, 225, 0.36);
+    }
+    .btn-slate:hover {
+      color: #ffffff;
+      background: rgba(148, 163, 184, 0.26);
+      border-color: rgba(226, 232, 240, 0.54);
+    }
+    .btn-slate:active {
+      background: rgba(148, 163, 184, 0.32);
+    }
+
     .btn-heart {
       color: #73849e;
       background: transparent;
@@ -1963,6 +1978,17 @@
         font-size: 11px;
         background: rgba(18, 25, 39, 0.85);
       }
+      .cube-header .btn-slate {
+        background: rgba(30, 41, 59, 0.92);
+        border-color: rgba(203, 213, 225, 0.44);
+        color: #f1f5f9;
+      }
+      .cube-header .btn-accent {
+        background: rgba(14, 42, 62, 0.92);
+      }
+      .cube-header .btn-red {
+        background: rgba(58, 20, 24, 0.92);
+      }
 
       .cube-footer { bottom: 7px; left: 8px; right: 8px; }
 
@@ -2104,6 +2130,17 @@
         font-size: 10.5px;
         background: rgba(18, 25, 39, 0.85);
       }
+      .cube-header .btn-slate {
+        background: rgba(30, 41, 59, 0.92);
+        border-color: rgba(203, 213, 225, 0.44);
+        color: #f1f5f9;
+      }
+      .cube-header .btn-accent {
+        background: rgba(14, 42, 62, 0.92);
+      }
+      .cube-header .btn-red {
+        background: rgba(58, 20, 24, 0.92);
+      }
       .cube-footer { bottom: 6px; left: 8px; right: 8px; }
 
       /* Compact replay controls in landscape */
@@ -2138,7 +2175,7 @@
           <span style="background:#f59e0b"></span>
         </div>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.5.9</span>
+        <span class="version-tag" id="header-version">v1.6.0</span>
       </div>
 
       <div class="header-actions">
@@ -2264,9 +2301,18 @@
               <span class="badge badge-indigo" id="replay-mode-badge" style="display:none;">3D Replay</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
-              <button class="btn btn-sm btn-red" id="btn-exit-replay" style="display:none;">Exit Replay</button>
-              <button class="btn btn-sm" id="btn-recenter" title="Recenter 3D view (R)">Recenter</button>
-              <button class="btn btn-sm btn-accent" id="btn-reset-solved" title="Reset cube to solved state">Reset Solved</button>
+              <button class="btn btn-sm btn-red" id="btn-exit-replay" style="display:none;">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <span>Exit Replay</span>
+              </button>
+              <button class="btn btn-sm btn-slate" id="btn-recenter" title="Recenter 3D view (R)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                <span>Recenter</span>
+              </button>
+              <button class="btn btn-sm btn-accent" id="btn-reset-solved" title="Reset cube to solved state">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>Reset Solved</span>
+              </button>
             </div>
           </div>
 
@@ -2952,7 +2998,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.5.9</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3009,7 +3055,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.5.9';
+    const APP_VERSION = 'v1.6.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6406,12 +6452,13 @@
     function updateCubeStatusBadge() {
       const badge = document.getElementById('cube-state-badge');
       if (replayState.active) {
-        badge.className = 'badge badge-indigo';
-        badge.textContent = 'REPLAY';
+        badge.style.display = 'none';
       } else if (liveCube.isSolved()) {
+        badge.style.display = 'inline-flex';
         badge.className = 'badge badge-green';
         badge.textContent = 'SOLVED';
       } else {
+        badge.style.display = 'inline-flex';
         badge.className = 'badge badge-amber';
         badge.textContent = 'SCRAMBLED';
       }
@@ -6475,7 +6522,7 @@
         const modeTag = rs?.is3BLD
           ? (rs.bldType === 'corners' ? '3BLD CORNERS' : rs.bldType === 'edges' ? '3BLD EDGES' : '3BLD')
           : '3×3';
-        statusEl.textContent = `3D SOLVE REPLAY · ${modeTag}`;
+        statusEl.textContent = `REPLAY · ${modeTag}`;
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
         updateDesktopTimerFont();
@@ -6847,8 +6894,8 @@
       cube3d.clearAnimationsAndSync(replayState.engine.toString(), new THREE.Quaternion());
       updateReplayGyro();
 
-      document.getElementById('cube-card-title').textContent = '3D Solve Replay';
-      document.getElementById('replay-mode-badge').style.display = 'inline-flex';
+      document.getElementById('cube-card-title').textContent = `Solve · ${formatSolveTime(solve)}`;
+      document.getElementById('replay-mode-badge').style.display = 'none';
       document.getElementById('btn-exit-replay').style.display = 'inline-flex';
       document.getElementById('btn-reset-solved').style.display = 'none';
       document.getElementById('replay-panel').classList.add('active');
