@@ -1909,6 +1909,286 @@
     }
 
     /* =========================================================================
+       PRACTICE MODE (OLL 57, PLL 21 & WHITE CROSS <= 8 MOVES)
+       ========================================================================= */
+    .practice-drill-card,
+    .practice-side {
+      display: none;
+    }
+
+    .app-shell[data-view="practice"] .scramble-bar,
+    .app-shell[data-view="practice"] #split-scramble,
+    .app-shell[data-view="practice"] .timer-card,
+    .app-shell[data-view="practice"] #split-timer,
+    .app-shell[data-view="practice"] .col-side {
+      display: none !important;
+    }
+
+    .app-shell[data-view="practice"] .practice-drill-card {
+      display: flex;
+      padding: 12px 14px;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .app-shell[data-view="practice"] .practice-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .practice-drill-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .practice-case-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .practice-case-svg-lg {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .practice-case-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .practice-case-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .practice-timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .practice-timer-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(28px, 4.2vw, 38px);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .practice-timer-val.ready { color: var(--green); }
+    .practice-timer-val.inspecting { color: var(--amber); }
+    .practice-timer-val.danger { color: var(--red); }
+    .practice-timer-val.solving { color: var(--accent); }
+
+    .practice-alg-box {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .practice-alg-box .scramble-moves {
+      font-size: 14.5px;
+      min-height: 24px;
+      justify-content: flex-start;
+    }
+
+    .practice-alg-box .move-tok.current,
+    .practice-alg-box .move-tok.half,
+    .practice-alg-box .move-tok.undo {
+      cursor: pointer;
+    }
+
+    .practice-side-card {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      padding: 10px;
+      gap: 9px;
+    }
+
+    .practice-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .practice-tabs .seg-btn {
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .practice-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .practice-filter-row .input {
+      height: 30px;
+      font-size: 12px;
+      padding: 0 9px;
+    }
+
+    .practice-cases-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .practice-group-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      padding: 2px 2px 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .practice-cases-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .practice-case-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.12s, border-color 0.12s;
+      min-width: 0;
+    }
+
+    .practice-case-card:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .practice-case-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+    }
+
+    .practice-case-svg {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid rgba(30, 41, 59, 0.8);
+      padding: 2px;
+    }
+
+    .practice-case-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .practice-case-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .practice-case-pb {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .practice-case-pb.empty {
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .cross-top10-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .cross-top10-row {
+      display: grid;
+      grid-template-columns: 30px 68px 58px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .cross-top10-row .cross-moves-pill {
+      color: var(--green);
+      font-weight: 600;
+      text-align: center;
+      background: var(--green-soft);
+      border: 1px solid var(--green-border);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+    }
+
+    /* =========================================================================
        RESIZABLE DESKTOP SPLITTERS & BALANCED MAC/DESKTOP DEFAULTS
        ========================================================================= */
     .splitter {
@@ -2086,6 +2366,9 @@
       .col-side { display: none; }
       .workspace[data-tab="stats"] .col-main { display: none; }
       .workspace[data-tab="stats"] .col-side { display: flex; }
+      .app-shell[data-view="practice"] .practice-side { display: none; }
+      .app-shell[data-view="practice"] .workspace[data-tab="stats"] .col-main { display: none; }
+      .app-shell[data-view="practice"] .workspace[data-tab="stats"] .practice-side { display: flex; }
       .mobile-tabs { display: flex; }
       .toast-stack { bottom: calc(58px + var(--safe-bottom)); }
       .brand-title { font-size: 14px; }
@@ -2136,12 +2419,14 @@
         text-overflow: ellipsis;
       }
       #btn-top100,
-      #btn-analytics {
+      #btn-analytics,
+      #btn-practice {
         width: 32px;
         padding: 0;
       }
       #btn-top100 span,
       #btn-analytics span,
+      #btn-practice span,
       #btn-favorites .fav-header-label {
         display: none;
       }
@@ -2188,7 +2473,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.24</span>
+        <span class="version-tag" id="header-version">v1.7.0</span>
       </div>
 
       <div class="header-actions">
@@ -2196,6 +2481,11 @@
 
         <button class="btn btn-pill" id="btn-profile" title="Switch or manage user profile">
           <span id="header-username">Player 1</span>
+        </button>
+
+        <button class="btn btn-pill btn-green" id="btn-practice" title="Practice OLL (57), PLL (21) &amp; White Cross">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          <span>Practice</span>
         </button>
 
         <button class="btn btn-pill btn-amber" id="btn-top100" title="Overall Top 100 Highscores">
@@ -2305,6 +2595,55 @@
         </section>
 
         <div class="splitter splitter-h" id="split-timer" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize Timer &amp; 3D Cube (double-click to reset)"><span></span></div>
+
+        <!-- Practice Mode Drill Card (shown when Practice view is active) -->
+        <section class="card practice-drill-card" id="practice-drill-card" aria-label="Practice Drill">
+          <div class="practice-drill-top">
+            <div class="practice-case-head">
+              <div class="practice-case-svg-lg" id="practice-active-svg"></div>
+              <div style="min-width:0;">
+                <div class="practice-case-title" id="practice-active-title">OLL 27 · Sune</div>
+                <div class="practice-case-sub" id="practice-active-sub">
+                  <span class="badge badge-accent" id="practice-ori-badge">Hold: Yellow U / Blue F</span>
+                  <span class="badge badge-amber" id="practice-pb-badge">PB: —</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-practice-retry" title="Reset current drill">Retry</button>
+              <button class="btn btn-sm btn-accent" id="btn-practice-next" title="Next / Random case or scramble">Random</button>
+              <button class="btn btn-sm btn-red" id="btn-practice-exit" title="Return to Timer">Exit</button>
+            </div>
+          </div>
+
+          <div class="practice-timer-row">
+            <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+              <div class="timer-status" id="practice-status" style="text-align:left;">TURN CUBE TO START ALGORITHM</div>
+              <div class="practice-timer-val" id="practice-timer-display">0.00</div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+              <div class="live-metrics" id="practice-metrics">0 / 7 moves</div>
+              <span class="badge" id="practice-hint-badge" style="font-size:9.5px;">Click highlighted move to step</span>
+            </div>
+          </div>
+
+          <div class="inspection-bar-wrap" id="practice-insp-bar-wrap" style="width:100%;">
+            <div class="progress-track">
+              <div class="progress-fill warn" id="practice-insp-fill"></div>
+            </div>
+          </div>
+
+          <div class="practice-alg-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="micro-label" id="practice-seq-label">Algorithm</span>
+              <span class="badge" id="practice-progress-badge">0 / 7</span>
+            </div>
+            <div class="scramble-moves" id="practice-moves"></div>
+            <div class="progress-track">
+              <div class="progress-fill" id="practice-progress-fill"></div>
+            </div>
+          </div>
+        </section>
 
         <!-- 3D Cube Card -->
         <section class="card cube-card">
@@ -2454,12 +2793,44 @@
           </div>
         </section>
       </aside>
+
+      <!-- Practice Sidebar: OLL (57), PLL (21) & White Cross Top 10 -->
+      <aside class="practice-side" id="practice-side" aria-label="Practice Library">
+        <section class="card practice-side-card">
+          <div class="segmented practice-tabs" id="practice-tabs" role="tablist">
+            <button class="seg-btn active" data-prac-tab="oll">OLL (57)</button>
+            <button class="seg-btn" data-prac-tab="pll">PLL (21)</button>
+            <button class="seg-btn" data-prac-tab="cross">White Cross</button>
+          </div>
+
+          <div class="practice-filter-row" id="practice-filter-row">
+            <input type="text" class="input" id="practice-search" placeholder="Search OLL / PLL (e.g. Sune, T, 27)..." autocomplete="off" />
+            <span class="badge badge-amber" id="practice-completed-badge">0 / 57</span>
+          </div>
+
+          <div class="practice-cases-scroll" id="practice-cases-container"></div>
+
+          <!-- White Cross Tab Content -->
+          <div class="practice-cases-scroll" id="practice-cross-container" style="display:none;">
+            <div class="notice-box" style="font-size:11.5px;">
+              <strong>White Cross Challenge:</strong> Follow the scramble to start <strong>15s WCA Inspection</strong> (8s/12s alerts, +2 / DNF). Solve the White Cross in <strong>8 moves or fewer</strong> to enter the Top 10! Ties in time rank fewer moves higher.
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="micro-label">White Cross Top 10 (≤ 8 Moves)</span>
+              <button class="btn btn-sm btn-trash" id="btn-cross-clear-top10">Clear</button>
+            </div>
+            <div class="cross-top10-list" id="cross-top10-list">
+              <div class="empty-state" style="padding:18px 10px;">Solve the White Cross in ≤ 8 moves to set your first Top 10 record!</div>
+            </div>
+          </div>
+        </section>
+      </aside>
     </main>
 
     <!-- Mobile / Tablet Bottom Tab Bar -->
     <nav class="mobile-tabs" aria-label="Primary Navigation">
-      <button class="mobile-tab active" data-tab-target="cube">Timer &amp; Cube</button>
-      <button class="mobile-tab" data-tab-target="stats">Sessions &amp; Stats</button>
+      <button class="mobile-tab active" id="mobile-tab-left" data-tab-target="cube">Timer &amp; Cube</button>
+      <button class="mobile-tab" id="mobile-tab-right" data-tab-target="stats">Sessions &amp; Stats</button>
     </nav>
   </div>
 
@@ -3040,7 +3411,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.24</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.0</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3109,12 +3480,12 @@
   <div class="toast-stack" id="toast-stack"></div>
 
   <script type="module">
-    import * as THREE from 'https://esm.sh/three@0.169.0';
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js';
 
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.24';
+    const APP_VERSION = 'v1.7.0';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3422,6 +3793,7 @@
         name,
         activeSessionId: sessionId,
         settings: normalizeUserSettings(null),
+        practice: { ollBest: {}, pllBest: {}, crossTop10: [] },
         sessions: [
           { id: sessionId, name: 'Main 3×3', createdAt: Date.now(), solves: [] }
         ]
@@ -3438,6 +3810,13 @@
       parsed.pairedCubes = Array.isArray(parsed.pairedCubes) ? parsed.pairedCubes : [];
       parsed.users.forEach(u => {
         u.settings = normalizeUserSettings(u.settings);
+        if (!u.practice || typeof u.practice !== 'object') {
+          u.practice = { ollBest: {}, pllBest: {}, crossTop10: [] };
+        } else {
+          u.practice.ollBest = (u.practice.ollBest && typeof u.practice.ollBest === 'object') ? u.practice.ollBest : {};
+          u.practice.pllBest = (u.practice.pllBest && typeof u.practice.pllBest === 'object') ? u.practice.pllBest : {};
+          u.practice.crossTop10 = Array.isArray(u.practice.crossTop10) ? u.practice.crossTop10 : [];
+        }
         if (!Array.isArray(u.sessions) || u.sessions.length === 0) {
           const s = { id: uid('ses'), name: 'Main 3×3', createdAt: Date.now(), solves: [] };
           u.sessions = [s];
@@ -4588,14 +4967,27 @@
       if (cubingScrambleFn) return cubingScrambleFn;
       if (cubingLoadAttempted) return null;
       cubingLoadAttempted = true;
-      try {
-        const mod = await import('https://esm.sh/cubing@0.56.2/scramble');
-        if (mod && typeof mod.randomScrambleForEvent === 'function') {
-          cubingScrambleFn = mod.randomScrambleForEvent;
-          return cubingScrambleFn;
+      // Skip remote cubing.js worker import in opaque/sandboxed preview frames
+      if (
+        (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') ||
+        window.location.origin === 'null'
+      ) {
+        return null;
+      }
+      const urls = [
+        'https://cdn.jsdelivr.net/npm/cubing@0.56.2/scramble/+esm',
+        'https://esm.sh/cubing@0.56.2/scramble'
+      ];
+      for (const url of urls) {
+        try {
+          const mod = await import(url);
+          if (mod && typeof mod.randomScrambleForEvent === 'function') {
+            cubingScrambleFn = mod.randomScrambleForEvent;
+            return cubingScrambleFn;
+          }
+        } catch (err) {
+          console.warn(`WCA scrambler load attempt failed (${url}):`, err);
         }
-      } catch (err) {
-        console.warn('Using offline WCA fallback scrambler:', err);
       }
       return null;
     }
@@ -5583,8 +5975,8 @@
       if (btDriverModule) return Promise.resolve(btDriverModule);
       if (btDriverPromise) return btDriverPromise;
       const urls = [
-        'https://esm.sh/gan-web-bluetooth@3.0.2',
-        'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm'
+        'https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm',
+        'https://esm.sh/gan-web-bluetooth@3.0.2'
       ];
       btDriverPromise = (async () => {
         for (const url of urls) {
@@ -6587,46 +6979,50 @@
     }
 
     function handleCubeMove(move, source = 'virtual') {
-      if (replayState.active) {
-        if (source === 'bluetooth') {
-          exitReplay();
-          showToast('Exited Replay — live cube active', 'info');
-        } else {
-          return;
-        }
+      if (practiceState.active) {
+        handlePracticeCubeMove(move, source);
+        return;
       }
-
-      const preFacelets = liveCube.toString();
+      if (replayState.active) return;
 
       liveCube.applyMove(move);
-      const postFacelets = liveCube.toString();
-      cube3d.enqueueMove(move, postFacelets, source === 'bluetooth' ? 85 : 110);
+      cube3d.enqueueMove(move, liveCube.toString(), source === 'bluetooth' ? 85 : 105);
       updateCubeStatusBadge();
 
-      if (timerState.phase === 'BLD_READY' || timerState.phase === 'BLD_HOLDING' || timerState.phase === 'BLD_HOLD_READY') {
-        return;
-      }
+      const settings = getActiveUser().settings;
+      const is3BLD = !!settings.is3BLDMode;
 
       if (timerState.phase === 'MEMORIZING') {
-        timerState.startFacelets = preFacelets;
         startSolve(move, true);
-        if (liveCube.isSolved()) finishSolve();
-        return;
-      }
-
-      if (timerState.phase === 'READY' || timerState.phase === 'INSPECTING') {
-        timerState.startFacelets = preFacelets;
-        startSolve(move, false);
-        if (liveCube.isSolved()) finishSolve();
+        if (liveCube.isSolved()) {
+          finishSolve();
+        }
         return;
       }
 
       if (timerState.phase === 'SOLVING') {
-        const refStart = getActiveUser().settings.is3BLDMode ? timerState.execStart : timerState.startTime;
-        timerState.moves.push({ move, t: Math.round(performance.now() - refStart) });
+        const refStart = is3BLD ? timerState.execStart : timerState.startTime;
+        timerState.moves.push({ move, t: Math.max(0, Math.round(performance.now() - refStart)) });
+        recordGyroFrame(false);
         if (liveCube.isSolved()) {
           finishSolve();
         }
+        return;
+      }
+
+      if (!is3BLD && (timerState.phase === 'READY' || timerState.phase === 'INSPECTING')) {
+        timerState.startFacelets = liveCube.clone();
+        // Undo this move on startFacelets so startFacelets represents pre-move scrambled state
+        timerState.startFacelets.applyMove(invertMove(move));
+        timerState.startFacelets = timerState.startFacelets.toString();
+        startSolve(move, false);
+        if (liveCube.isSolved()) {
+          finishSolve();
+        }
+        return;
+      }
+
+      if (is3BLD && (timerState.phase === 'BLD_READY' || timerState.phase === 'BLD_HOLDING' || timerState.phase === 'BLD_HOLD_READY')) {
         return;
       }
 
@@ -6635,53 +7031,47 @@
 
     function updateCubeStatusBadge() {
       const badge = document.getElementById('cube-state-badge');
+      if (!badge) return;
       if (replayState.active) {
-        badge.style.display = 'none';
-      } else if (liveCube.isSolved()) {
-        badge.style.display = 'inline-flex';
-        badge.className = 'badge badge-green';
-        badge.textContent = 'SOLVED';
-      } else {
-        badge.style.display = 'inline-flex';
-        badge.className = 'badge badge-amber';
-        badge.textContent = 'SCRAMBLED';
+        const solved = replayState.engine.isSolved();
+        badge.textContent = solved ? 'SOLVED' : 'REPLAY';
+        badge.className = 'badge ' + (solved ? 'badge-green' : 'badge-indigo');
+        return;
       }
+      const solved = liveCube.isSolved();
+      badge.textContent = solved ? 'SOLVED' : 'SCRAMBLED';
+      badge.className = 'badge ' + (solved ? 'badge-green' : 'badge-amber');
     }
 
     function updateTimerUI() {
       const statusEl = document.getElementById('timer-status');
       const dispEl = document.getElementById('timer-display');
-      const replayLastBtn = document.getElementById('btn-replay-last');
-      const favLastBtn = document.getElementById('btn-fav-last');
       const metricsEl = document.getElementById('live-metrics');
+      const replayBtn = document.getElementById('btn-replay-last');
+      const favLastBtn = document.getElementById('btn-fav-last');
       const bldWrap = document.getElementById('bld-action-wrap');
       const bldHoldBtn = document.getElementById('btn-bld-hold');
       const bldStopBtn = document.getElementById('btn-bld-stop');
-      const inspPill = document.getElementById('toggle-inspection-pill');
-      const bldPill = document.getElementById('toggle-3bld-pill');
       const bldSubSeg = document.getElementById('bld-submode-seg');
 
       const s = getActiveUser().settings;
       const is3BLD = !!s.is3BLDMode;
       const session = getActiveSession();
       const lastSolve = session.solves.length ? session.solves[session.solves.length - 1] : null;
-      const isActiveRun = ['SOLVING', 'INSPECTING', 'MEMORIZING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase);
-      const showLastActions = (!replayState.active && lastSolve && !isActiveRun);
-      replayLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
+
+      const showLastActions = !replayState.active && !!lastSolve && ['IDLE', 'SOLVED'].includes(timerState.phase);
+      if (replayBtn) replayBtn.style.display = showLastActions ? 'inline-flex' : 'none';
       if (favLastBtn) {
         favLastBtn.style.display = showLastActions ? 'inline-flex' : 'none';
-        if (lastSolve) {
-          const isFav = !!lastSolve.favorite;
-          favLastBtn.classList.toggle('is-fav', isFav);
-          const svg = favLastBtn.querySelector('svg');
-          if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
-        }
+        const isFav = !!lastSolve?.favorite;
+        favLastBtn.classList.toggle('is-fav', isFav);
+        const svg = favLastBtn.querySelector('svg');
+        if (svg) svg.setAttribute('fill', isFav ? 'currentColor' : 'none');
       }
 
-      // Hide live mode switches during Replay for a cleaner, focused Replay header
-      if (inspPill) inspPill.style.display = (!replayState.active && !is3BLD) ? 'inline-flex' : 'none';
-      if (bldPill) bldPill.style.display = !replayState.active ? 'inline-flex' : 'none';
-      if (bldSubSeg) bldSubSeg.classList.toggle('visible', !replayState.active && is3BLD);
+      if (bldSubSeg) {
+        bldSubSeg.classList.toggle('visible', is3BLD && !replayState.active);
+      }
 
       if (bldWrap && bldHoldBtn && bldStopBtn) {
         const showHold = is3BLD && !replayState.active && ['BLD_READY', 'BLD_HOLDING', 'BLD_HOLD_READY', 'IDLE', 'SOLVED'].includes(timerState.phase);
@@ -6689,16 +7079,11 @@
         bldWrap.classList.toggle('visible', showHold || showStop);
         bldHoldBtn.style.display = showHold ? 'inline-flex' : 'none';
         bldStopBtn.style.display = showStop ? 'inline-flex' : 'none';
-
         bldHoldBtn.classList.toggle('holding', timerState.phase === 'BLD_HOLDING');
         bldHoldBtn.classList.toggle('hold-ready', timerState.phase === 'BLD_HOLD_READY');
-        if (timerState.phase === 'BLD_HOLDING') {
-          bldHoldBtn.textContent = 'Keep Holding...';
-        } else if (timerState.phase === 'BLD_HOLD_READY') {
-          bldHoldBtn.textContent = 'Release to Start Memo!';
-        } else {
-          bldHoldBtn.textContent = 'Hold to Start Memo (or Space)';
-        }
+        if (timerState.phase === 'BLD_HOLDING') bldHoldBtn.textContent = 'Keep Holding...';
+        else if (timerState.phase === 'BLD_HOLD_READY') bldHoldBtn.textContent = 'Release to Start Memo!';
+        else bldHoldBtn.textContent = 'Hold to Start Memo (or Space)';
       }
 
       if (replayState.active) {
@@ -10464,7 +10849,9 @@
       });
       const landBtn = document.getElementById('btn-landscape-tab');
       if (landBtn) {
-        landBtn.textContent = tab === 'stats' ? 'Cube' : 'Stats';
+        landBtn.textContent = practiceState.active
+          ? (tab === 'stats' ? 'Cube' : 'Cases')
+          : (tab === 'stats' ? 'Cube' : 'Stats');
       }
       if (tab === 'cube') {
         requestAnimationFrame(() => {
@@ -11078,6 +11465,12 @@
           closeEasterEgg();
         } else if (document.querySelector('.modal-backdrop.open')) {
           closeAllModals();
+        } else if (practiceState.active) {
+          if (practiceState.phase === 'INSPECTING') {
+            cancelPracticeInspection(true);
+          } else {
+            exitPracticeMode();
+          }
         } else if (replayState.active) {
           exitReplay();
         } else if (timerState.phase === 'INSPECTING') {
@@ -11089,6 +11482,18 @@
       }
 
       if (eggState.open || document.querySelector('.modal-backdrop.open')) return;
+
+      if (practiceState.active) {
+        if (e.key === 'r' || e.key === 'R') {
+          recenter3DCube();
+        } else if (e.key === 'n' || e.key === 'N') {
+          if (practiceState.phase !== 'SOLVING' && practiceState.phase !== 'INSPECTING') {
+            if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
+            else selectRandomPracticeCase();
+          }
+        }
+        return;
+      }
 
       if (e.code === 'Space') {
         if (replayState.active) {
@@ -11164,62 +11569,24 @@
     /* =========================================================================
        14b. HAPPY CUBING VIDEO EASTER EGG
        ========================================================================= */
-    const EGG_VIDEO_DESKTOP = '3bld is the best event.mp4';
-    const EGG_VIDEO_PHONE = '3bld is the best event, phone.mp4';
+    const EGG_FILES = {
+      desktop: '3bld is the best event.mp4',
+      phone: '3bld is the best event phone.mp4'
+    };
 
     const eggState = {
       open: false,
       fallbackTimer: null,
       loadTimeout: null,
       resetTimer: null,
-      loadedFile: '',
-      triedDesktopFallback: false,
-      blobUrls: {},
-      fetchPromises: {}
+      blobCache: new Map(),
+      fetchPromises: new Map(),
+      activeFile: ''
     };
 
-    function isPhoneEggViewport() {
-      const isPhoneUA = /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent || '');
-      const isPortrait = window.innerHeight >= window.innerWidth;
-      return (isPhoneUA && isPortrait) || (window.innerWidth <= 600 && isPortrait);
-    }
-
-    function resolveEggVideoUrl(fileName) {
-      const encoded = encodeURIComponent(fileName);
-      try {
-        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-          return new URL(encoded, window.location.href).href;
-        }
-      } catch {}
-      return `./${encoded}`;
-    }
-
-    async function fetchEggBlobUrl(fileName) {
-      if (eggState.blobUrls[fileName]) return eggState.blobUrls[fileName];
-      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
-        return null;
-      }
-      if (eggState.fetchPromises[fileName]) return eggState.fetchPromises[fileName];
-
-      const promise = (async () => {
-        const res = await fetch(resolveEggVideoUrl(fileName), { cache: 'default' });
-        if (!res.ok) {
-          const err = new Error(`HTTP ${res.status}`);
-          err.httpStatus = res.status;
-          throw err;
-        }
-        const blob = await res.blob();
-        const objUrl = URL.createObjectURL(blob);
-        eggState.blobUrls[fileName] = objUrl;
-        return objUrl;
-      })();
-
-      eggState.fetchPromises[fileName] = promise;
-      try {
-        return await promise;
-      } finally {
-        delete eggState.fetchPromises[fileName];
-      }
+    function isPhoneViewport() {
+      return window.matchMedia('(max-width: 680px)').matches ||
+        (/iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) && window.innerWidth <= 900);
     }
 
     function clearEggTimers() {
@@ -11237,109 +11604,58 @@
       }
     }
 
-    function setEggLoading(active) {
-      const loadingEl = document.getElementById('egg-loading');
-      if (loadingEl) loadingEl.classList.toggle('active', !!active);
+    function setEggLoading(show) {
+      const el = document.getElementById('egg-loading');
+      if (el) el.classList.toggle('active', !!show);
+    }
+
+    function fetchEggBlobUrl(filename) {
+      if (eggState.blobCache.has(filename)) {
+        return Promise.resolve({ url: eggState.blobCache.get(filename), error: null });
+      }
+      if (eggState.fetchPromises.has(filename)) {
+        return eggState.fetchPromises.get(filename);
+      }
+      const p = (async () => {
+        try {
+          const res = await fetch(encodeURI(filename), { cache: 'force-cache' });
+          if (!res.ok) return { url: null, error: `HTTP ${res.status}` };
+          const blob = await res.blob();
+          if (!blob || blob.size < 1024) return { url: null, error: 'Empty video file' };
+          const url = URL.createObjectURL(blob);
+          eggState.blobCache.set(filename, url);
+          return { url, error: null };
+        } catch (err) {
+          return { url: null, error: err?.message || 'Network error' };
+        } finally {
+          eggState.fetchPromises.delete(filename);
+        }
+      })();
+      eggState.fetchPromises.set(filename, p);
+      return p;
+    }
+
+    function preloadEggVideo() {
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+      const targetFile = isPhoneViewport() ? EGG_FILES.phone : EGG_FILES.desktop;
+      fetchEggBlobUrl(targetFile);
     }
 
     function showEggFallback(reason = '') {
       const video = document.getElementById('egg-video');
       const fb = document.getElementById('egg-fallback');
       const reasonEl = document.getElementById('egg-fallback-reason');
-      clearEggTimers();
       setEggLoading(false);
-      if (video) {
-        try { video.pause(); } catch {}
-        video.style.display = 'none';
-      }
-      if (reason && reasonEl) {
+      if (video) video.style.display = 'none';
+      if (reasonEl && reason) {
         reasonEl.textContent = reason;
       }
       if (fb) fb.classList.add('active');
-      eggState.fallbackTimer = setTimeout(() => closeEasterEgg(), 5000);
+      clearEggTimers();
+      eggState.fallbackTimer = setTimeout(() => closeEasterEgg(), 4500);
     }
 
-    function startEggPlayback(video) {
-      if (!video || !eggState.open) return;
-      try {
-        if (video.readyState >= 1) {
-          video.pause();
-          video.currentTime = 0;
-        }
-        video.muted = false;
-        const playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(() => {
-            if (!eggState.open) return;
-            video.muted = true;
-            const mutedPromise = video.play();
-            if (mutedPromise && typeof mutedPromise.catch === 'function') {
-              mutedPromise.catch(() => {
-                if (!eggState.open) return;
-                if (!tryEggDesktopFallback()) {
-                  showEggFallback(`Could not play "${eggState.loadedFile}".`);
-                }
-              });
-            }
-          });
-        }
-      } catch {
-        if (!tryEggDesktopFallback()) {
-          showEggFallback(`Could not start "${eggState.loadedFile}".`);
-        }
-      }
-    }
-
-    function assignAndPlayEggFile(video, fileName, mediaSrc) {
-      if (!video || !eggState.open) return;
-      const needsLoad =
-        eggState.loadedFile !== fileName ||
-        video.getAttribute('data-loaded-src') !== mediaSrc ||
-        !!video.error ||
-        video.readyState === 0;
-      if (needsLoad) {
-        eggState.loadedFile = fileName;
-        video.setAttribute('data-loaded-src', mediaSrc);
-        video.src = mediaSrc;
-        video.load();
-      }
-      startEggPlayback(video);
-    }
-
-    function tryEggDesktopFallback() {
-      const video = document.getElementById('egg-video');
-      const card = document.getElementById('egg-card');
-      if (!video || eggState.triedDesktopFallback || eggState.loadedFile === EGG_VIDEO_DESKTOP) {
-        return false;
-      }
-      eggState.triedDesktopFallback = true;
-      if (card) card.classList.remove('is-phone');
-      const cached = eggState.blobUrls[EGG_VIDEO_DESKTOP];
-      if (cached) {
-        assignAndPlayEggFile(video, EGG_VIDEO_DESKTOP, cached);
-      } else {
-        fetchEggBlobUrl(EGG_VIDEO_DESKTOP)
-          .then(blobUrl => {
-            if (!eggState.open) return;
-            assignAndPlayEggFile(video, EGG_VIDEO_DESKTOP, blobUrl || resolveEggVideoUrl(EGG_VIDEO_DESKTOP));
-          })
-          .catch(() => {
-            if (eggState.open) {
-              showEggFallback(`Could not load "${EGG_VIDEO_DESKTOP}". Check that the exact filename is uploaded next to index.html.`);
-            }
-          });
-      }
-      return true;
-    }
-
-    function preloadEggVideo() {
-      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
-      const fileName = isPhoneEggViewport() ? EGG_VIDEO_PHONE : EGG_VIDEO_DESKTOP;
-      fetchEggBlobUrl(fileName).catch(() => {});
-    }
-
-    function openEasterEgg() {
-      // Do not interrupt an active solve, inspection, or 3BLD memorization
+    async function openEasterEgg() {
       if (['SOLVING', 'INSPECTING', 'MEMORIZING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase)) {
         return;
       }
@@ -11347,61 +11663,60 @@
       const card = document.getElementById('egg-card');
       const video = document.getElementById('egg-video');
       const fb = document.getElementById('egg-fallback');
-      const reasonEl = document.getElementById('egg-fallback-reason');
       if (!backdrop || !video) return;
-
-      const usePhone = isPhoneEggViewport();
-      const fileName = usePhone ? EGG_VIDEO_PHONE : EGG_VIDEO_DESKTOP;
-      const directUrl = resolveEggVideoUrl(fileName);
-
-      if (card) card.classList.toggle('is-phone', usePhone);
-      if (reasonEl) {
-        reasonEl.innerHTML = `Upload <span style="font-family:var(--font-mono); color:var(--accent);">${escapeHtml(fileName)}</span> next to <span style="font-family:var(--font-mono);">index.html</span> to play your video here.`;
-      }
 
       clearEggTimers();
       eggState.open = true;
-      eggState.triedDesktopFallback = false;
+      const phoneMode = isPhoneViewport();
+      const primaryFile = phoneMode ? EGG_FILES.phone : EGG_FILES.desktop;
+      eggState.activeFile = primaryFile;
+      if (card) card.classList.toggle('is-phone', phoneMode);
       if (fb) fb.classList.remove('active');
       video.style.display = 'block';
+      setEggLoading(true);
       backdrop.classList.add('open');
 
-      // Safety timeout so it never hangs silently on a dark box
-      eggState.loadTimeout = setTimeout(() => {
-        if (eggState.open && video.readyState < 2) {
-          if (!tryEggDesktopFallback()) {
-            showEggFallback(`Video "${eggState.loadedFile || fileName}" timed out or was not found next to index.html.`);
-          }
-        }
-      }, 10000);
+      let res = await fetchEggBlobUrl(primaryFile);
+      if (!eggState.open) return;
+      if (!res.url && phoneMode) {
+        res = await fetchEggBlobUrl(EGG_FILES.desktop);
+        if (!eggState.open) return;
+      }
 
-      const cachedBlobUrl = eggState.blobUrls[fileName];
-      if (cachedBlobUrl) {
-        setEggLoading(false);
-        assignAndPlayEggFile(video, fileName, cachedBlobUrl);
+      if (!res.url) {
+        showEggFallback(`Video "${primaryFile}" could not be loaded (${res.error || 'not found next to index.html'}).`);
         return;
       }
 
-      setEggLoading(true);
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        fetchEggBlobUrl(fileName)
-          .then(blobUrl => {
+      try {
+        if (video.src !== res.url) {
+          video.src = res.url;
+          video.load();
+        }
+        if (video.readyState >= 1) {
+          video.pause();
+          video.currentTime = 0;
+        }
+        video.muted = false;
+
+        eggState.loadTimeout = setTimeout(() => {
+          if (eggState.open && video.readyState < 2) {
+            showEggFallback(`Video "${primaryFile}" timed out while buffering.`);
+          }
+        }, 10000);
+
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
             if (!eggState.open) return;
-            assignAndPlayEggFile(video, fileName, blobUrl || directUrl);
-          })
-          .catch(err => {
-            if (!eggState.open) return;
-            if (err && err.httpStatus === 404) {
-              if (!tryEggDesktopFallback()) {
-                showEggFallback(`HTTP 404: "${fileName}" was not found next to index.html.`);
-              }
-            } else {
-              // Fallback to direct media URL if fetch was blocked by network/CORS
-              assignAndPlayEggFile(video, fileName, directUrl);
-            }
+            video.muted = true;
+            video.play().catch(() => {
+              if (eggState.open) showEggFallback(`Could not start playback of "${primaryFile}".`);
+            });
           });
-      } else {
-        assignAndPlayEggFile(video, fileName, directUrl);
+        }
+      } catch {
+        showEggFallback(`Could not play "${primaryFile}".`);
       }
     }
 
@@ -11414,17 +11729,12 @@
       const video = document.getElementById('egg-video');
       if (backdrop) backdrop.classList.remove('open');
       if (video) {
-        try {
-          video.pause();
-        } catch {}
-        // Keep the last frame visible until the 0.22s fade-out completes
+        try { video.pause(); } catch {}
         eggState.resetTimer = setTimeout(() => {
           eggState.resetTimer = null;
           if (eggState.open) return;
           try {
-            if (video.readyState >= 1) {
-              video.currentTime = 0;
-            }
+            if (video.readyState >= 1) video.currentTime = 0;
           } catch {}
         }, 260);
       }
@@ -11443,34 +11753,1316 @@
       };
     }
     if (eggVideoEl) {
-      eggVideoEl.addEventListener('playing', () => {
-        clearEggTimers();
+      eggVideoEl.addEventListener('canplay', () => {
+        if (eggState.loadTimeout) {
+          clearTimeout(eggState.loadTimeout);
+          eggState.loadTimeout = null;
+        }
         setEggLoading(false);
       });
-      eggVideoEl.addEventListener('canplay', () => {
-        if (eggState.open) {
-          if (eggState.loadTimeout) {
-            clearTimeout(eggState.loadTimeout);
-            eggState.loadTimeout = null;
-          }
-          setEggLoading(false);
-        }
-      });
+      eggVideoEl.addEventListener('playing', () => setEggLoading(false));
       eggVideoEl.addEventListener('ended', () => closeEasterEgg());
       eggVideoEl.addEventListener('error', () => {
-        if (!eggState.open) {
-          // Clear cached filename so the next click forces a fresh reload
-          eggState.loadedFile = '';
-          return;
-        }
-        if (!tryEggDesktopFallback()) {
-          showEggFallback(`Could not load "${eggState.loadedFile}". Check that the exact filename is uploaded next to index.html.`);
-        }
+        if (eggState.open) showEggFallback(`Video "${eggState.activeFile}" failed to decode.`);
       });
     }
 
+    /* =========================================================================
+       14c. PRACTICE MODE: ALL 57 OLL, ALL 21 PLL & WHITE CROSS (<= 8 MOVES)
+       ========================================================================= */
+    const OLL_CASES = [
+      // All Edges Oriented (OCLL)
+      { id: 'OLL 27', name: 'Sune', group: 'OCLL (Edges Oriented)', alg: "R U R' U R U2 R'" },
+      { id: 'OLL 26', name: 'Antisune', group: 'OCLL (Edges Oriented)', alg: "R U2 R' U' R U' R'" },
+      { id: 'OLL 21', name: 'H (Double Sune)', group: 'OCLL (Edges Oriented)', alg: "R U2 R' U' R U R' U' R U' R'" },
+      { id: 'OLL 22', name: 'Pi', group: 'OCLL (Edges Oriented)', alg: "R U2 R2 U' R2 U' R2 U2 R" },
+      { id: 'OLL 23', name: 'Headlights', group: 'OCLL (Edges Oriented)', alg: "R2 D R' U2 R D' R' U2 R'" },
+      { id: 'OLL 24', name: 'Chameleon', group: 'OCLL (Edges Oriented)', alg: "r U R' U' r' F R F'" },
+      { id: 'OLL 25', name: 'Bowtie', group: 'OCLL (Edges Oriented)', alg: "F' r U R' U' r' F R" },
+      // Corners Oriented
+      { id: 'OLL 57', name: 'H-Edges', group: 'Corners Oriented', alg: "R U R' U' M' U R U' r'" },
+      { id: 'OLL 28', name: 'Stealth', group: 'Corners Oriented', alg: "M' U M U2 M' U M" },
+      // T-Shapes
+      { id: 'OLL 45', name: 'T-Shape 1', group: 'T-Shapes', alg: "F R U R' U' F'" },
+      { id: 'OLL 33', name: 'T-Shape 2', group: 'T-Shapes', alg: "R U R' U' R' F R F'" },
+      // Squares
+      { id: 'OLL 5', name: 'Right Square', group: 'Squares', alg: "r' U2 R U R' U r" },
+      { id: 'OLL 6', name: 'Left Square', group: 'Squares', alg: "r U2 R' U' R U' r'" },
+      // C-Shapes
+      { id: 'OLL 46', name: 'C-Shape 1', group: 'C-Shapes', alg: "R' U' R' F R F' U R" },
+      { id: 'OLL 34', name: 'C-Shape 2', group: 'C-Shapes', alg: "R U R2 U' R' F R U R U' F'" },
+      // W-Shapes
+      { id: 'OLL 38', name: 'W-Shape 1', group: 'W-Shapes', alg: "R U R' U R U' R' U' R' F R F'" },
+      { id: 'OLL 36', name: 'W-Shape 2', group: 'W-Shapes', alg: "L' U' L U' L' U L U L F' L' F" },
+      // P-Shapes
+      { id: 'OLL 44', name: 'P-Shape 1', group: 'P-Shapes', alg: "f R U R' U' f'" },
+      { id: 'OLL 43', name: 'P-Shape 2', group: 'P-Shapes', alg: "f' L' U' L U f" },
+      { id: 'OLL 32', name: 'P-Shape 3', group: 'P-Shapes', alg: "R U B' U' R' U R B R'" },
+      { id: 'OLL 31', name: 'P-Shape 4', group: 'P-Shapes', alg: "R' U' F U R U' R' F' R" },
+      // Fish Shapes
+      { id: 'OLL 9', name: 'Fish 1', group: 'Fish Shapes', alg: "R U R' U' R' F R2 U R' U' F'" },
+      { id: 'OLL 10', name: 'Fish 2', group: 'Fish Shapes', alg: "R U R' U R' F R F' R U2 R'" },
+      { id: 'OLL 35', name: 'Fish 3', group: 'Fish Shapes', alg: "R U2 R2 F R F' R U2 R'" },
+      { id: 'OLL 37', name: 'Fish 4', group: 'Fish Shapes', alg: "F R U' R' U' R U R' F'" },
+      // Knight Move Shapes
+      { id: 'OLL 16', name: 'Knight 1', group: 'Knight Move Shapes', alg: "r U r' R U R' U' r U' r'" },
+      { id: 'OLL 15', name: 'Knight 2', group: 'Knight Move Shapes', alg: "l' U' l L' U' L U l' U l" },
+      { id: 'OLL 13', name: 'Knight 3', group: 'Knight Move Shapes', alg: "F U R U' R2 F' R U R U' R'" },
+      { id: 'OLL 14', name: 'Knight 4', group: 'Knight Move Shapes', alg: "R' F R U R' F' R F U' F'" },
+      // Awkward Shapes
+      { id: 'OLL 30', name: 'Awkward 1', group: 'Awkward Shapes', alg: "R2 U R' B' R U' R2 U R B R'" },
+      { id: 'OLL 29', name: 'Awkward 2', group: 'Awkward Shapes', alg: "R U R' U' R U' R' F' U' F R U R'" },
+      { id: 'OLL 41', name: 'Awkward 3', group: 'Awkward Shapes', alg: "R U R' U R U2 R' F R U R' U' F'" },
+      { id: 'OLL 42', name: 'Awkward 4', group: 'Awkward Shapes', alg: "R' U' R U' R' U2 R F R U R' U' F'" },
+      // I-Shapes
+      { id: 'OLL 55', name: 'Highway', group: 'I-Shapes', alg: "R U2 R2 U' R U' R' U2 F R F'" },
+      { id: 'OLL 52', name: 'Rice Cooker', group: 'I-Shapes', alg: "R U R' U R d' R U' R' F'" },
+      { id: 'OLL 56', name: 'Streetlights', group: 'I-Shapes', alg: "F R U R' U' R F' r U R' U' r'" },
+      { id: 'OLL 51', name: 'Bottlecap', group: 'I-Shapes', alg: "f R U R' U' R U R' U' f'" },
+      // Lightning Bolts
+      { id: 'OLL 7', name: 'Wide Sune', group: 'Lightning Bolts', alg: "r U R' U R U2 r'" },
+      { id: 'OLL 8', name: 'Wide Antisune', group: 'Lightning Bolts', alg: "r' U' R U' R' U2 r" },
+      { id: 'OLL 11', name: 'Downstairs', group: 'Lightning Bolts', alg: "r U R' U R' F R F' R U2 r'" },
+      { id: 'OLL 12', name: 'Upstairs', group: 'Lightning Bolts', alg: "F R U R' U' F' U F R U R' U' F'" },
+      { id: 'OLL 39', name: 'Big Lightning 1', group: 'Lightning Bolts', alg: "L F' L' U' L U F U' L'" },
+      { id: 'OLL 40', name: 'Big Lightning 2', group: 'Lightning Bolts', alg: "R' F R U R' U' F' U R" },
+      // Small L-Shapes
+      { id: 'OLL 48', name: 'Breakneck', group: 'Small L-Shapes', alg: "F R U R' U' R U R' U' F'" },
+      { id: 'OLL 47', name: 'Anti-Breakneck', group: 'Small L-Shapes', alg: "F' L' U' L U L' U' L U F" },
+      { id: 'OLL 53', name: 'Frying Pan 1', group: 'Small L-Shapes', alg: "r' U' R U' R' U R U' R' U2 r" },
+      { id: 'OLL 54', name: 'Frying Pan 2', group: 'Small L-Shapes', alg: "r U R' U R U' R' U R U2 r'" },
+      { id: 'OLL 49', name: 'Squeezy 1', group: 'Small L-Shapes', alg: "r U' r2 U r2 U r2 U' r" },
+      { id: 'OLL 50', name: 'Squeezy 2', group: 'Small L-Shapes', alg: "r' U r2 U' r2 U' r2 U r'" },
+      // Dot (No Edges Oriented)
+      { id: 'OLL 1', name: 'Runway', group: 'No Edges Oriented (Dot)', alg: "R U2 R2 F R F' U2 R' F R F'" },
+      { id: 'OLL 2', name: 'Zamboni', group: 'No Edges Oriented (Dot)', alg: "F R U R' U' F' f R U R' U' f'" },
+      { id: 'OLL 3', name: 'Anti-Mouse', group: 'No Edges Oriented (Dot)', alg: "f R U R' U' f' U' F R U R' U' F'" },
+      { id: 'OLL 4', name: 'Mouse', group: 'No Edges Oriented (Dot)', alg: "f R U R' U' f' U F R U R' U' F'" },
+      { id: 'OLL 18', name: 'Crown', group: 'No Edges Oriented (Dot)', alg: "r U R' U R U2 r2 U' R U' R' U2 r" },
+      { id: 'OLL 19', name: 'Bunny', group: 'No Edges Oriented (Dot)', alg: "M U R U R' U' M' R' F R F'" },
+      { id: 'OLL 17', name: 'Slash', group: 'No Edges Oriented (Dot)', alg: "R U R' U R' F R F' U2 R' F R F'" },
+      { id: 'OLL 20', name: 'X-Shape', group: 'No Edges Oriented (Dot)', alg: "M U R U R' U' M2 U R U' r'" }
+    ];
+
+    const PLL_CASES = [
+      // Edges Only
+      { id: 'Ua', name: 'Ua-Perm', group: 'Edges Only', alg: "R U' R U R U R U' R' U' R2" },
+      { id: 'Ub', name: 'Ub-Perm', group: 'Edges Only', alg: "R2 U R U R' U' R' U' R' U R'" },
+      { id: 'H',  name: 'H-Perm',  group: 'Edges Only', alg: "M2 U M2 U2 M2 U M2" },
+      { id: 'Z',  name: 'Z-Perm',  group: 'Edges Only', alg: "M2 U M2 U M' U2 M2 U2 M' U2" },
+      // Corners Only
+      { id: 'Aa', name: 'Aa-Perm', group: 'Corners Only', alg: "x R' U R' D2 R U' R' D2 R2" },
+      { id: 'Ab', name: 'Ab-Perm', group: 'Corners Only', alg: "x' R U' R D2 R' U R D2 R2" },
+      { id: 'E',  name: 'E-Perm',  group: 'Corners Only', alg: "x' R U' R' D R U R' D' R U R' D R U' R' D'" },
+      // Adjacent Corner Swap
+      { id: 'T',  name: 'T-Perm',  group: 'Adjacent Corner Swap', alg: "R U R' U' R' F R2 U' R' U' R U R' F'" },
+      { id: 'Jb', name: 'Jb-Perm', group: 'Adjacent Corner Swap', alg: "R U R' F' R U R' U' R' F R2 U' R' U'" },
+      { id: 'Ja', name: 'Ja-Perm', group: 'Adjacent Corner Swap', alg: "R' U L' U2 R U' R' U2 R L" },
+      { id: 'Ra', name: 'Ra-Perm', group: 'Adjacent Corner Swap', alg: "L U2 L' U2 L F' L' U' L U L F L2 U" },
+      { id: 'Rb', name: 'Rb-Perm', group: 'Adjacent Corner Swap', alg: "R' U2 R U2 R' F R U R' U' R' F' R2 U'" },
+      { id: 'F',  name: 'F-Perm',  group: 'Adjacent Corner Swap', alg: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R" },
+      // Diagonal Corner Swap
+      { id: 'Y',  name: 'Y-Perm',  group: 'Diagonal Corner Swap', alg: "F R U' R' U' R U R' F' R U R' U' R' F R F'" },
+      { id: 'V',  name: 'V-Perm',  group: 'Diagonal Corner Swap', alg: "R' U R' d' R' F' R2 U' R' U R' F R F" },
+      { id: 'Na', name: 'Na-Perm', group: 'Diagonal Corner Swap', alg: "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'" },
+      { id: 'Nb', name: 'Nb-Perm', group: 'Diagonal Corner Swap', alg: "R' U R U' R' F' U' F R U R' F R' F' R U' R" },
+      // G-Perms
+      { id: 'Ga', name: 'Ga-Perm', group: 'G-Perms (Double Spins)', alg: "R2 u R' U R' U' R u' R2 y' R' U R" },
+      { id: 'Gb', name: 'Gb-Perm', group: 'G-Perms (Double Spins)', alg: "R' U' R y R2 u R' U R U' R u' R2" },
+      { id: 'Gc', name: 'Gc-Perm', group: 'G-Perms (Double Spins)', alg: "R2 u' R U' R U R' u R2 y R U' R'" },
+      { id: 'Gd', name: 'Gd-Perm', group: 'G-Perms (Double Spins)', alg: "R U R' y' R2 u' R U' R' U R' u R2" }
+    ];
+
+    const WHITE_CROSS_DEF = CFOP_FACE_DEFS.find(d => d.name === 'White');
+
+    const practiceState = {
+      active: false,
+      tab: 'oll', // 'oll' | 'pll' | 'cross'
+      selectedOllId: 'OLL 27',
+      selectedPllId: 'T',
+      search: '',
+      // Active drill state
+      phase: 'IDLE', // IDLE | SCRAMBLING | READY | INSPECTING | SOLVING | DONE
+      tokens: [],    // Alg tokens (OLL/PLL) or Scramble tokens (Cross)
+      index: 0,
+      halfPending: null,     // Expected 2nd quarter-turn for '2' move
+      slicePending: null,    // Expected remaining outer turn(s) for M/M'/M2
+      wrongStack: [],
+      coreMap: null,         // Maps user-frame faces -> physical cube faces
+      startTime: 0,
+      elapsedMs: 0,
+      rafId: null,
+      // Cross-specific state
+      crossScramble: [],
+      crossTargetFacelets: SOLVED_FACELETS,
+      crossMoves: [],
+      crossPenalty: 'OK',
+      inspStart: 0,
+      inspRaf: null,
+      spoke8: false,
+      spoke12: false
+    };
+
+    const practiceSvgCache = new Map();
+
+    // Rotate a face mapping { U, D, F, B, R, L } by x/y/z quarter-turns
+    function rotateCoreMap(map, axis, times = 1) {
+      let cur = { ...map };
+      const t = ((times % 4) + 4) % 4;
+      for (let i = 0; i < t; i++) {
+        if (axis === 'x') {
+          cur = { U: cur.F, B: cur.U, D: cur.B, F: cur.D, R: cur.R, L: cur.L };
+        } else if (axis === 'y') {
+          cur = { U: cur.U, D: cur.D, F: cur.R, L: cur.F, B: cur.L, R: cur.B };
+        } else if (axis === 'z') {
+          cur = { U: cur.L, R: cur.U, D: cur.R, L: cur.D, F: cur.F, B: cur.B };
+        }
+      }
+      return cur;
+    }
+
+    function invertExtendedToken(tok) {
+      if (tok.endsWith('2')) return tok;
+      if (tok.endsWith("'")) return tok.slice(0, -1);
+      return `${tok}'`;
+    }
+
+    // Applies an extended WCA algorithm (outer, wide r/l/u/d/f/b, M/E/S, x/y/z) to a CubeEngine
+    // tracking core orientation so the resulting U-layer pattern is mathematically exact.
+    function simulateExtendedAlgOnSolved(algStr, invert = false) {
+      const eng = new CubeEngine();
+      let tokens = String(algStr || '').trim().split(/\s+/).filter(Boolean);
+      if (invert) tokens = tokens.slice().reverse().map(invertExtendedToken);
+
+      let cmap = { U: 'U', D: 'D', F: 'F', B: 'B', R: 'R', L: 'L' };
+      const applyFace = (userFace, mod) => {
+        const phys = cmap[userFace];
+        if (phys) eng.applyMove(phys + mod);
+      };
+
+      for (const tok of tokens) {
+        const b = tok[0];
+        const mod = tok.slice(1);
+        const qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+
+        if ('UDRLFB'.includes(b)) {
+          applyFace(b, mod);
+        } else if (b === 'r') {
+          applyFace('L', mod);
+          cmap = rotateCoreMap(cmap, 'x', qt);
+        } else if (b === 'l') {
+          applyFace('R', mod);
+          cmap = rotateCoreMap(cmap, 'x', 4 - qt);
+        } else if (b === 'u') {
+          applyFace('D', mod);
+          cmap = rotateCoreMap(cmap, 'y', qt);
+        } else if (b === 'd') {
+          applyFace('U', mod);
+          cmap = rotateCoreMap(cmap, 'y', 4 - qt);
+        } else if (b === 'f') {
+          applyFace('B', mod);
+          cmap = rotateCoreMap(cmap, 'z', qt);
+        } else if (b === 'b') {
+          applyFace('F', mod);
+          cmap = rotateCoreMap(cmap, 'z', 4 - qt);
+        } else if (b === 'M') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          applyFace('R', mod);
+          applyFace('L', invMod);
+          cmap = rotateCoreMap(cmap, 'x', 4 - qt);
+        } else if (b === 'E') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          applyFace('U', mod);
+          applyFace('D', invMod);
+          cmap = rotateCoreMap(cmap, 'y', 4 - qt);
+        } else if (b === 'S') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          applyFace('F', invMod);
+          applyFace('B', mod);
+          cmap = rotateCoreMap(cmap, 'z', qt);
+        } else if (b === 'x' || b === 'y' || b === 'z') {
+          cmap = rotateCoreMap(cmap, b, qt);
+        }
+      }
+      return { engine: eng, coreMap: cmap };
+    }
+
+    // Re-orient a CubeEngine's stickers so the visual U/F/R/B/L/D match a given coreMap
+    function readTopLayerForDiagram(algStr) {
+      const { engine, coreMap } = simulateExtendedAlgOnSolved(algStr, true);
+      // Map physical cube back so user's U is at top, F at bottom, R right, L left, B top-edge
+      const f = engine.f;
+      // Rotate physical facelets into user frame if coreMap shifted from identity
+      const uCenter = f[4]; // 'U' in solved cube is always yellow in diagram
+      // Build visual facelets by applying the inverse of the final coreMap rotation
+      // Easier: simulate forward from identity by starting with the inverse-alg already normalized
+      // Because every OLL/PLL alg leaves the U-layer on cmap.U, we can find which physical face is cmap.U
+      const faceCenterIdx = { U: 4, R: 13, F: 22, D: 31, L: 40, B: 49 };
+      const topColorChar = f[faceCenterIdx[coreMap.U]];
+      // Wait: to keep standard U/R/F/L/B indices regardless of rotations in the alg (like x in Aa/Ab/E or r in OLL),
+      // we can map every sticker via the exact 3D coordinate transform from coreMap!
+      const vU = new THREE.Vector3(...PHYS_FACE_VECS[coreMap.U]);
+      const vF = new THREE.Vector3(...PHYS_FACE_VECS[coreMap.F]);
+      const vR = new THREE.Vector3(...PHYS_FACE_VECS[coreMap.R]);
+
+      // Helper to read the sticker on `engine` at physical unit normal `n` and cubie pos `(x,y,z)`
+      const getStickerAt = (ux, uy, uz, unx, uny, unz) => {
+        const p = new THREE.Vector3()
+          .addScaledVector(vR, ux)
+          .addScaledVector(vU, uy)
+          .addScaledVector(vF, uz);
+        const n = new THREE.Vector3()
+          .addScaledVector(vR, unx)
+          .addScaledVector(vU, uny)
+          .addScaledVector(vF, unz);
+        const px = Math.round(p.x), py = Math.round(p.y), pz = Math.round(p.z);
+        const nx = Math.round(n.x), ny = Math.round(n.y), nz = Math.round(n.z);
+        let idx = 0;
+        if (ny === 1) idx = (pz + 1) * 3 + (px + 1);
+        else if (nx === 1) idx = 9 + (1 - py) * 3 + (1 - pz);
+        else if (nz === 1) idx = 18 + (1 - py) * 3 + (px + 1);
+        else if (ny === -1) idx = 27 + (1 - pz) * 3 + (px + 1);
+        else if (nx === -1) idx = 36 + (1 - py) * 3 + (pz + 1);
+        else idx = 45 + (1 - py) * 3 + (1 - px);
+        return f[idx];
+      };
+
+      const uGrid = [];
+      for (let z = -1; z <= 1; z++) {
+        for (let x = -1; x <= 1; x++) {
+          uGrid.push(getStickerAt(x, 1, z, 0, 1, 0));
+        }
+      }
+      const sideB = [-1, 0, 1].map(x => getStickerAt(x, 1, -1, 0, 0, -1));
+      const sideF = [-1, 0, 1].map(x => getStickerAt(x, 1, 1, 0, 0, 1));
+      const sideL = [-1, 0, 1].map(z => getStickerAt(-1, 1, z, -1, 0, 0));
+      const sideR = [-1, 0, 1].map(z => getStickerAt(1, 1, z, 1, 0, 0));
+      const sideCenters = {
+        F: f[faceCenterIdx[coreMap.F]],
+        R: f[faceCenterIdx[coreMap.R]],
+        B: f[faceCenterIdx[coreMap.B]],
+        L: f[faceCenterIdx[coreMap.L]]
+      };
+      return { uGrid, sideB, sideF, sideL, sideR, topColorChar, sideCenters };
+    }
+
+    function buildOLLDiagramSVG(algStr) {
+      const key = `oll:${algStr}`;
+      if (practiceSvgCache.has(key)) return practiceSvgCache.get(key);
+
+      const { uGrid, sideB, sideF, sideL, sideR, topColorChar } = readTopLayerForDiagram(algStr);
+      const Y = '#facc15';
+      const DARK = '#233046';
+      const DIM = 'rgba(148,163,184,0.12)';
+
+      let parts = '';
+      // 3x3 U grid (cells at 11, 27, 43; size 14)
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const isY = uGrid[r * 3 + c] === topColorChar;
+          parts += `<rect x="${11 + c * 16}" y="${11 + r * 16}" width="14" height="14" rx="2.5" fill="${isY ? Y : DARK}" />`;
+        }
+      }
+      // Side bars
+      for (let i = 0; i < 3; i++) {
+        parts += `<rect x="${11 + i * 16}" y="3" width="14" height="5" rx="2" fill="${sideB[i] === topColorChar ? Y : DIM}" />`;
+        parts += `<rect x="${11 + i * 16}" y="60" width="14" height="5" rx="2" fill="${sideF[i] === topColorChar ? Y : DIM}" />`;
+        parts += `<rect x="3" y="${11 + i * 16}" width="5" height="14" rx="2" fill="${sideL[i] === topColorChar ? Y : DIM}" />`;
+        parts += `<rect x="60" y="${11 + i * 16}" width="5" height="14" rx="2" fill="${sideR[i] === topColorChar ? Y : DIM}" />`;
+      }
+
+      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${parts}</svg>`;
+      practiceSvgCache.set(key, svg);
+      return svg;
+    }
+
+    function buildPLLDiagramSVG(algStr) {
+      const key = `pll:${algStr}`;
+      if (practiceSvgCache.has(key)) return practiceSvgCache.get(key);
+
+      const { sideB, sideF, sideL, sideR, sideCenters } = readTopLayerForDiagram(algStr);
+      const Y = '#facc15';
+      const colorFor = (ch) => {
+        if (ch === sideCenters.F) return '#22c55e';
+        if (ch === sideCenters.R) return '#ef4444';
+        if (ch === sideCenters.B) return '#3b82f6';
+        if (ch === sideCenters.L) return '#f97316';
+        return '#94a3b8';
+      };
+
+      let parts = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          parts += `<rect x="${11 + c * 16}" y="${11 + r * 16}" width="14" height="14" rx="2.5" fill="${Y}" />`;
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        parts += `<rect x="${11 + i * 16}" y="3" width="14" height="5.5" rx="2" fill="${colorFor(sideB[i])}" />`;
+        parts += `<rect x="${11 + i * 16}" y="59.5" width="14" height="5.5" rx="2" fill="${colorFor(sideF[i])}" />`;
+        parts += `<rect x="3" y="${11 + i * 16}" width="5.5" height="14" rx="2" fill="${colorFor(sideL[i])}" />`;
+        parts += `<rect x="59.5" y="${11 + i * 16}" width="5.5" height="14" rx="2" fill="${colorFor(sideR[i])}" />`;
+      }
+
+      // Compute exact permutation arrows for corners & edges
+      const cellXY = (r, c) => [18 + c * 16, 18 + r * 16];
+      const cornerSlots = [
+        { key: 'BL', pos: cellXY(0, 0), solved: [sideCenters.B, sideCenters.L].sort().join(''), cur: [sideB[0], sideL[0]].sort().join('') },
+        { key: 'BR', pos: cellXY(0, 2), solved: [sideCenters.B, sideCenters.R].sort().join(''), cur: [sideB[2], sideR[0]].sort().join('') },
+        { key: 'FL', pos: cellXY(2, 0), solved: [sideCenters.F, sideCenters.L].sort().join(''), cur: [sideF[0], sideL[2]].sort().join('') },
+        { key: 'FR', pos: cellXY(2, 2), solved: [sideCenters.F, sideCenters.R].sort().join(''), cur: [sideF[2], sideR[2]].sort().join('') }
+      ];
+      const edgeSlots = [
+        { key: 'B', pos: cellXY(0, 1), solved: sideCenters.B, cur: sideB[1] },
+        { key: 'L', pos: cellXY(1, 0), solved: sideCenters.L, cur: sideL[1] },
+        { key: 'R', pos: cellXY(1, 2), solved: sideCenters.R, cur: sideR[1] },
+        { key: 'F', pos: cellXY(2, 1), solved: sideCenters.F, cur: sideF[1] }
+      ];
+
+      const drawArrow = (p1, p2, color) => {
+        const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+        const len = Math.hypot(dx, dy);
+        if (len < 1) return '';
+        const ux = dx / len, uy = dy / len;
+        const sx = p1[0] + ux * 4.5, sy = p1[1] + uy * 4.5;
+        const ex = p2[0] - ux * 5.2, ey = p2[1] - uy * 5.2;
+        const hx = ex - ux * 4.2, hy = ey - uy * 4.2;
+        const px = -uy * 2.8, py = ux * 2.8;
+        return `<line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${color}" stroke-width="2.1" stroke-linecap="round" />` +
+          `<polygon points="${ex.toFixed(1)},${ey.toFixed(1)} ${(hx + px).toFixed(1)},${(hy + py).toFixed(1)} ${(hx - px).toFixed(1)},${(hy - py).toFixed(1)}" fill="${color}" />`;
+      };
+
+      const addGroupArrows = (slots, color) => {
+        const drawnPairs = new Set();
+        for (const s of slots) {
+          if (s.cur === s.solved) continue;
+          const target = slots.find(t => t.solved === s.cur);
+          if (!target) continue;
+          const pairKey = [s.key, target.key].sort().join('-');
+          const is2Cycle = target.cur === s.solved;
+          if (is2Cycle && drawnPairs.has(pairKey)) continue;
+          drawnPairs.add(pairKey);
+          parts += drawArrow(s.pos, target.pos, color);
+          if (is2Cycle) parts += drawArrow(target.pos, s.pos, color);
+        }
+      };
+
+      addGroupArrows(edgeSlots, '#0f172a');
+      addGroupArrows(cornerSlots, '#1d4ed8');
+
+      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${parts}</svg>`;
+      practiceSvgCache.set(key, svg);
+      return svg;
+    }
+
+    function buildWhiteCrossSVG() {
+      const W = '#f1f5f9';
+      const DARK = '#233046';
+      let parts = '';
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const isCross = r === 1 || c === 1;
+          parts += `<rect x="${11 + c * 16}" y="${11 + r * 16}" width="14" height="14" rx="2.5" fill="${isCross ? W : DARK}" />`;
+        }
+      }
+      parts += `<rect x="27" y="3" width="14" height="5" rx="2" fill="#3b82f6" />`;
+      parts += `<rect x="27" y="60" width="14" height="5" rx="2" fill="#22c55e" />`;
+      parts += `<rect x="3" y="27" width="5" height="14" rx="2" fill="#f97316" />`;
+      parts += `<rect x="60" y="27" width="5" height="14" rx="2" fill="#ef4444" />`;
+      return `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${parts}</svg>`;
+    }
+
+    function getPracticeOrientationPair() {
+      const topFace = getActiveUser().settings.replayTopFace || 'yellow';
+      const pair = TOP_FACE_TO_PAIR[topFace] || TOP_FACE_TO_PAIR.yellow;
+      return pair;
+    }
+
+    function getBasePracticeCoreMap() {
+      const { topColor, frontColor } = getPracticeOrientationPair();
+      // getOrientationMoveMap returns { physFace -> userFace }; we need { userFace -> physFace }
+      const physToUser = getOrientationMoveMap(topColor, frontColor);
+      const userToPhys = {};
+      for (const [phys, usr] of Object.entries(physToUser)) {
+        userToPhys[usr] = phys;
+      }
+      return userToPhys;
+    }
+
+    function stopPracticeTimerLoop() {
+      if (practiceState.rafId) {
+        cancelAnimationFrame(practiceState.rafId);
+        practiceState.rafId = null;
+      }
+    }
+
+    function cancelPracticeInspection(resetDisplay = true) {
+      if (practiceState.inspRaf) {
+        cancelAnimationFrame(practiceState.inspRaf);
+        practiceState.inspRaf = null;
+      }
+      cancelSpeech();
+      document.getElementById('practice-insp-bar-wrap')?.classList.remove('active');
+      if (resetDisplay && practiceState.phase === 'INSPECTING') {
+        practiceState.phase = 'READY';
+        updatePracticeUI();
+      }
+    }
+
+    function advancePracticeRotations() {
+      while (practiceState.index < practiceState.tokens.length) {
+        const tok = practiceState.tokens[practiceState.index];
+        const b = tok[0];
+        if (b === 'x' || b === 'y' || b === 'z') {
+          const mod = tok.slice(1);
+          const qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+          practiceState.coreMap = rotateCoreMap(practiceState.coreMap, b, qt);
+          practiceState.index++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    function getExpectedPhysicalStep(tok, coreMap) {
+      const b = tok[0];
+      const mod = tok.slice(1);
+      const qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+
+      if ('UDRLFB'.includes(b)) {
+        return { kind: 'single', physMove: coreMap[b] + mod, coreRot: null };
+      }
+      if (b === 'r') return { kind: 'single', physMove: coreMap.L + mod, coreRot: ['x', qt] };
+      if (b === 'l') return { kind: 'single', physMove: coreMap.R + mod, coreRot: ['x', 4 - qt] };
+      if (b === 'u') return { kind: 'single', physMove: coreMap.D + mod, coreRot: ['y', qt] };
+      if (b === 'd') return { kind: 'single', physMove: coreMap.U + mod, coreRot: ['y', 4 - qt] };
+      if (b === 'f') return { kind: 'single', physMove: coreMap.B + mod, coreRot: ['z', qt] };
+      if (b === 'b') return { kind: 'single', physMove: coreMap.F + mod, coreRot: ['z', 4 - qt] };
+      if (b === 'M') {
+        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+        return {
+          kind: 'slice',
+          moves: [coreMap.R + mod, coreMap.L + invMod],
+          coreRot: ['x', 4 - qt]
+        };
+      }
+      if (b === 'E') {
+        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+        return {
+          kind: 'slice',
+          moves: [coreMap.U + mod, coreMap.D + invMod],
+          coreRot: ['y', 4 - qt]
+        };
+      }
+      if (b === 'S') {
+        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+        return {
+          kind: 'slice',
+          moves: [coreMap.F + invMod, coreMap.B + mod],
+          coreRot: ['z', qt]
+        };
+      }
+      return null;
+    }
+
+    function getCurrentPracticeCase() {
+      if (practiceState.tab === 'oll') {
+        return OLL_CASES.find(c => c.id === practiceState.selectedOllId) || OLL_CASES[0];
+      }
+      if (practiceState.tab === 'pll') {
+        return PLL_CASES.find(c => c.id === practiceState.selectedPllId) || PLL_CASES[0];
+      }
+      return null;
+    }
+
+    function loadPracticeAlgDrill() {
+      stopPracticeTimerLoop();
+      cancelPracticeInspection(false);
+      const cur = getCurrentPracticeCase();
+      if (!cur) return;
+
+      practiceState.phase = 'READY';
+      practiceState.tokens = cur.alg.trim().split(/\s+/).filter(Boolean);
+      practiceState.index = 0;
+      practiceState.halfPending = null;
+      practiceState.slicePending = null;
+      practiceState.wrongStack = [];
+      practiceState.coreMap = getBasePracticeCoreMap();
+      practiceState.elapsedMs = 0;
+      advancePracticeRotations();
+
+      // Orient virtual 3D cube to Yellow-top (or user's Replay default top) & show the case ready to solve
+      const { topColor, frontColor } = getPracticeOrientationPair();
+      const sim = simulateExtendedAlgOnSolved(cur.alg, true);
+      // Map the simulated Yellow-top case into physical cube coordinates so liveCube matches the user's holding orientation
+      const userToPhys = getBasePracticeCoreMap();
+      const physEng = new CubeEngine();
+      // Apply inverted algorithm in user's holding orientation directly onto solved liveCube
+      const invTokens = practiceState.tokens.slice().reverse().map(invertExtendedToken);
+      let tmpMap = { ...userToPhys };
+      for (const t of invTokens) {
+        const b = t[0], mod = t.slice(1), qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+        if ('UDRLFB'.includes(b)) physEng.applyMove(tmpMap[b] + mod);
+        else if (b === 'r') { physEng.applyMove(tmpMap.L + mod); tmpMap = rotateCoreMap(tmpMap, 'x', qt); }
+        else if (b === 'l') { physEng.applyMove(tmpMap.R + mod); tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt); }
+        else if (b === 'u') { physEng.applyMove(tmpMap.D + mod); tmpMap = rotateCoreMap(tmpMap, 'y', qt); }
+        else if (b === 'd') { physEng.applyMove(tmpMap.U + mod); tmpMap = rotateCoreMap(tmpMap, 'y', 4 - qt); }
+        else if (b === 'f') { physEng.applyMove(tmpMap.B + mod); tmpMap = rotateCoreMap(tmpMap, 'z', qt); }
+        else if (b === 'b') { physEng.applyMove(tmpMap.F + mod); tmpMap = rotateCoreMap(tmpMap, 'z', 4 - qt); }
+        else if (b === 'M') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          physEng.applyMove(tmpMap.R + mod);
+          physEng.applyMove(tmpMap.L + invMod);
+          tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt);
+        } else if (b === 'x' || b === 'y' || b === 'z') {
+          tmpMap = rotateCoreMap(tmpMap, b, qt);
+        }
+      }
+
+      liveCube.setFacelets(physEng.toString());
+      cube3d.resetCoreQuat();
+      cube3d.setPairOrientation(topColor, frontColor, false);
+      cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      updatePracticeUI();
+    }
+
+    async function loadNewCrossPracticeScramble() {
+      stopPracticeTimerLoop();
+      cancelPracticeInspection(false);
+
+      const res = await generateWCAScramble(false, 'full');
+      practiceState.crossScramble = res.moves;
+      const sim = new CubeEngine();
+      sim.applyAlg(res.moves);
+      practiceState.crossTargetFacelets = sim.toString();
+
+      practiceState.phase = 'SCRAMBLING';
+      practiceState.tokens = res.moves.slice();
+      practiceState.index = 0;
+      practiceState.halfPending = null;
+      practiceState.slicePending = null;
+      practiceState.wrongStack = [];
+      practiceState.crossMoves = [];
+      practiceState.crossPenalty = 'OK';
+      practiceState.elapsedMs = 0;
+
+      liveCube.reset();
+      cube3d.resetCoreQuat();
+      cube3d.setPairOrientation('white', 'green', false);
+      cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      updatePracticeUI();
+    }
+
+    function startPracticeCrossInspection() {
+      cancelPracticeInspection(false);
+      practiceState.phase = 'INSPECTING';
+      practiceState.inspStart = performance.now();
+      practiceState.crossPenalty = 'OK';
+      practiceState.spoke8 = false;
+      practiceState.spoke12 = false;
+      document.getElementById('practice-insp-bar-wrap')?.classList.add('active');
+      updatePracticeUI();
+
+      const tick = () => {
+        if (!practiceState.active || practiceState.phase !== 'INSPECTING') return;
+        const elapsed = (performance.now() - practiceState.inspStart) / 1000;
+        if (!practiceState.spoke8 && elapsed >= 8) {
+          practiceState.spoke8 = true;
+          speakInspection('8 seconds');
+        }
+        if (!practiceState.spoke12 && elapsed >= 12) {
+          practiceState.spoke12 = true;
+          speakInspection('12 seconds');
+        }
+
+        const disp = document.getElementById('practice-timer-display');
+        const status = document.getElementById('practice-status');
+        const fill = document.getElementById('practice-insp-fill');
+
+        if (elapsed < 15) {
+          disp.textContent = String(Math.ceil(15 - elapsed));
+          disp.className = 'practice-timer-val ' + (elapsed >= 12 ? 'danger' : 'inspecting');
+          status.textContent = '15s WCA INSPECTION — SOLVE WHITE CROSS (≤ 8 MOVES)';
+          status.className = 'timer-status ' + (elapsed >= 12 ? 'danger' : 'inspecting');
+          fill.style.width = `${Math.max(0, ((15 - elapsed) / 15) * 100)}%`;
+          fill.className = 'progress-fill ' + (elapsed >= 12 ? 'danger' : 'warn');
+        } else if (elapsed < 17) {
+          practiceState.crossPenalty = '+2';
+          disp.textContent = '+2';
+          disp.className = 'practice-timer-val danger';
+          status.textContent = 'INSPECTION OVER 15s (+2 PENALTY)';
+          status.className = 'timer-status danger';
+          fill.style.width = '100%';
+          fill.className = 'progress-fill danger';
+        } else {
+          practiceState.crossPenalty = 'DNF';
+          disp.textContent = 'DNF';
+          disp.className = 'practice-timer-val danger';
+          status.textContent = 'INSPECTION EXCEEDED 17s (DNF)';
+          status.className = 'timer-status danger';
+          fill.style.width = '100%';
+          fill.className = 'progress-fill danger';
+          cancelPracticeInspection(false);
+          practiceState.phase = 'DONE';
+          return;
+        }
+        practiceState.inspRaf = requestAnimationFrame(tick);
+      };
+      practiceState.inspRaf = requestAnimationFrame(tick);
+    }
+
+    function startPracticeTimer() {
+      stopPracticeTimerLoop();
+      practiceState.phase = 'SOLVING';
+      practiceState.startTime = performance.now();
+      practiceState.elapsedMs = 0;
+      playChime('start');
+      updatePracticeUI();
+
+      const loop = () => {
+        if (!practiceState.active || practiceState.phase !== 'SOLVING') return;
+        practiceState.elapsedMs = performance.now() - practiceState.startTime;
+        const disp = document.getElementById('practice-timer-display');
+        if (disp) disp.textContent = formatTime(practiceState.elapsedMs);
+        practiceState.rafId = requestAnimationFrame(loop);
+      };
+      practiceState.rafId = requestAnimationFrame(loop);
+    }
+
+    function finishPracticeAlgDrill() {
+      stopPracticeTimerLoop();
+      const elapsed = Math.max(10, Math.round(performance.now() - practiceState.startTime));
+      practiceState.elapsedMs = elapsed;
+      practiceState.phase = 'DONE';
+
+      const cur = getCurrentPracticeCase();
+      const u = getActiveUser();
+      const store = practiceState.tab === 'oll' ? u.practice.ollBest : u.practice.pllBest;
+      const prev = store[cur.id];
+      const isNewPb = !prev || elapsed < prev.timeMs;
+
+      if (isNewPb) {
+        store[cur.id] = { timeMs: elapsed, date: Date.now() };
+        saveState();
+        playChime('pb');
+        showToast(`New ${cur.id} PB: ${formatTime(elapsed)}s!`, 'success');
+      } else {
+        playChime('solved');
+      }
+
+      renderPracticeSide();
+      updatePracticeUI();
+    }
+
+    function finishPracticeCrossDrill() {
+      stopPracticeTimerLoop();
+      const elapsed = Math.max(10, Math.round(performance.now() - practiceState.startTime));
+      practiceState.elapsedMs = elapsed;
+      practiceState.phase = 'DONE';
+
+      const s = getActiveUser().settings;
+      const norm = normalizeMoves(practiceState.crossMoves, s.doubleFlickWindowMs || 160, {
+        trackMCore: false,
+        ...getSliceDetectOptions(s)
+      });
+      const moveCount = norm.length;
+      const pen = practiceState.crossPenalty;
+      const effMs = pen === 'DNF' ? Infinity : (elapsed + (pen === '+2' ? 2000 : 0));
+
+      if (pen === 'DNF') {
+        showToast('White Cross DNF (Inspection > 17s)', 'error');
+      } else if (moveCount <= 8) {
+        const u = getActiveUser();
+        const entry = {
+          id: uid('crs'),
+          timeMs: elapsed,
+          effectiveMs: effMs,
+          penalty: pen,
+          moves: moveCount,
+          moveSeq: norm.map(m => m.move).join(' '),
+          scramble: practiceState.crossScramble.join(' '),
+          date: Date.now()
+        };
+        const prevTop1 = u.practice.crossTop10[0];
+        u.practice.crossTop10.push(entry);
+        // Sort by displayed centisecond time, then FEWER moves first, then exact ms, then date
+        u.practice.crossTop10.sort((a, b) => {
+          const ca = Math.round(a.effectiveMs / 10);
+          const cb = Math.round(b.effectiveMs / 10);
+          if (ca !== cb) return ca - cb;
+          if (a.moves !== b.moves) return a.moves - b.moves;
+          if (a.effectiveMs !== b.effectiveMs) return a.effectiveMs - b.effectiveMs;
+          return a.date - b.date;
+        });
+        u.practice.crossTop10 = u.practice.crossTop10.slice(0, 10);
+        saveState();
+
+        const newRank = u.practice.crossTop10.findIndex(x => x.id === entry.id) + 1;
+        const isTop1 = newRank === 1 && (!prevTop1 || prevTop1.id !== entry.id);
+        playChime(isTop1 ? 'pb' : 'solved');
+        if (newRank > 0) {
+          showToast(`White Cross #${newRank} Top 10! ${formatTime(effMs)}s (${moveCount} moves)`, 'success');
+        } else {
+          showToast(`White Cross solved in ${formatTime(effMs)}s (${moveCount} moves)`, 'info');
+        }
+      } else {
+        playChime('solved');
+        showToast(`White Cross solved in ${moveCount} moves — needs ≤ 8 moves for Top 10`, 'warn');
+      }
+
+      renderPracticeCrossTop10();
+      updatePracticeUI();
+    }
+
+    function pushPracticeWrongMove(move) {
+      const inv = invertMove(move);
+      const face = inv[0];
+      const qt = moveQuarterTurns(inv);
+      if (practiceState.wrongStack.length > 0) {
+        const top = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+        if (top[0] === face) {
+          const combined = makeMove(face, moveQuarterTurns(top) + qt);
+          practiceState.wrongStack.pop();
+          if (combined) practiceState.wrongStack.push(combined);
+          return;
+        }
+      }
+      practiceState.wrongStack.push(inv);
+    }
+
+    function handlePracticeCubeMove(move, source = 'bluetooth') {
+      liveCube.applyMove(move);
+      cube3d.enqueueMove(move, liveCube.toString(), source === 'bluetooth' ? 85 : 105);
+
+      if (practiceState.tab === 'cross') {
+        if (practiceState.phase === 'DONE') return;
+
+        if (practiceState.phase === 'SCRAMBLING') {
+          if (liveCube.toString() === practiceState.crossTargetFacelets) {
+            practiceState.index = practiceState.tokens.length;
+            practiceState.halfPending = null;
+            practiceState.wrongStack = [];
+            playChime('verified');
+            startPracticeCrossInspection();
+            return;
+          }
+          if (practiceState.wrongStack.length > 0) {
+            const top = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+            if (move === top) practiceState.wrongStack.pop();
+            else if (top.endsWith('2') && move[0] === top[0] && !move.endsWith('2')) {
+              practiceState.wrongStack[practiceState.wrongStack.length - 1] = move;
+            } else {
+              pushPracticeWrongMove(move);
+            }
+          } else {
+            const expected = practiceState.tokens[practiceState.index];
+            if (practiceState.halfPending) {
+              if (move === practiceState.halfPending) {
+                practiceState.halfPending = null;
+                practiceState.index++;
+              } else if (move === invertMove(practiceState.halfPending)) {
+                practiceState.halfPending = null;
+              } else {
+                pushPracticeWrongMove(move);
+              }
+            } else if (move === expected) {
+              practiceState.index++;
+            } else if (expected && expected.endsWith('2') && move[0] === expected[0] && !move.endsWith('2')) {
+              practiceState.halfPending = move;
+            } else {
+              pushPracticeWrongMove(move);
+            }
+          }
+          if (practiceState.index >= practiceState.tokens.length && practiceState.wrongStack.length === 0) {
+            playChime('verified');
+            startPracticeCrossInspection();
+          } else {
+            updatePracticeUI();
+          }
+          return;
+        }
+
+        if (practiceState.phase === 'INSPECTING' || practiceState.phase === 'READY') {
+          const preservedPen = practiceState.phase === 'INSPECTING' ? practiceState.crossPenalty : 'OK';
+          cancelPracticeInspection(false);
+          practiceState.crossPenalty = preservedPen;
+          practiceState.crossMoves = [{ move, t: 0 }];
+          startPracticeTimer();
+          if (checkCFOPStates(liveCube.f, WHITE_CROSS_DEF).cross) {
+            finishPracticeCrossDrill();
+          } else {
+            updatePracticeUI();
+          }
+          return;
+        }
+
+        if (practiceState.phase === 'SOLVING') {
+          practiceState.crossMoves.push({ move, t: Math.round(performance.now() - practiceState.startTime) });
+          if (checkCFOPStates(liveCube.f, WHITE_CROSS_DEF).cross) {
+            finishPracticeCrossDrill();
+          } else {
+            updatePracticeUI();
+          }
+          return;
+        }
+        return;
+      }
+
+      // OLL / PLL Algorithm Drill Tracking
+      if (practiceState.phase === 'DONE') return;
+
+      if (practiceState.phase === 'READY') {
+        startPracticeTimer();
+      }
+
+      if (practiceState.wrongStack.length > 0) {
+        const top = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+        if (move === top) {
+          practiceState.wrongStack.pop();
+        } else if (top.endsWith('2') && move[0] === top[0] && !move.endsWith('2')) {
+          practiceState.wrongStack[practiceState.wrongStack.length - 1] = move;
+        } else {
+          pushPracticeWrongMove(move);
+        }
+        updatePracticeUI();
+        return;
+      }
+
+      const expectedTok = practiceState.tokens[practiceState.index];
+      if (!expectedTok) return;
+      const spec = getExpectedPhysicalStep(expectedTok, practiceState.coreMap);
+      if (!spec) return;
+
+      if (spec.kind === 'single') {
+        const expPhys = spec.physMove;
+        if (practiceState.halfPending) {
+          if (move === practiceState.halfPending) {
+            practiceState.halfPending = null;
+            if (spec.coreRot) practiceState.coreMap = rotateCoreMap(practiceState.coreMap, spec.coreRot[0], spec.coreRot[1]);
+            practiceState.index++;
+            advancePracticeRotations();
+          } else if (move === invertMove(practiceState.halfPending)) {
+            practiceState.halfPending = null;
+          } else {
+            pushPracticeWrongMove(move);
+          }
+        } else if (move === expPhys) {
+          if (spec.coreRot) practiceState.coreMap = rotateCoreMap(practiceState.coreMap, spec.coreRot[0], spec.coreRot[1]);
+          practiceState.index++;
+          advancePracticeRotations();
+        } else if (expPhys.endsWith('2') && move[0] === expPhys[0] && !move.endsWith('2')) {
+          practiceState.halfPending = move;
+        } else {
+          pushPracticeWrongMove(move);
+        }
+      } else if (spec.kind === 'slice') {
+        // Initialize pending outer moves for slice (M/M'/M2)
+        if (!practiceState.slicePending) {
+          practiceState.slicePending = spec.moves.slice();
+        }
+        const rem = practiceState.slicePending;
+        const exactIdx = rem.indexOf(move);
+        const halfIdx = exactIdx === -1
+          ? rem.findIndex(m => m.endsWith('2') && m[0] === move[0] && !move.endsWith('2'))
+          : -1;
+
+        if (exactIdx !== -1) {
+          rem.splice(exactIdx, 1);
+        } else if (halfIdx !== -1) {
+          rem[halfIdx] = move; // Needs 1 more identical quarter-turn
+        } else {
+          pushPracticeWrongMove(move);
+        }
+
+        if (rem.length === 0) {
+          practiceState.slicePending = null;
+          if (spec.coreRot) practiceState.coreMap = rotateCoreMap(practiceState.coreMap, spec.coreRot[0], spec.coreRot[1]);
+          practiceState.index++;
+          advancePracticeRotations();
+        }
+      }
+
+      if (practiceState.index >= practiceState.tokens.length && practiceState.wrongStack.length === 0) {
+        finishPracticeAlgDrill();
+      } else {
+        updatePracticeUI();
+      }
+    }
+
+    function simulateNextPracticeMove() {
+      if (!practiceState.active || practiceState.phase === 'DONE') return;
+      if (practiceState.wrongStack.length > 0) {
+        const top = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+        handlePracticeCubeMove(top.endsWith('2') ? top[0] : top, 'virtual');
+        return;
+      }
+      if (practiceState.tab === 'cross') {
+        if (practiceState.phase === 'SCRAMBLING') {
+          const tok = practiceState.halfPending || practiceState.tokens[practiceState.index];
+          if (tok) handlePracticeCubeMove(tok.endsWith('2') ? tok[0] : tok, 'virtual');
+        }
+        return;
+      }
+      if (practiceState.halfPending) {
+        handlePracticeCubeMove(practiceState.halfPending, 'virtual');
+        return;
+      }
+      if (practiceState.slicePending && practiceState.slicePending.length) {
+        const m = practiceState.slicePending[0];
+        handlePracticeCubeMove(m.endsWith('2') ? m[0] : m, 'virtual');
+        return;
+      }
+      const tok = practiceState.tokens[practiceState.index];
+      if (!tok) return;
+      const spec = getExpectedPhysicalStep(tok, practiceState.coreMap);
+      if (!spec) return;
+      const mv = spec.kind === 'single' ? spec.physMove : spec.moves[0];
+      handlePracticeCubeMove(mv.endsWith('2') ? mv[0] : mv, 'virtual');
+    }
+
+    function updatePracticeUI() {
+      const svgEl = document.getElementById('practice-active-svg');
+      const titleEl = document.getElementById('practice-active-title');
+      const oriBadge = document.getElementById('practice-ori-badge');
+      const pbBadge = document.getElementById('practice-pb-badge');
+      const statusEl = document.getElementById('practice-status');
+      const timerEl = document.getElementById('practice-timer-display');
+      const metricsEl = document.getElementById('practice-metrics');
+      const seqLabel = document.getElementById('practice-seq-label');
+      const progBadge = document.getElementById('practice-progress-badge');
+      const progFill = document.getElementById('practice-progress-fill');
+      const movesEl = document.getElementById('practice-moves');
+      const nextBtn = document.getElementById('btn-practice-next');
+      const retryBtn = document.getElementById('btn-practice-retry');
+      const hintBadge = document.getElementById('practice-hint-badge');
+
+      const u = getActiveUser();
+
+      if (practiceState.tab === 'cross') {
+        svgEl.innerHTML = buildWhiteCrossSVG();
+        titleEl.textContent = 'White Cross Practice';
+        oriBadge.textContent = 'Goal: ≤ 8 Moves · 15s Inspection';
+        const top1 = u.practice.crossTop10[0];
+        pbBadge.textContent = top1 ? `Best: ${formatTime(top1.effectiveMs)}s (${top1.moves}m)` : 'Best: —';
+        nextBtn.textContent = 'New Scramble';
+        retryBtn.style.display = 'none';
+        seqLabel.textContent = 'WCA Scramble';
+        hintBadge.textContent = practiceState.phase === 'SCRAMBLING' ? 'Click highlighted move to step' : 'White Cross ≤ 8 moves';
+
+        const s = u.settings;
+        const normCount = normalizeMoves(practiceState.crossMoves, s.doubleFlickWindowMs || 160, {
+          trackMCore: false,
+          ...getSliceDetectOptions(s)
+        }).length;
+
+        if (practiceState.phase === 'SCRAMBLING') {
+          statusEl.textContent = 'SCRAMBLE CUBE TO START 15s INSPECTION';
+          statusEl.className = 'timer-status';
+          timerEl.textContent = '0.00';
+          timerEl.className = 'practice-timer-val';
+          metricsEl.textContent = `Scramble: ${practiceState.index} / ${practiceState.tokens.length}`;
+        } else if (practiceState.phase === 'SOLVING') {
+          statusEl.textContent = 'SOLVING WHITE CROSS...';
+          statusEl.className = 'timer-status solving';
+          timerEl.className = 'practice-timer-val solving';
+          metricsEl.textContent = `${normCount} moves (goal ≤ 8)`;
+        } else if (practiceState.phase === 'DONE') {
+          const effMs = practiceState.crossPenalty === 'DNF'
+            ? Infinity
+            : practiceState.elapsedMs + (practiceState.crossPenalty === '+2' ? 2000 : 0);
+          const qualified = practiceState.crossPenalty !== 'DNF' && normCount <= 8;
+          statusEl.textContent = practiceState.crossPenalty === 'DNF'
+            ? 'DNF — INSPECTION EXCEEDED 17s'
+            : qualified
+              ? `WHITE CROSS SOLVED IN ${normCount} MOVES!`
+              : `SOLVED IN ${normCount} MOVES (NEEDS ≤ 8 FOR TOP 10)`;
+          statusEl.className = 'timer-status ' + (practiceState.crossPenalty === 'DNF' ? 'danger' : qualified ? 'ready' : 'inspecting');
+          timerEl.textContent = practiceState.crossPenalty === 'DNF'
+            ? 'DNF'
+            : `${formatTime(effMs)}${practiceState.crossPenalty === '+2' ? '+' : ''}`;
+          timerEl.className = 'practice-timer-val ' + (practiceState.crossPenalty === 'DNF' ? 'danger' : qualified ? 'ready' : '');
+          metricsEl.textContent = `${normCount} moves · Click New Scramble`;
+        }
+      } else {
+        const cur = getCurrentPracticeCase();
+        const isOll = practiceState.tab === 'oll';
+        const { topColor, frontColor } = getPracticeOrientationPair();
+        svgEl.innerHTML = isOll ? buildOLLDiagramSVG(cur.alg) : buildPLLDiagramSVG(cur.alg);
+        titleEl.textContent = isOll ? `${cur.id} · ${cur.name}` : `${cur.name}`;
+        oriBadge.textContent = `Hold: ${COLOR_MAP[topColor].label} U / ${COLOR_MAP[frontColor].label} F`;
+        const store = isOll ? u.practice.ollBest : u.practice.pllBest;
+        const pb = store[cur.id];
+        pbBadge.textContent = pb ? `PB: ${formatTime(pb.timeMs)}s` : 'PB: —';
+        nextBtn.textContent = 'Random';
+        retryBtn.style.display = 'inline-flex';
+        seqLabel.textContent = 'Algorithm';
+        hintBadge.textContent = 'Click highlighted move to step';
+
+        if (practiceState.phase === 'READY') {
+          statusEl.textContent = 'TURN CUBE TO START ALGORITHM';
+          statusEl.className = 'timer-status ready';
+          timerEl.textContent = '0.00';
+          timerEl.className = 'practice-timer-val ready';
+        } else if (practiceState.phase === 'SOLVING') {
+          statusEl.textContent = 'EXECUTING ALGORITHM...';
+          statusEl.className = 'timer-status solving';
+          timerEl.className = 'practice-timer-val solving';
+        } else if (practiceState.phase === 'DONE') {
+          statusEl.textContent = 'ALGORITHM COMPLETE — PRESS RETRY OR RANDOM';
+          statusEl.className = 'timer-status ready';
+          timerEl.textContent = formatTime(practiceState.elapsedMs);
+          timerEl.className = 'practice-timer-val ready';
+        }
+        metricsEl.textContent = `${practiceState.index} / ${practiceState.tokens.length} moves`;
+      }
+
+      // Render token strip
+      const total = practiceState.tokens.length || 1;
+      progBadge.textContent = `${practiceState.index} / ${total}`;
+      const pct = Math.min(100, (practiceState.index / total) * 100);
+      progFill.style.width = `${pct}%`;
+      progFill.className = 'progress-fill' + (practiceState.index >= total && !practiceState.wrongStack.length ? ' verified' : practiceState.wrongStack.length ? ' danger' : '');
+
+      movesEl.innerHTML = '';
+      if (practiceState.wrongStack.length > 0) {
+        for (let i = practiceState.wrongStack.length - 1; i >= 0; i--) {
+          const span = document.createElement('span');
+          span.className = 'move-tok undo';
+          span.textContent = practiceState.wrongStack[i];
+          if (i === practiceState.wrongStack.length - 1) span.onclick = simulateNextPracticeMove;
+          movesEl.appendChild(span);
+        }
+      }
+
+      practiceState.tokens.forEach((m, idx) => {
+        const span = document.createElement('span');
+        let cls = 'move-tok';
+        if (idx < practiceState.index) cls += ' done';
+        else if (idx === practiceState.index && practiceState.wrongStack.length === 0) {
+          cls += (practiceState.halfPending || practiceState.slicePending) ? ' half' : ' current';
+          span.onclick = simulateNextPracticeMove;
+        }
+        span.className = cls;
+        span.textContent = m;
+        movesEl.appendChild(span);
+      });
+    }
+
+    function renderPracticeCrossTop10() {
+      const listEl = document.getElementById('cross-top10-list');
+      if (!listEl) return;
+      const top10 = getActiveUser().practice.crossTop10 || [];
+      if (!top10.length) {
+        listEl.innerHTML = '<div class="empty-state" style="padding:18px 10px;">Solve the White Cross in ≤ 8 moves to set your first Top 10 record!</div>';
+        return;
+      }
+      listEl.innerHTML = top10.map((entry, idx) => {
+        const rank = idx + 1;
+        const rankCls = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
+        const timeStr = `${formatTime(entry.effectiveMs)}${entry.penalty === '+2' ? '+' : ''}`;
+        return `
+          <div class="cross-top10-row" title="Scramble: ${escapeHtml(entry.scramble || '')} | Moves: ${escapeHtml(entry.moveSeq || '')}">
+            <span class="${rankCls}">#${rank}</span>
+            <span style="font-weight:700; color:var(--text);">${timeStr}s</span>
+            <span class="cross-moves-pill">${entry.moves}m</span>
+            <span style="color:var(--text-dim); font-size:10.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderPracticeSide() {
+      document.querySelectorAll('#practice-tabs button').forEach(b => {
+        b.classList.toggle('active', b.dataset.pracTab === practiceState.tab);
+      });
+
+      const filterRow = document.getElementById('practice-filter-row');
+      const casesBox = document.getElementById('practice-cases-container');
+      const crossBox = document.getElementById('practice-cross-container');
+      const compBadge = document.getElementById('practice-completed-badge');
+
+      if (practiceState.tab === 'cross') {
+        filterRow.style.display = 'none';
+        casesBox.style.display = 'none';
+        crossBox.style.display = 'flex';
+        renderPracticeCrossTop10();
+        return;
+      }
+
+      filterRow.style.display = 'flex';
+      casesBox.style.display = 'flex';
+      crossBox.style.display = 'none';
+
+      const isOll = practiceState.tab === 'oll';
+      const list = isOll ? OLL_CASES : PLL_CASES;
+      const store = isOll ? getActiveUser().practice.ollBest : getActiveUser().practice.pllBest;
+      const selectedId = isOll ? practiceState.selectedOllId : practiceState.selectedPllId;
+      const doneCount = list.filter(c => !!store[c.id]).length;
+      compBadge.textContent = `${doneCount} / ${list.length}`;
+
+      const q = practiceState.search.trim().toLowerCase();
+      const filtered = q
+        ? list.filter(c => c.id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q))
+        : list;
+
+      if (!filtered.length) {
+        casesBox.innerHTML = '<div class="empty-state">No matching cases found.</div>';
+        return;
+      }
+
+      // Group cases preserving order
+      const groups = new Map();
+      for (const c of filtered) {
+        if (!groups.has(c.group)) groups.set(c.group, []);
+        groups.get(c.group).push(c);
+      }
+
+      casesBox.innerHTML = '';
+      for (const [gName, items] of groups.entries()) {
+        const sec = document.createElement('div');
+        const head = document.createElement('div');
+        head.className = 'practice-group-title';
+        head.textContent = `${gName} (${items.length})`;
+        sec.appendChild(head);
+
+        const grid = document.createElement('div');
+        grid.className = 'practice-cases-grid';
+        for (const item of items) {
+          const pb = store[item.id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'practice-case-card' + (item.id === selectedId ? ' active' : '');
+          btn.innerHTML = `
+            <div class="practice-case-svg">${isOll ? buildOLLDiagramSVG(item.alg) : buildPLLDiagramSVG(item.alg)}</div>
+            <div class="practice-case-meta">
+              <div class="practice-case-name">${escapeHtml(isOll ? item.id : item.name)}</div>
+              <div style="font-size:10.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(isOll ? item.name : item.group)}</div>
+              <div class="practice-case-pb ${pb ? '' : 'empty'}">${pb ? `PB ${formatTime(pb.timeMs)}s` : 'No PB yet'}</div>
+            </div>
+          `;
+          btn.onclick = () => {
+            if (isOll) practiceState.selectedOllId = item.id;
+            else practiceState.selectedPllId = item.id;
+            loadPracticeAlgDrill();
+            renderPracticeSide();
+            setMobileTab('cube');
+          };
+          grid.appendChild(btn);
+        }
+        sec.appendChild(grid);
+        casesBox.appendChild(sec);
+      }
+    }
+
+    function selectRandomPracticeCase() {
+      const isOll = practiceState.tab === 'oll';
+      const list = isOll ? OLL_CASES : PLL_CASES;
+      const curId = isOll ? practiceState.selectedOllId : practiceState.selectedPllId;
+      const pool = list.filter(c => c.id !== curId);
+      const pick = pool[Math.floor(Math.random() * pool.length)] || list[0];
+      if (isOll) practiceState.selectedOllId = pick.id;
+      else practiceState.selectedPllId = pick.id;
+      loadPracticeAlgDrill();
+      renderPracticeSide();
+    }
+
+    function enterPracticeMode(tab = practiceState.tab) {
+      if (replayState.active) exitReplay();
+      cancelInspection();
+      cancel3BLDHold(false);
+      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
+
+      practiceState.active = true;
+      practiceState.tab = tab || 'oll';
+      document.getElementById('app-shell').dataset.view = 'practice';
+      document.getElementById('btn-practice').classList.add('btn-accent');
+      document.getElementById('btn-practice').classList.remove('btn-green');
+
+      const tabL = document.getElementById('mobile-tab-left');
+      const tabR = document.getElementById('mobile-tab-right');
+      if (tabL) tabL.textContent = 'Drill & Cube';
+      if (tabR) tabR.textContent = 'Cases / Top 10';
+
+      setMobileTab('cube');
+      renderPracticeSide();
+      if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
+      else loadPracticeAlgDrill();
+
+      requestAnimationFrame(() => cube3d._resize());
+    }
+
+    function exitPracticeMode() {
+      if (!practiceState.active) return;
+      stopPracticeTimerLoop();
+      cancelPracticeInspection(false);
+      practiceState.active = false;
+      delete document.getElementById('app-shell').dataset.view;
+      document.getElementById('btn-practice').classList.remove('btn-accent');
+      document.getElementById('btn-practice').classList.add('btn-green');
+
+      const tabL = document.getElementById('mobile-tab-left');
+      const tabR = document.getElementById('mobile-tab-right');
+      if (tabL) tabL.textContent = 'Timer & Cube';
+      if (tabR) tabR.textContent = 'Sessions & Stats';
+
+      liveCube.reset();
+      cube3d.resetCoreQuat();
+      cube3d.setPairOrientation('white', 'green', false);
+      cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      resetScrambleTracking();
+      updateTimerUI();
+      updateCubeStatusBadge();
+      requestAnimationFrame(() => cube3d._resize());
+    }
+
+    document.getElementById('btn-practice').onclick = () => {
+      if (practiceState.active) exitPracticeMode();
+      else enterPracticeMode(practiceState.tab);
+    };
+    document.getElementById('btn-practice-exit').onclick = exitPracticeMode;
+    document.getElementById('btn-practice-retry').onclick = () => {
+      if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
+      else loadPracticeAlgDrill();
+    };
+    document.getElementById('btn-practice-next').onclick = () => {
+      if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
+      else selectRandomPracticeCase();
+    };
+    document.querySelectorAll('#practice-tabs button').forEach(btn => {
+      btn.onclick = () => {
+        const nextTab = btn.dataset.pracTab;
+        if (practiceState.tab === nextTab) return;
+        practiceState.tab = nextTab;
+        practiceState.search = '';
+        const inp = document.getElementById('practice-search');
+        if (inp) inp.value = '';
+        renderPracticeSide();
+        if (nextTab === 'cross') loadNewCrossPracticeScramble();
+        else loadPracticeAlgDrill();
+      };
+    });
+    document.getElementById('practice-search').oninput = (e) => {
+      practiceState.search = e.target.value || '';
+      renderPracticeSide();
+    };
+    document.getElementById('btn-cross-clear-top10').onclick = async () => {
+      const u = getActiveUser();
+      if (!u.practice.crossTop10.length) return;
+      const ok = await showDialog({
+        title: 'Clear White Cross Top 10',
+        message: 'Permanently clear your White Cross Top 10 leaderboard?',
+        okText: 'Clear',
+        danger: true
+      });
+      if (!ok) return;
+      u.practice.crossTop10 = [];
+      saveState();
+      renderPracticeCrossTop10();
+      updatePracticeUI();
+      showToast('White Cross Top 10 cleared', 'info');
+    };
+
     // Boot Sequence
-    preloadBluetoothDriver();
+    if (navigator.bluetooth) preloadBluetoothDriver();
     setTimeout(preloadEggVideo, 1200);
     statsModeTab = getActiveTimerModeKey();
     setupDesktopSplitters();
