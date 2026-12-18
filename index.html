@@ -123,6 +123,23 @@
       gap: 2px;
       padding: 4px;
       flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .brand-icon:hover {
+      border-color: var(--accent-border);
+      background: #131c2e;
+      transform: scale(1.06);
+    }
+
+    .brand-icon:active {
+      transform: scale(0.96);
+    }
+
+    .brand-icon:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
 
     .brand-icon span {
@@ -1694,6 +1711,90 @@
     .toast.warn { border-color: var(--amber-border); color: var(--amber); }
     .toast.error { border-color: var(--red-border); color: var(--red); }
 
+    /* Easter Egg Video Popup (no background blur) */
+    .egg-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 9, 15, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 300;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .egg-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .egg-card {
+      position: relative;
+      width: min(640px, 94vw);
+      aspect-ratio: 16 / 9;
+      background: #0b101b;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      transform: scale(0.96);
+      transition: transform 0.22s ease;
+    }
+
+    .egg-backdrop.open .egg-card {
+      transform: scale(1);
+    }
+
+    .egg-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #0b101b;
+    }
+
+    .egg-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 24px;
+      text-align: center;
+      background: #0d1422;
+    }
+
+    .egg-fallback.active {
+      display: flex;
+    }
+
+    .egg-close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.32);
+      background: rgba(11, 15, 23, 0.78);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 4;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .egg-close-btn:hover {
+      background: rgba(30, 41, 59, 0.95);
+      border-color: rgba(248, 250, 252, 0.55);
+    }
+
     /* =========================================================================
        RESIZABLE DESKTOP SPLITTERS & BALANCED MAC/DESKTOP DEFAULTS
        ========================================================================= */
@@ -2182,14 +2283,14 @@
     <!-- Top Header -->
     <header class="header">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
+        <button type="button" class="brand-icon" id="btn-easter-egg" title="Happy cubing!" aria-label="Play Happy Cubing video">
           <span style="background:#e8e9ec"></span>
           <span style="background:#38bdf8"></span>
           <span style="background:#22c55e"></span>
           <span style="background:#f59e0b"></span>
-        </div>
+        </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.3</span>
+        <span class="version-tag" id="header-version">v1.6.4</span>
       </div>
 
       <div class="header-actions">
@@ -3035,7 +3136,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3083,6 +3184,24 @@
     </div>
   </div>
 
+  <!-- Easter Egg Video Popup -->
+  <div class="egg-backdrop" id="egg-backdrop" role="dialog" aria-modal="true" aria-label="Happy cubing">
+    <div class="egg-card" id="egg-card">
+      <button type="button" class="egg-close-btn" id="btn-egg-close" title="Close (Esc)" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <video class="egg-video" id="egg-video" playsinline preload="auto">
+        <source src="3bld%20is%20the%20best%20event.mp4" type="video/mp4" />
+      </video>
+      <div class="egg-fallback" id="egg-fallback">
+        <div style="font-size:24px; font-weight:700; color:#f8fafc;">Happy cubing!</div>
+        <div style="font-size:12px; color:var(--text-muted); max-width:340px;">
+          Upload <span style="font-family:var(--font-mono); color:var(--accent);">3bld is the best event.mp4</span> next to <span style="font-family:var(--font-mono);">index.html</span> to play your video here.
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Stack -->
   <div class="toast-stack" id="toast-stack"></div>
 
@@ -3092,7 +3211,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.3';
+    const APP_VERSION = 'v1.6.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -10815,7 +10934,9 @@
       if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
 
       if (e.key === 'Escape') {
-        if (document.querySelector('.modal-backdrop.open')) {
+        if (eggState.open) {
+          closeEasterEgg();
+        } else if (document.querySelector('.modal-backdrop.open')) {
           closeAllModals();
         } else if (replayState.active) {
           exitReplay();
@@ -10827,7 +10948,7 @@
         return;
       }
 
-      if (document.querySelector('.modal-backdrop.open')) return;
+      if (eggState.open || document.querySelector('.modal-backdrop.open')) return;
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -10878,6 +10999,106 @@
         sendCubeCommandSafe(btState.conn, { type: 'REQUEST_BATTERY' });
       }
     });
+
+    /* =========================================================================
+       14b. HAPPY CUBING VIDEO EASTER EGG
+       ========================================================================= */
+    const eggState = {
+      open: false,
+      fallbackTimer: null
+    };
+
+    function clearEggTimer() {
+      if (eggState.fallbackTimer) {
+        clearTimeout(eggState.fallbackTimer);
+        eggState.fallbackTimer = null;
+      }
+    }
+
+    function showEggFallback() {
+      const video = document.getElementById('egg-video');
+      const fb = document.getElementById('egg-fallback');
+      if (video) video.style.display = 'none';
+      if (fb) fb.classList.add('active');
+      clearEggTimer();
+      eggState.fallbackTimer = setTimeout(() => closeEasterEgg(), 4000);
+    }
+
+    function openEasterEgg() {
+      // Do not interrupt an active solve, inspection, or 3BLD memorization
+      if (['SOLVING', 'INSPECTING', 'MEMORIZING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase)) {
+        return;
+      }
+      const backdrop = document.getElementById('egg-backdrop');
+      const video = document.getElementById('egg-video');
+      const fb = document.getElementById('egg-fallback');
+      if (!backdrop || !video) return;
+
+      clearEggTimer();
+      eggState.open = true;
+      if (fb) fb.classList.remove('active');
+      video.style.display = 'block';
+      backdrop.classList.add('open');
+
+      try {
+        video.pause();
+        video.currentTime = 0;
+        video.muted = false;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (!eggState.open) return;
+            // Fallback to muted autoplay if browser blocks unmuted playback
+            video.muted = true;
+            video.play().catch(() => {
+              if (eggState.open) showEggFallback();
+            });
+          });
+        }
+      } catch {
+        showEggFallback();
+      }
+    }
+
+    function closeEasterEgg() {
+      if (!eggState.open) return;
+      eggState.open = false;
+      clearEggTimer();
+      const backdrop = document.getElementById('egg-backdrop');
+      const video = document.getElementById('egg-video');
+      if (backdrop) backdrop.classList.remove('open');
+      if (video) {
+        try {
+          video.pause();
+          video.currentTime = 0;
+        } catch {}
+      }
+    }
+
+    const eggTriggerBtn = document.getElementById('btn-easter-egg');
+    const eggBackdropEl = document.getElementById('egg-backdrop');
+    const eggCloseBtn = document.getElementById('btn-egg-close');
+    const eggVideoEl = document.getElementById('egg-video');
+
+    if (eggTriggerBtn) eggTriggerBtn.onclick = openEasterEgg;
+    if (eggCloseBtn) eggCloseBtn.onclick = closeEasterEgg;
+    if (eggBackdropEl) {
+      eggBackdropEl.onclick = (e) => {
+        if (e.target === eggBackdropEl) closeEasterEgg();
+      };
+    }
+    if (eggVideoEl) {
+      eggVideoEl.addEventListener('ended', () => closeEasterEgg());
+      eggVideoEl.addEventListener('error', () => {
+        if (eggState.open) showEggFallback();
+      });
+      const eggSourceEl = eggVideoEl.querySelector('source');
+      if (eggSourceEl) {
+        eggSourceEl.addEventListener('error', () => {
+          if (eggState.open) showEggFallback();
+        });
+      }
+    }
 
     // Boot Sequence
     preloadBluetoothDriver();
