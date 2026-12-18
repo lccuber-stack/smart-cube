@@ -2188,7 +2188,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.20</span>
+        <span class="version-tag" id="header-version">v1.6.21</span>
       </div>
 
       <div class="header-actions">
@@ -3034,7 +3034,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.20</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.21</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3108,7 +3108,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.20';
+    const APP_VERSION = 'v1.6.21';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4823,8 +4823,10 @@
     const CUBE_ORI_Y4_INDICES = CUBE_ORI_24
       .filter(o => o.tokens.every(tok => /^y(['2])?$/.test(tok)))
       .map(o => o.idx);
+    const CUBE_ORI_Y4_SET = new Set(CUBE_ORI_Y4_INDICES);
 
     const GYRO_SNAP_ENTER_RAD = 35 * (Math.PI / 180);  // Snap when within 35° of a new 90° face-flat orientation
+    const GYRO_TILT_ENTER_RAD = 22 * (Math.PI / 180);  // Require ~68°+ tilt from upright before snapping to x/z
     const GYRO_SNAP_LEAVE_RAD = 62 * (Math.PI / 180);  // Fallback leave threshold when far from current orientation
     const GYRO_SNAP_MARGIN_RAD = 18 * (Math.PI / 180); // Hysteresis margin to eliminate 45° boundary flicker
 
@@ -4852,13 +4854,15 @@
       return { idx: bestIdx, angle: bestAngle };
     }
 
-    function snapOrientationWithHysteresis(qRel, curIdx = 0, allowedIndices = null) {
+    function snapOrientationWithHysteresis(qRel, curIdx = 0, allowedIndices = null, strictTilt = false) {
       const safeCur = (curIdx >= 0 && curIdx < CUBE_ORI_24.length) ? curIdx : 0;
       const curAngle = quatAngleRad(qRel, CUBE_ORI_24[safeCur].quat);
       const { idx: bestIdx, angle: bestAngle } = findNearestOri24(qRel, allowedIndices);
       if (bestIdx === safeCur) return safeCur;
-      if (bestAngle <= GYRO_SNAP_ENTER_RAD) return bestIdx;
-      if (curAngle >= GYRO_SNAP_LEAVE_RAD && bestAngle <= curAngle - GYRO_SNAP_MARGIN_RAD) return bestIdx;
+      const enteringTilt = strictTilt && CUBE_ORI_Y4_SET.has(safeCur) && !CUBE_ORI_Y4_SET.has(bestIdx);
+      const enterThreshold = enteringTilt ? GYRO_TILT_ENTER_RAD : GYRO_SNAP_ENTER_RAD;
+      if (bestAngle <= enterThreshold) return bestIdx;
+      if (!enteringTilt && curAngle >= GYRO_SNAP_LEAVE_RAD && bestAngle <= curAngle - GYRO_SNAP_MARGIN_RAD) return bestIdx;
       return safeCur;
     }
 
@@ -4889,6 +4893,7 @@
       if (!Array.isArray(gyroFrames) || gyroFrames.length < 2) return snaps;
 
       const baseQuatInv = baseQuat ? baseQuat.clone().invert() : null;
+      const strictTilt = yOnlyUntilMs >= 0;
       let curIdx = 0;
       const qTmp = new THREE.Quaternion();
       for (let i = 0; i < gyroFrames.length; i++) {
@@ -4900,7 +4905,7 @@
           qTmp.premultiply(baseQuat).multiply(baseQuatInv).normalize();
         }
         const allowed = (yOnlyUntilMs >= 0 && tMs <= yOnlyUntilMs) ? CUBE_ORI_Y4_INDICES : null;
-        const nextIdx = snapOrientationWithHysteresis(qTmp, curIdx, allowed);
+        const nextIdx = snapOrientationWithHysteresis(qTmp, curIdx, allowed, strictTilt);
         if (nextIdx !== curIdx) {
           curIdx = nextIdx;
           snaps.push({
@@ -7608,6 +7613,54 @@
           }
         }
         if (matched) continue;
+      }
+
+      // Pass 1b: For 3x3 OLL/PLL, reject false x/z wrist-tilt excursions (e.g. during T-perm)
+      // that do not make the executed moves more ergonomic than staying upright.
+      if (yOnlyUntilMs >= 0) {
+        const FACE_ERGO_COST = { U: 0, R: 0, L: 1, F: 1, D: 1, B: 3 };
+        let si = 1;
+        while (si < snaps.length) {
+          if (CUBE_ORI_Y4_SET.has(snaps[si].oriIdx) || snaps[si].isSliceCore) {
+            si++;
+            continue;
+          }
+          const runStart = si;
+          let runEnd = si;
+          while (runEnd + 1 < snaps.length && !CUBE_ORI_Y4_SET.has(snaps[runEnd + 1].oriIdx) && !snaps[runEnd + 1].isSliceCore) {
+            runEnd++;
+          }
+          const prevIdx = snaps[runStart - 1].oriIdx;
+          const baseYIdx = CUBE_ORI_Y4_SET.has(prevIdx)
+            ? prevIdx
+            : findNearestOri24(snaps[runStart - 1].userQuat, CUBE_ORI_Y4_INDICES).idx;
+          const tStart = snaps[runStart].effectiveT;
+          const tEnd = (runEnd + 1 < snaps.length) ? snaps[runEnd + 1].effectiveT : Infinity;
+
+          const uprightMap = getFaceMapFromUserQuat(CUBE_ORI_24[baseYIdx].quat.clone().multiply(baseQuat));
+          let costUpright = 0;
+          let costTilted = 0;
+          let runMoveCount = 0;
+
+          for (let r = 0; r < rawMoves.length; r++) {
+            const mt = rawMoves[r].t || 0;
+            if (mt < tStart || mt >= tEnd) continue;
+            runMoveCount++;
+            const face = String(rawMoves[r].move || '')[0];
+            const sIdx = snapIndexAtTime(mt);
+            const tiltedMap = getFaceMapFromUserQuat(snaps[sIdx].userQuat.clone().multiply(baseQuat));
+            costUpright += FACE_ERGO_COST[uprightMap[face]] ?? 1;
+            costTilted += FACE_ERGO_COST[tiltedMap[face]] ?? 1;
+          }
+
+          if (runMoveCount === 0 || costTilted >= costUpright) {
+            for (let j = runStart; j <= runEnd; j++) {
+              snaps[j].oriIdx = baseYIdx;
+              snaps[j].userQuat = CUBE_ORI_24[baseYIdx].quat.clone();
+            }
+          }
+          si = runEnd + 1;
+        }
       }
 
       // Pass 2: Re-map moves with latency-anchored snap timestamps & normalize
