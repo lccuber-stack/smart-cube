@@ -179,6 +179,15 @@
       overflow-x: auto;
     }
 
+    .header-actions .btn svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    #header-fav-count:empty {
+      display: none;
+    }
+
     #btn-landscape-tab {
       display: none;
     }
@@ -2520,8 +2529,14 @@
         display: none;
       }
       #btn-favorites {
+        width: 30px;
+        padding: 0;
+        gap: 0;
+      }
+      #btn-favorites.has-count {
+        width: auto;
         min-width: 30px;
-        padding: 0 6px;
+        padding: 0 7px;
         gap: 3px;
       }
       #btn-bluetooth {
@@ -2642,7 +2657,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.7.4</span>
+        <span class="version-tag" id="header-version">v1.7.5</span>
       </div>
 
       <div class="header-actions">
@@ -3580,7 +3595,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.5</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3654,7 +3669,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.7.4';
+    const APP_VERSION = 'v1.7.5';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -10179,8 +10194,10 @@
       }
 
       const userFavCount = getFavoriteSolves('user', 'newest').length;
+      const headerFavBtn = document.getElementById('btn-favorites');
       const headerFavCountEl = document.getElementById('header-fav-count');
       if (headerFavCountEl) headerFavCountEl.textContent = userFavCount > 0 ? String(userFavCount) : '';
+      if (headerFavBtn) headerFavBtn.classList.toggle('has-count', userFavCount > 0);
 
       const sessionFavCount = session.solves.filter(s => !!s.favorite).length;
       const sideFavBtn = document.getElementById('btn-side-fav-filter');
@@ -11077,6 +11094,11 @@
     }
 
     function recenter3DCube() {
+      if (practiceState.active && (practiceState.tab === 'oll' || practiceState.tab === 'pll')) {
+        practiceState.yellowUpRecentered = true;
+        const { topColor, frontColor } = getYellowOrientationPair(practiceState.yIdx || 0);
+        cube3d.setPairOrientation(topColor, frontColor, false);
+      }
       cube3d.recenter();
     }
 
@@ -12106,6 +12128,7 @@
       coreMap: null,         // Maps user-frame faces -> physical cube faces
       yLocked: false,        // Locks exact Y-orientation (Yellow U + any Front) on 1st move of OLL/PLL
       yIdx: 0,               // 0=Blue, 1=Red, 2=Green, 3=Orange front (all Yellow U)
+      yellowUpRecentered: false, // True only after clicking Recenter in OLL/PLL
       lastTimeMs: null,      // Displayed until user starts next rep
       lastCrossSummary: null,// { text, timeText, isDanger, isQualified }
       autoResetTimer: null,
@@ -12458,7 +12481,11 @@
       }
       liveCube.setFacelets(physEng.toString());
       cube3d.resetCoreQuat();
-      cube3d.setPairOrientation(topColor, frontColor, instant);
+      if (practiceState.yellowUpRecentered) {
+        cube3d.setPairOrientation(topColor, frontColor, instant);
+      } else {
+        cube3d.setPairOrientation('white', 'green', instant);
+      }
       cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
       updateCubeStatusBadge();
     }
@@ -13336,6 +13363,7 @@
 
       practiceState.active = true;
       practiceState.tab = tab || 'cross';
+      practiceState.yellowUpRecentered = false;
       document.getElementById('app-shell').dataset.view = 'practice';
       document.getElementById('btn-practice').classList.add('btn-accent');
       document.getElementById('btn-practice').classList.remove('btn-green');
@@ -13363,6 +13391,7 @@
       stopPracticeTimerLoop();
       cancelPracticeInspection(false);
       practiceState.active = false;
+      practiceState.yellowUpRecentered = false;
       delete document.getElementById('app-shell').dataset.view;
       document.getElementById('btn-practice').classList.remove('btn-accent');
       document.getElementById('btn-practice').classList.add('btn-green');
@@ -13401,6 +13430,7 @@
         const nextTab = btn.dataset.pracTab;
         if (practiceState.tab === nextTab) return;
         practiceState.tab = nextTab;
+        if (nextTab === 'cross') practiceState.yellowUpRecentered = false;
         practiceState.search = '';
         const inp = document.getElementById('practice-search');
         if (inp) inp.value = '';
