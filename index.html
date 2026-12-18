@@ -2188,7 +2188,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.23</span>
+        <span class="version-tag" id="header-version">v1.6.24</span>
       </div>
 
       <div class="header-actions">
@@ -2669,12 +2669,14 @@
             <div class="detail-val" id="detail-rank">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">Flow Index</div>
-            <div class="detail-val" id="detail-flow">-</div>
+            <div class="micro-label">Fluency</div>
+            <div class="detail-val" id="detail-fluency">-</div>
+            <div id="detail-active-tps" style="display:none; font-size:10.5px; color:var(--indigo); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Total Pause</div>
             <div class="detail-val" id="detail-pause">-</div>
+            <div id="detail-active-time" style="display:none; font-size:10.5px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Profile &amp; Session</div>
@@ -2780,18 +2782,22 @@
             <div class="micro-label">Avg Moves</div>
             <div class="detail-val" style="color:var(--accent);" id="an-avg-moves">-</div>
           </div>
-          <div class="detail-box" id="an-avg-rot-box" style="display:none;">
-            <div class="micro-label">Avg Rotations</div>
-            <div class="detail-val" style="color:var(--teal);" id="an-avg-rot">-</div>
-            <div id="an-avg-rot-sub" style="display:none; font-size:10px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;"></div>
+          <div class="detail-box">
+            <div class="micro-label">Avg Fluency</div>
+            <div class="detail-val" style="color:var(--green);" id="an-avg-fluency">-</div>
           </div>
           <div class="detail-box">
-            <div class="micro-label">Avg Flow</div>
-            <div class="detail-val" style="color:var(--green);" id="an-avg-flow">-</div>
+            <div class="micro-label">Active TPS</div>
+            <div class="detail-val" style="color:var(--indigo);" id="an-avg-active-tps">-</div>
           </div>
           <div class="detail-box">
             <div class="micro-label">Avg Pause</div>
             <div class="detail-val" id="an-avg-pause">-</div>
+          </div>
+          <div class="detail-box" id="an-avg-rot-box" style="display:none;">
+            <div class="micro-label">Avg Rotations</div>
+            <div class="detail-val" style="color:var(--teal);" id="an-avg-rot">-</div>
+            <div id="an-avg-rot-sub" style="display:none; font-size:10px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px;"></div>
           </div>
         </div>
 
@@ -3034,7 +3040,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.23</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.24</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3108,7 +3114,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.23';
+    const APP_VERSION = 'v1.6.24';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -7448,33 +7454,24 @@
     };
 
     /**
-     * Computes total pause time (> PAUSE_THRESHOLD_MS) and rhythmic Flow Index (0-100)
-     * from a sequence of normalized face moves.
+     * Computes pause time (> PAUSE_THRESHOLD_MS), active turning time,
+     * Fluency % (pure active-time ratio), and Active TPS (moves per active second).
      */
-    function computeFlowAndPause(faceMoves, durationMs) {
+    function computeFluencyMetrics(faceMoves, durationMs) {
       if (!Array.isArray(faceMoves) || faceMoves.length === 0) {
-        return { totalPauseMs: 0, flowIndex: 0 };
+        return { totalPauseMs: 0, activeTimeMs: 0, fluency: 0, activeTps: 0 };
       }
       const safeDur = Math.max(1, durationMs);
-      const gaps = [];
-      let totalPauseMs = 0;
+      let rawPauseMs = 0;
       for (let i = 1; i < faceMoves.length; i++) {
         const gap = Math.max(0, faceMoves[i].startT - faceMoves[i - 1].t);
-        gaps.push(gap);
-        if (gap > PAUSE_THRESHOLD_MS) totalPauseMs += (gap - PAUSE_THRESHOLD_MS);
+        if (gap > PAUSE_THRESHOLD_MS) rawPauseMs += (gap - PAUSE_THRESHOLD_MS);
       }
-      const activeRatio = Math.max(0, Math.min(1, 1 - (totalPauseMs / safeDur)));
-      let consistency = 1;
-      if (gaps.length >= 2) {
-        const meanGap = gaps.reduce((a, b) => a + b, 0) / gaps.length;
-        if (meanGap > 0) {
-          const variance = gaps.reduce((acc, g) => acc + Math.pow(g - meanGap, 2), 0) / gaps.length;
-          const cv = Math.sqrt(variance) / meanGap;
-          consistency = Math.max(0, 1 - Math.min(1, cv / 1.5));
-        }
-      }
-      const flowIndex = Math.round(Math.max(0, Math.min(100, (0.65 * activeRatio + 0.35 * consistency) * 100)));
-      return { totalPauseMs, flowIndex };
+      const totalPauseMs = Math.min(safeDur, rawPauseMs);
+      const activeTimeMs = Math.max(0, safeDur - totalPauseMs);
+      const fluency = Math.round(Math.max(0, Math.min(100, (activeTimeMs / safeDur) * 100)));
+      const activeTps = activeTimeMs > 0 ? faceMoves.length / Math.max(0.01, activeTimeMs / 1000) : 0;
+      return { totalPauseMs, activeTimeMs, fluency, activeTps };
     }
 
     function getSliceDetectOptions(settings) {
@@ -8291,7 +8288,7 @@
       const execMs = Math.max(1, solve.execTimeMs || Math.max(1, (solve.timeMs || 1) - memoMs));
       const totalTimeMs = Math.max(1, memoMs + execMs);
 
-      const { totalPauseMs, flowIndex } = computeFlowAndPause(faceMovesOnly, execMs);
+      const { totalPauseMs, activeTimeMs, fluency, activeTps } = computeFluencyMetrics(faceMovesOnly, execMs);
       const execTps = faceMovesOnly.length / Math.max(0.01, execMs / 1000);
 
       if (bldType === 'corners' || bldType === 'edges') {
@@ -8335,7 +8332,9 @@
           memoMs,
           execMs,
           totalPauseMs,
-          flowIndex,
+          activeTimeMs,
+          fluency,
+          activeTps,
           totalMoves: faceMovesOnly.length,
           totalRotations: rotCount,
           usedGyro: timeline.usedGyro,
@@ -8469,7 +8468,9 @@
         memoMs,
         execMs,
         totalPauseMs,
-        flowIndex,
+        activeTimeMs,
+        fluency,
+        activeTps,
         totalMoves: faceMovesOnly.length,
         totalRotations,
         usedGyro: timeline.usedGyro,
@@ -8582,7 +8583,7 @@
         totalTimeMs
       ];
 
-      const { totalPauseMs, flowIndex } = computeFlowAndPause(allFaceMoves, totalTimeMs);
+      const { totalPauseMs, activeTimeMs, fluency, activeTps } = computeFluencyMetrics(allFaceMoves, totalTimeMs);
 
       let prevEndTime = 0;
       const phases = CFOP_PHASE_META.map((meta, idx) => {
@@ -8632,7 +8633,9 @@
         phases,
         totalTimeMs,
         totalPauseMs,
-        flowIndex,
+        activeTimeMs,
+        fluency,
+        activeTps,
         totalMoves: allFaceMoves.length,
         totalRotations: phases[0].rotCount + phases[1].rotCount,
         usedGyro: timeline.usedGyro,
@@ -8664,7 +8667,7 @@
       }).join('');
 
       const topFs = String(centerTop || '').length >= 8 ? 13 : (String(centerTop || '').length >= 7 ? 14.5 : 16);
-      const botFs = String(centerBottom || '').length >= 12 ? 9 : 10.5;
+      const botFs = String(centerBottom || '').length >= 11 ? 9.5 : 10.5;
 
       return `
         <svg viewBox="0 0 140 140" width="100%" height="100%" aria-label="Time Distribution">
@@ -8694,8 +8697,10 @@
       const crossBadge = document.getElementById('detail-cfop-cross-badge');
       const rotBadge = document.getElementById('detail-cfop-rot-badge');
       const rotSubEl = document.getElementById('detail-rot-sub');
-      const flowEl = document.getElementById('detail-flow');
+      const fluencyEl = document.getElementById('detail-fluency');
+      const activeTpsEl = document.getElementById('detail-active-tps');
       const pauseEl = document.getElementById('detail-pause');
+      const activeTimeEl = document.getElementById('detail-active-time');
       const titleEl = document.querySelector('#detail-cfop-section .micro-label');
 
       const updateDetailRotIndicators = (analysisObj) => {
@@ -8723,15 +8728,26 @@
         const bld = analyzeSolve3BLD(solve);
         updateDetailRotIndicators(bld);
         if (!bld) {
-          flowEl.textContent = '-';
+          fluencyEl.textContent = '-';
+          fluencyEl.style.color = 'var(--text)';
+          if (activeTpsEl) { activeTpsEl.style.display = 'none'; activeTpsEl.textContent = ''; }
           pauseEl.textContent = '-';
+          if (activeTimeEl) { activeTimeEl.style.display = 'none'; activeTimeEl.textContent = ''; }
           crossBadge.textContent = '3BLD';
           return;
         }
         document.getElementById('detail-cfop-overview').style.display = 'grid';
-        flowEl.textContent = `${bld.flowIndex}%`;
-        flowEl.style.color = bld.flowIndex >= 75 ? 'var(--green)' : bld.flowIndex >= 50 ? 'var(--amber)' : 'var(--red)';
+        fluencyEl.textContent = `${bld.fluency}%`;
+        fluencyEl.style.color = bld.fluency >= 80 ? 'var(--green)' : bld.fluency >= 60 ? 'var(--amber)' : 'var(--red)';
+        if (activeTpsEl) {
+          activeTpsEl.style.display = bld.totalMoves > 0 ? 'block' : 'none';
+          activeTpsEl.textContent = bld.totalMoves > 0 ? `${bld.activeTps.toFixed(2)} Active TPS` : '';
+        }
         pauseEl.textContent = `${formatTime(bld.totalPauseMs)}s`;
+        if (activeTimeEl) {
+          activeTimeEl.style.display = 'block';
+          activeTimeEl.textContent = `${formatTime(bld.activeTimeMs)}s active`;
+        }
         crossBadge.className = 'badge badge-violet';
         crossBadge.textContent = bld.hasParity
           ? `${bld.orientationLabel} · ${bld.order} · Parity`
@@ -8781,9 +8797,11 @@
       const analysis = analyzeSolveCFOP(solve);
       updateDetailRotIndicators(analysis);
       if (!analysis) {
-        flowEl.textContent = '-';
-        flowEl.style.color = 'var(--text)';
+        fluencyEl.textContent = '-';
+        fluencyEl.style.color = 'var(--text)';
+        if (activeTpsEl) { activeTpsEl.style.display = 'none'; activeTpsEl.textContent = ''; }
         pauseEl.textContent = '-';
+        if (activeTimeEl) { activeTimeEl.style.display = 'none'; activeTimeEl.textContent = ''; }
         crossBadge.textContent = 'Unavailable';
         chartEl.innerHTML = '';
         legendEl.innerHTML = '';
@@ -8793,12 +8811,20 @@
       }
 
       document.getElementById('detail-cfop-overview').style.display = 'grid';
-      flowEl.textContent = `${analysis.flowIndex}%`;
-      flowEl.style.color = analysis.flowIndex >= 75 ? 'var(--green)' : analysis.flowIndex >= 50 ? 'var(--amber)' : 'var(--red)';
+      fluencyEl.textContent = `${analysis.fluency}%`;
+      fluencyEl.style.color = analysis.fluency >= 80 ? 'var(--green)' : analysis.fluency >= 60 ? 'var(--amber)' : 'var(--red)';
+      if (activeTpsEl) {
+        activeTpsEl.style.display = analysis.totalMoves > 0 ? 'block' : 'none';
+        activeTpsEl.textContent = analysis.totalMoves > 0 ? `${analysis.activeTps.toFixed(2)} Active TPS` : '';
+      }
       pauseEl.textContent = `${formatTime(analysis.totalPauseMs)}s`;
+      if (activeTimeEl) {
+        activeTimeEl.style.display = 'block';
+        activeTimeEl.textContent = `${formatTime(analysis.activeTimeMs)}s active`;
+      }
       crossBadge.textContent = `Cross: ${analysis.crossColor}`;
 
-      chartEl.innerHTML = renderCFOPDonutSVG(analysis.phases, `${formatTime(analysis.totalTimeMs)}s`, `Flow ${analysis.flowIndex}%`);
+      chartEl.innerHTML = renderCFOPDonutSVG(analysis.phases, `${formatTime(analysis.totalTimeMs)}s`, `Fluency ${analysis.fluency}%`);
       legendEl.innerHTML = renderCFOPLegendHTML(analysis.phases);
 
       phasesEl.innerHTML = analysis.phases.map(p => `
@@ -9381,7 +9407,8 @@
           applyRotKpiVisibility(showRot, 0, 0, 0);
           if (anTitle) anTitle.textContent = `Average ${modeLabel} Breakdown`;
           if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
-          document.getElementById('an-avg-flow').textContent = '-';
+          document.getElementById('an-avg-fluency').textContent = '-';
+          document.getElementById('an-avg-active-tps').textContent = '-';
           document.getElementById('an-avg-pause').textContent = '-';
           document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
           document.getElementById('an-cfop-overview').style.display = 'none';
@@ -9391,7 +9418,8 @@
         document.getElementById('an-cfop-overview').style.display = 'grid';
         const cnt = analyzedBld.length;
         const gCnt = gyroBld.length;
-        const avgFlow = Math.round(analyzedBld.reduce((a, r) => a + r.flowIndex, 0) / cnt);
+        const avgFluency = Math.round(analyzedBld.reduce((a, r) => a + r.fluency, 0) / cnt);
+        const avgActiveTps = analyzedBld.reduce((a, r) => a + r.activeTps, 0) / cnt;
         const avgPause = analyzedBld.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
         const avgMoves = analyzedBld.reduce((a, r) => a + r.totalMoves, 0) / cnt;
         const avgTps = analyzedBld.reduce((a, r) => a + r.execTps, 0) / cnt;
@@ -9400,7 +9428,8 @@
 
         applyRotKpiVisibility(showRot, gCnt, cnt, avgRot);
         if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
-        document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
+        document.getElementById('an-avg-fluency').textContent = `${avgFluency}%`;
+        document.getElementById('an-avg-active-tps').textContent = avgActiveTps.toFixed(2);
         document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
         document.getElementById('an-avg-tps').textContent = `Exec Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS${gCnt > 0 ? ` · ${avgRot.toFixed(1)} rot` : ''}`;
 
@@ -9436,7 +9465,7 @@
           ];
         }
 
-        document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(summaryPhases, `${formatTime(avgTotal)}s`, `Flow ${avgFlow}%`);
+        document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(summaryPhases, `${formatTime(avgTotal)}s`, `Fluency ${avgFluency}%`);
         document.getElementById('an-cfop-legend').innerHTML = renderCFOPLegendHTML(summaryPhases);
         document.getElementById('an-cfop-tbody').innerHTML = summaryPhases.map(p => `
           <tr>
@@ -9476,7 +9505,8 @@
       if (!analyzed.length) {
         applyRotKpiVisibility(showRot, 0, 0, 0);
         if (anAvgMovesEl) anAvgMovesEl.textContent = '-';
-        document.getElementById('an-avg-flow').textContent = '-';
+        document.getElementById('an-avg-fluency').textContent = '-';
+        document.getElementById('an-avg-active-tps').textContent = '-';
         document.getElementById('an-avg-pause').textContent = '-';
         document.getElementById('an-avg-tps').textContent = 'Avg: — moves · — TPS';
         document.getElementById('an-cfop-overview').style.display = 'none';
@@ -9487,7 +9517,8 @@
       document.getElementById('an-cfop-overview').style.display = 'grid';
       const cnt = analyzed.length;
       const gCnt = gyroCfop.length;
-      const avgFlow = Math.round(analyzed.reduce((a, r) => a + r.flowIndex, 0) / cnt);
+      const avgFluency = Math.round(analyzed.reduce((a, r) => a + r.fluency, 0) / cnt);
+      const avgActiveTps = analyzed.reduce((a, r) => a + r.activeTps, 0) / cnt;
       const avgPause = analyzed.reduce((a, r) => a + r.totalPauseMs, 0) / cnt;
       const avgMoves = analyzed.reduce((a, r) => a + r.totalMoves, 0) / cnt;
       const avgTps = analyzed.reduce((a, r) => a + r.avgTps, 0) / cnt;
@@ -9496,7 +9527,8 @@
 
       applyRotKpiVisibility(showRot, gCnt, cnt, avgRot);
       if (anAvgMovesEl) anAvgMovesEl.textContent = avgMoves.toFixed(1);
-      document.getElementById('an-avg-flow').textContent = `${avgFlow}%`;
+      document.getElementById('an-avg-fluency').textContent = `${avgFluency}%`;
+      document.getElementById('an-avg-active-tps').textContent = avgActiveTps.toFixed(2);
       document.getElementById('an-avg-pause').textContent = `${formatTime(avgPause)}s`;
       document.getElementById('an-avg-tps').textContent = `Avg: ${avgMoves.toFixed(1)}m · ${avgTps.toFixed(2)} TPS${gCnt > 0 ? ` · ${avgRot.toFixed(1)} rot` : ''}`;
 
@@ -9513,7 +9545,7 @@
         return { ...meta, timeMs, moveCount, rotAvg, pauseMs, tps, pct };
       });
 
-      document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(avgPhases, `${formatTime(avgTotalTime)}s`, `Flow ${avgFlow}%`);
+      document.getElementById('an-cfop-chart').innerHTML = renderCFOPDonutSVG(avgPhases, `${formatTime(avgTotalTime)}s`, `Fluency ${avgFluency}%`);
       document.getElementById('an-cfop-legend').innerHTML = renderCFOPLegendHTML(avgPhases);
 
       document.getElementById('an-cfop-tbody').innerHTML = avgPhases.map(p => `
