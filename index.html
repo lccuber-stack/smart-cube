@@ -414,52 +414,81 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
     .badge-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
     .badge-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
     .badge-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
-    .badge-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
     .badge-indigo { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo); }
+    .badge-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
     .badge-teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
-
-    .scramble-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .scramble-moves {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-      font-family: var(--font-mono);
-      font-size: 15px;
-      font-weight: 600;
-      min-height: 28px;
-    }
-
-    .move-tok {
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid transparent;
-      color: var(--text);
-      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
-    }
-
-    .move-tok.done { color: var(--text-dim); opacity: 0.55; }
-    .move-tok.current { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-    .move-tok.half { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
-    .move-tok.undo { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
 
     .scramble-actions {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+
+    .scramble-row {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .scramble-moves {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 5px 6px;
+      font-family: var(--font-mono);
+      font-size: clamp(15px, 2.2vw, 20px);
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text);
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .move-tok {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      color: var(--text);
+      user-select: none;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+    }
+
+    .move-tok.done {
+      color: var(--text-dim);
+      opacity: 0.55;
+    }
+
+    .move-tok.current {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .move-tok.half {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .move-tok.undo {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: var(--red);
+      font-weight: 700;
     }
 
     .progress-track {
@@ -1919,16 +1948,19 @@
     .app-shell[data-view="practice"] .scramble-bar,
     .app-shell[data-view="practice"] #split-scramble,
     .app-shell[data-view="practice"] .timer-card,
-    .app-shell[data-view="practice"] #split-timer,
     .app-shell[data-view="practice"] .col-side {
       display: none !important;
     }
 
     .app-shell[data-view="practice"] .practice-drill-card {
       display: flex;
-      padding: 12px 14px;
-      gap: 9px;
+      padding: 11px 14px;
+      gap: 8px;
       flex-shrink: 0;
+    }
+
+    .app-shell[data-view="practice"] .workspace {
+      padding-top: 10px;
     }
 
     .app-shell[data-view="practice"] .practice-side {
@@ -1956,8 +1988,8 @@
     }
 
     .practice-case-svg-lg {
-      width: 48px;
-      height: 48px;
+      width: 44px;
+      height: 44px;
       flex-shrink: 0;
       border-radius: 8px;
       background: var(--bg-input);
@@ -1990,21 +2022,38 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
-      padding: 8px 11px;
+      flex-wrap: nowrap;
+      padding: 8px 12px;
       border-radius: var(--radius-md);
       background: var(--bg-input);
       border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .practice-timer-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .practice-timer-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .practice-timer-val {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: clamp(28px, 4.2vw, 38px);
+      font-size: clamp(32px, 4.5vw, 50px);
       font-weight: 700;
-      line-height: 1;
+      line-height: 1.02;
       color: var(--text);
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
     }
 
     .practice-timer-val.ready { color: var(--green); }
@@ -2013,19 +2062,30 @@
     .practice-timer-val.solving { color: var(--accent); }
 
     .practice-alg-box {
-      padding: 8px 10px;
+      padding: 8px 11px;
       border-radius: var(--radius-sm);
       background: var(--bg-elev);
       border: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       gap: 6px;
+      flex: 1 0 auto;
+      justify-content: center;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
 
     .practice-alg-box .scramble-moves {
-      font-size: 14.5px;
-      min-height: 24px;
+      font-size: clamp(16px, 2.1vw, 22px);
+      min-height: 28px;
       justify-content: flex-start;
+      line-height: 1.25;
+      gap: 5px;
+    }
+
+    .practice-alg-box .move-tok {
+      padding: 2px 7px;
     }
 
     .practice-alg-box .move-tok.current,
@@ -2066,6 +2126,8 @@
       height: 30px;
       font-size: 12px;
       padding: 0 9px;
+      min-width: 0;
+      flex: 1 1 auto;
     }
 
     .practice-cases-scroll {
@@ -2333,6 +2395,21 @@
         line-height: 1.0;
       }
 
+      .app-shell[data-view="practice"] .practice-drill-card {
+        height: var(--desk-practice-h, 306px);
+        overflow-y: auto;
+      }
+
+      .app-shell[data-view="practice"] .practice-timer-val {
+        font-size: var(--desk-practice-timer-fs, 50px);
+      }
+
+      .app-shell[data-view="practice"] .practice-alg-box .scramble-moves {
+        font-size: var(--desk-practice-alg-fs, 20px);
+        justify-content: flex-start;
+        margin: 0;
+      }
+
       .stats-card {
         height: var(--desk-stats-h, auto);
         overflow-y: auto;
@@ -2449,14 +2526,11 @@
       .cfop-overview {
         grid-template-columns: 1fr;
       }
-    }
-
-    @media (max-height: 500px) and (max-width: 960px) {
-      #btn-landscape-tab {
-        display: inline-flex;
+      .practice-timer-row {
+        flex-wrap: wrap;
       }
-      .mobile-tabs {
-        display: none;
+      .practice-timer-right {
+        align-items: flex-start;
       }
     }
   </style>
@@ -2473,7 +2547,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.7.0</span>
+        <span class="version-tag" id="header-version">v1.7.3</span>
       </div>
 
       <div class="header-actions">
@@ -2594,35 +2668,33 @@
           </div>
         </section>
 
-        <div class="splitter splitter-h" id="split-timer" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize Timer &amp; 3D Cube (double-click to reset)"><span></span></div>
-
         <!-- Practice Mode Drill Card (shown when Practice view is active) -->
         <section class="card practice-drill-card" id="practice-drill-card" aria-label="Practice Drill">
           <div class="practice-drill-top">
             <div class="practice-case-head">
               <div class="practice-case-svg-lg" id="practice-active-svg"></div>
               <div style="min-width:0;">
-                <div class="practice-case-title" id="practice-active-title">OLL 27 · Sune</div>
+                <div class="practice-case-title" id="practice-active-title">White Cross Practice</div>
                 <div class="practice-case-sub" id="practice-active-sub">
-                  <span class="badge badge-accent" id="practice-ori-badge">Hold: Yellow U / Blue F</span>
-                  <span class="badge badge-amber" id="practice-pb-badge">PB: —</span>
+                  <span class="badge badge-accent" id="practice-ori-badge">Goal: ≤ 8 Moves · 15s Inspection</span>
+                  <span class="badge badge-amber" id="practice-pb-badge">Best: —</span>
                 </div>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-sm" id="btn-practice-retry" title="Reset current drill">Retry</button>
-              <button class="btn btn-sm btn-accent" id="btn-practice-next" title="Next / Random case or scramble">Random</button>
+              <button class="btn btn-sm btn-accent" id="btn-practice-next" title="Next / Random case or scramble">New Scramble</button>
               <button class="btn btn-sm btn-red" id="btn-practice-exit" title="Return to Timer">Exit</button>
             </div>
           </div>
 
           <div class="practice-timer-row">
-            <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
-              <div class="timer-status" id="practice-status" style="text-align:left;">TURN CUBE TO START ALGORITHM</div>
+            <div class="practice-timer-left">
+              <div class="timer-status" id="practice-status" style="text-align:left;">SCRAMBLE CUBE TO START 15s INSPECTION</div>
               <div class="practice-timer-val" id="practice-timer-display">0.00</div>
             </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-              <div class="live-metrics" id="practice-metrics">0 / 7 moves</div>
+            <div class="practice-timer-right">
+              <div class="live-metrics" id="practice-metrics">Scramble: 0 / 20</div>
               <span class="badge" id="practice-hint-badge" style="font-size:9.5px;">Click highlighted move to step</span>
             </div>
           </div>
@@ -2635,8 +2707,8 @@
 
           <div class="practice-alg-box">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <span class="micro-label" id="practice-seq-label">Algorithm</span>
-              <span class="badge" id="practice-progress-badge">0 / 7</span>
+              <span class="micro-label" id="practice-seq-label">WCA Scramble</span>
+              <span class="badge" id="practice-progress-badge">0 / 20</span>
             </div>
             <div class="scramble-moves" id="practice-moves"></div>
             <div class="progress-track">
@@ -2645,12 +2717,14 @@
           </div>
         </section>
 
+        <div class="splitter splitter-h" id="split-timer" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize Timer / Practice &amp; 3D Cube (double-click to reset)"><span></span></div>
+
         <!-- 3D Cube Card -->
         <section class="card cube-card">
           <div class="cube-header">
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="micro-label" id="cube-card-title">Live 3D Cube</span>
-              <span class="badge badge-indigo" id="replay-mode-badge" style="display:none;">3D Replay</span>
+              <span class="badge badge-indigo" id="replay-mode-badge" style="display:none;">Replay</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
               <button class="btn btn-sm btn-red" id="btn-exit-replay" style="display:none;">
@@ -2794,13 +2868,13 @@
         </section>
       </aside>
 
-      <!-- Practice Sidebar: OLL (57), PLL (21) & White Cross Top 10 -->
+      <!-- Practice Sidebar: White Cross Top 10, OLL (57) & PLL (21) -->
       <aside class="practice-side" id="practice-side" aria-label="Practice Library">
         <section class="card practice-side-card">
           <div class="segmented practice-tabs" id="practice-tabs" role="tablist">
-            <button class="seg-btn active" data-prac-tab="oll">OLL (57)</button>
+            <button class="seg-btn active" data-prac-tab="cross">White Cross</button>
+            <button class="seg-btn" data-prac-tab="oll">OLL (57)</button>
             <button class="seg-btn" data-prac-tab="pll">PLL (21)</button>
-            <button class="seg-btn" data-prac-tab="cross">White Cross</button>
           </div>
 
           <div class="practice-filter-row" id="practice-filter-row">
@@ -3411,7 +3485,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.0</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3485,13 +3559,14 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.7.0';
+    const APP_VERSION = 'v1.7.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
     const DEFAULT_DESKTOP_LAYOUT = {
       scrambleHeight: 114, // px (auto-fits 1-line & multi-line scrambles cleanly)
       timerHeight: 230,    // px (scales timer display dynamically)
+      practiceHeight: 306, // px (fits header, timer & full 2-row scramble without clipping)
       sidebarWidth: 360,   // px (right stats & solves column)
       statsHeight: null    // null = auto-fit content, or px when customized
     };
@@ -6225,6 +6300,12 @@
       }
       liveCube.reset();
       cube3d.clearAnimationsAndSync(liveCube.toString());
+      if (practiceState.active) {
+        if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
+        else loadPracticeAlgDrill();
+        showToast('Practice cube reset', 'success');
+        return;
+      }
       cancelInspection();
       cancel3BLDHold(false);
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') {
@@ -10465,6 +10546,21 @@
       document.documentElement.style.setProperty('--desk-timer-fs', `${fs}px`);
     }
 
+    function updateDesktopPracticeFonts() {
+      const card = document.getElementById('practice-drill-card');
+      if (!card) return;
+      if (!isDesktopLayoutActive() || !practiceState.active) {
+        document.documentElement.style.removeProperty('--desk-practice-timer-fs');
+        document.documentElement.style.removeProperty('--desk-practice-alg-fs');
+        return;
+      }
+      const cardH = card.clientHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight;
+      const timerFs = Math.round(clampNum(cardH * 0.165, 32, 84));
+      const algFs = Math.round(clampNum(cardH * 0.066, 15, 32));
+      document.documentElement.style.setProperty('--desk-practice-timer-fs', `${timerFs}px`);
+      document.documentElement.style.setProperty('--desk-practice-alg-fs', `${algFs}px`);
+    }
+
     function applyDesktopLayout() {
       const u = getActiveUser();
       const layout = { ...DEFAULT_DESKTOP_LAYOUT, ...(u.settings.desktopLayout || {}) };
@@ -10473,14 +10569,17 @@
       const root = document.documentElement;
       const maxScramble = Math.max(140, Math.floor(window.innerHeight * 0.36));
       const maxTimer = Math.max(240, Math.floor(window.innerHeight * 0.56));
+      const maxPractice = Math.max(360, Math.floor(window.innerHeight * 0.68));
       const maxSidebar = Math.max(300, Math.floor(window.innerWidth * 0.48));
 
       const scrH = clampNum(Number(layout.scrambleHeight) || DEFAULT_DESKTOP_LAYOUT.scrambleHeight, 84, maxScramble);
       const timH = clampNum(Number(layout.timerHeight) || DEFAULT_DESKTOP_LAYOUT.timerHeight, 132, maxTimer);
+      const pracH = clampNum(Number(layout.practiceHeight) || DEFAULT_DESKTOP_LAYOUT.practiceHeight, 240, maxPractice);
       const sideW = clampNum(Number(layout.sidebarWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth, 270, maxSidebar);
 
       root.style.setProperty('--desk-scramble-h', `${scrH}px`);
       root.style.setProperty('--desk-timer-h', `${timH}px`);
+      root.style.setProperty('--desk-practice-h', `${pracH}px`);
       root.style.setProperty('--desk-sidebar-w', `${sideW}px`);
 
       const statsCard = document.querySelector('.stats-card');
@@ -10501,6 +10600,7 @@
         desktopLayoutRafId = null;
         fitDesktopScrambleFont();
         updateDesktopTimerFont();
+        updateDesktopPracticeFonts();
         if (typeof cube3d !== 'undefined' && cube3d) cube3d._resize();
         if (replayState.active) renderReplayMoveStrip();
       });
@@ -10592,19 +10692,34 @@
         }
       );
 
-      // 2. Timer card height (vs 3D Cube)
+      // 2. Timer / Practice Drill card height (vs 3D Cube)
       bindSplitter(
         'split-timer', 'h',
-        () => document.querySelector('.timer-card')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight,
+        () => practiceState.active
+          ? (document.getElementById('practice-drill-card')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight)
+          : (document.querySelector('.timer-card')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight),
         (start, delta) => {
-          const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
-          layoutOf().timerHeight = clampNum(Math.round(start + delta), 132, maxH);
+          if (practiceState.active) {
+            const maxH = Math.max(360, Math.floor(window.innerHeight * 0.68));
+            layoutOf().practiceHeight = clampNum(Math.round(start + delta), 240, maxH);
+          } else {
+            const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
+            layoutOf().timerHeight = clampNum(Math.round(start + delta), 132, maxH);
+          }
           applyDesktopLayout();
         },
-        () => { layoutOf().timerHeight = DEFAULT_DESKTOP_LAYOUT.timerHeight; },
+        () => {
+          if (practiceState.active) layoutOf().practiceHeight = DEFAULT_DESKTOP_LAYOUT.practiceHeight;
+          else layoutOf().timerHeight = DEFAULT_DESKTOP_LAYOUT.timerHeight;
+        },
         (step) => {
-          const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
-          layoutOf().timerHeight = clampNum((layoutOf().timerHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight) + step, 132, maxH);
+          if (practiceState.active) {
+            const maxH = Math.max(360, Math.floor(window.innerHeight * 0.68));
+            layoutOf().practiceHeight = clampNum((layoutOf().practiceHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight) + step, 240, maxH);
+          } else {
+            const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
+            layoutOf().timerHeight = clampNum((layoutOf().timerHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight) + step, 132, maxH);
+          }
           applyDesktopLayout();
         }
       );
@@ -10612,7 +10727,9 @@
       // 3. Right Sidebar width (drag left = wider sidebar)
       bindSplitter(
         'split-sidebar', 'v',
-        () => document.querySelector('.col-side')?.offsetWidth || DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
+        () => (practiceState.active
+          ? document.getElementById('practice-side')?.offsetWidth
+          : document.querySelector('.col-side')?.offsetWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
         (start, delta) => {
           const maxW = Math.max(300, Math.floor(window.innerWidth * 0.48));
           layoutOf().sidebarWidth = clampNum(Math.round(start - delta), 270, maxW);
@@ -10648,17 +10765,20 @@
 
       const scrBar = document.querySelector('.scramble-bar');
       const timCard = document.querySelector('.timer-card');
+      const pracCard = document.getElementById('practice-drill-card');
       const replayStripRow = document.getElementById('replay-strip-row');
       if (typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(() => {
           if (isDesktopLayoutActive()) {
             fitDesktopScrambleFont();
             updateDesktopTimerFont();
+            updateDesktopPracticeFonts();
           }
           if (replayState.active) renderReplayMoveStrip();
         });
         if (scrBar) ro.observe(scrBar);
         if (timCard) ro.observe(timCard);
+        if (pracCard) ro.observe(pracCard);
         if (replayStripRow) ro.observe(replayStripRow);
       }
 
@@ -11877,7 +11997,7 @@
 
     const practiceState = {
       active: false,
-      tab: 'oll', // 'oll' | 'pll' | 'cross'
+      tab: 'cross', // 'cross' | 'oll' | 'pll'
       selectedOllId: 'OLL 27',
       selectedPllId: 'T',
       search: '',
@@ -11889,6 +12009,11 @@
       slicePending: null,    // Expected remaining outer turn(s) for M/M'/M2
       wrongStack: [],
       coreMap: null,         // Maps user-frame faces -> physical cube faces
+      yLocked: false,        // Locks exact Y-orientation (Yellow U + any Front) on 1st move of OLL/PLL
+      yIdx: 0,               // 0=Blue, 1=Red, 2=Green, 3=Orange front (all Yellow U)
+      lastTimeMs: null,      // Displayed until user starts next rep
+      lastCrossSummary: null,// { text, timeText, isDanger, isQualified }
+      autoResetTimer: null,
       startTime: 0,
       elapsedMs: 0,
       rafId: null,
@@ -11902,6 +12027,29 @@
       spoke8: false,
       spoke12: false
     };
+
+    const YELLOW_FRONT_CYCLE = ['blue', 'red', 'green', 'orange'];
+
+    function clearPracticeAutoReset() {
+      if (practiceState.autoResetTimer) {
+        clearTimeout(practiceState.autoResetTimer);
+        practiceState.autoResetTimer = null;
+      }
+    }
+
+    function getYellowOrientationPair(yIdx = 0) {
+      return { topColor: 'yellow', frontColor: YELLOW_FRONT_CYCLE[((yIdx % 4) + 4) % 4] };
+    }
+
+    function getYellowCoreMap(yIdx = 0) {
+      const { topColor, frontColor } = getYellowOrientationPair(yIdx);
+      const physToUser = getOrientationMoveMap(topColor, frontColor);
+      const userToPhys = {};
+      for (const [phys, usr] of Object.entries(physToUser)) {
+        userToPhys[usr] = phys;
+      }
+      return userToPhys;
+    }
 
     const practiceSvgCache = new Map();
 
@@ -12172,20 +12320,94 @@
     }
 
     function getPracticeOrientationPair() {
-      const topFace = getActiveUser().settings.replayTopFace || 'yellow';
-      const pair = TOP_FACE_TO_PAIR[topFace] || TOP_FACE_TO_PAIR.yellow;
-      return pair;
+      return getYellowOrientationPair(practiceState.yIdx || 0);
     }
 
     function getBasePracticeCoreMap() {
-      const { topColor, frontColor } = getPracticeOrientationPair();
-      // getOrientationMoveMap returns { physFace -> userFace }; we need { userFace -> physFace }
-      const physToUser = getOrientationMoveMap(topColor, frontColor);
-      const userToPhys = {};
-      for (const [phys, usr] of Object.entries(physToUser)) {
-        userToPhys[usr] = phys;
+      return getYellowCoreMap(practiceState.yIdx || 0);
+    }
+
+    function setupPracticeVirtualCubeForCase(tokens, yIdx = 0, instant = false) {
+      const { topColor, frontColor } = getYellowOrientationPair(yIdx);
+      const userToPhys = getYellowCoreMap(yIdx);
+      const physEng = new CubeEngine();
+      const invTokens = tokens.slice().reverse().map(invertExtendedToken);
+      let tmpMap = { ...userToPhys };
+      for (const t of invTokens) {
+        const b = t[0], mod = t.slice(1), qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+        if ('UDRLFB'.includes(b)) physEng.applyMove(tmpMap[b] + mod);
+        else if (b === 'r') { physEng.applyMove(tmpMap.L + mod); tmpMap = rotateCoreMap(tmpMap, 'x', qt); }
+        else if (b === 'l') { physEng.applyMove(tmpMap.R + mod); tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt); }
+        else if (b === 'u') { physEng.applyMove(tmpMap.D + mod); tmpMap = rotateCoreMap(tmpMap, 'y', qt); }
+        else if (b === 'd') { physEng.applyMove(tmpMap.U + mod); tmpMap = rotateCoreMap(tmpMap, 'y', 4 - qt); }
+        else if (b === 'f') { physEng.applyMove(tmpMap.B + mod); tmpMap = rotateCoreMap(tmpMap, 'z', qt); }
+        else if (b === 'b') { physEng.applyMove(tmpMap.F + mod); tmpMap = rotateCoreMap(tmpMap, 'z', 4 - qt); }
+        else if (b === 'M') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          physEng.applyMove(tmpMap.R + mod);
+          physEng.applyMove(tmpMap.L + invMod);
+          tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt);
+        } else if (b === 'E') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          physEng.applyMove(tmpMap.U + mod);
+          physEng.applyMove(tmpMap.D + invMod);
+          tmpMap = rotateCoreMap(tmpMap, 'y', 4 - qt);
+        } else if (b === 'S') {
+          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
+          physEng.applyMove(tmpMap.F + invMod);
+          physEng.applyMove(tmpMap.B + mod);
+          tmpMap = rotateCoreMap(tmpMap, 'z', qt);
+        } else if (b === 'x' || b === 'y' || b === 'z') {
+          tmpMap = rotateCoreMap(tmpMap, b, qt);
+        }
       }
-      return userToPhys;
+      liveCube.setFacelets(physEng.toString());
+      cube3d.resetCoreQuat();
+      cube3d.setPairOrientation(topColor, frontColor, instant);
+      cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      updateCubeStatusBadge();
+    }
+
+    function detectAndLockYellowYOrientation(firstPhysicalMove) {
+      // Find first non-rotation token and test all 4 Yellow-U Y-orientations (preferring current yIdx first)
+      const order = [0, 1, 2, 3].map(off => (practiceState.yIdx + off) % 4);
+      const firstIdx = practiceState.index;
+      const expectedTok = practiceState.tokens[firstIdx];
+      if (!expectedTok) return;
+
+      const matchesSpec = (spec, mv) => {
+        if (!spec) return false;
+        if (spec.kind === 'single') {
+          const exp = spec.physMove;
+          return mv === exp || (exp.endsWith('2') && mv[0] === exp[0] && !mv.endsWith('2'));
+        }
+        if (spec.kind === 'slice') {
+          return spec.moves.some(exp => mv === exp || (exp.endsWith('2') && mv[0] === exp[0] && !mv.endsWith('2')));
+        }
+        return false;
+      };
+
+      for (const yIdx of order) {
+        let testMap = getYellowCoreMap(yIdx);
+        for (let i = 0; i < firstIdx; i++) {
+          const tok = practiceState.tokens[i];
+          const b = tok[0];
+          if (b === 'x' || b === 'y' || b === 'z') {
+            const mod = tok.slice(1);
+            const qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+            testMap = rotateCoreMap(testMap, b, qt);
+          }
+        }
+        const spec = getExpectedPhysicalStep(expectedTok, testMap);
+        if (matchesSpec(spec, firstPhysicalMove)) {
+          practiceState.yIdx = yIdx;
+          practiceState.coreMap = testMap;
+          practiceState.yLocked = true;
+          setupPracticeVirtualCubeForCase(practiceState.tokens, yIdx, true);
+          return;
+        }
+      }
+      practiceState.yLocked = true;
     }
 
     function stopPracticeTimerLoop() {
@@ -12274,7 +12496,8 @@
       return null;
     }
 
-    function loadPracticeAlgDrill() {
+    function loadPracticeAlgDrill(keepLastTime = false) {
+      clearPracticeAutoReset();
       stopPracticeTimerLoop();
       cancelPracticeInspection(false);
       const cur = getCurrentPracticeCase();
@@ -12286,46 +12509,18 @@
       practiceState.halfPending = null;
       practiceState.slicePending = null;
       practiceState.wrongStack = [];
-      practiceState.coreMap = getBasePracticeCoreMap();
+      practiceState.yLocked = false;
+      practiceState.coreMap = getYellowCoreMap(practiceState.yIdx);
       practiceState.elapsedMs = 0;
+      if (!keepLastTime) practiceState.lastTimeMs = null;
       advancePracticeRotations();
 
-      // Orient virtual 3D cube to Yellow-top (or user's Replay default top) & show the case ready to solve
-      const { topColor, frontColor } = getPracticeOrientationPair();
-      const sim = simulateExtendedAlgOnSolved(cur.alg, true);
-      // Map the simulated Yellow-top case into physical cube coordinates so liveCube matches the user's holding orientation
-      const userToPhys = getBasePracticeCoreMap();
-      const physEng = new CubeEngine();
-      // Apply inverted algorithm in user's holding orientation directly onto solved liveCube
-      const invTokens = practiceState.tokens.slice().reverse().map(invertExtendedToken);
-      let tmpMap = { ...userToPhys };
-      for (const t of invTokens) {
-        const b = t[0], mod = t.slice(1), qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
-        if ('UDRLFB'.includes(b)) physEng.applyMove(tmpMap[b] + mod);
-        else if (b === 'r') { physEng.applyMove(tmpMap.L + mod); tmpMap = rotateCoreMap(tmpMap, 'x', qt); }
-        else if (b === 'l') { physEng.applyMove(tmpMap.R + mod); tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt); }
-        else if (b === 'u') { physEng.applyMove(tmpMap.D + mod); tmpMap = rotateCoreMap(tmpMap, 'y', qt); }
-        else if (b === 'd') { physEng.applyMove(tmpMap.U + mod); tmpMap = rotateCoreMap(tmpMap, 'y', 4 - qt); }
-        else if (b === 'f') { physEng.applyMove(tmpMap.B + mod); tmpMap = rotateCoreMap(tmpMap, 'z', qt); }
-        else if (b === 'b') { physEng.applyMove(tmpMap.F + mod); tmpMap = rotateCoreMap(tmpMap, 'z', 4 - qt); }
-        else if (b === 'M') {
-          const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
-          physEng.applyMove(tmpMap.R + mod);
-          physEng.applyMove(tmpMap.L + invMod);
-          tmpMap = rotateCoreMap(tmpMap, 'x', 4 - qt);
-        } else if (b === 'x' || b === 'y' || b === 'z') {
-          tmpMap = rotateCoreMap(tmpMap, b, qt);
-        }
-      }
-
-      liveCube.setFacelets(physEng.toString());
-      cube3d.resetCoreQuat();
-      cube3d.setPairOrientation(topColor, frontColor, false);
-      cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      setupPracticeVirtualCubeForCase(practiceState.tokens, practiceState.yIdx, false);
       updatePracticeUI();
     }
 
-    async function loadNewCrossPracticeScramble() {
+    async function loadNewCrossPracticeScramble(keepLastSummary = false) {
+      clearPracticeAutoReset();
       stopPracticeTimerLoop();
       cancelPracticeInspection(false);
 
@@ -12344,11 +12539,13 @@
       practiceState.crossMoves = [];
       practiceState.crossPenalty = 'OK';
       practiceState.elapsedMs = 0;
+      if (!keepLastSummary) practiceState.lastCrossSummary = null;
 
       liveCube.reset();
       cube3d.resetCoreQuat();
       cube3d.setPairOrientation('white', 'green', false);
       cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
+      updateCubeStatusBadge();
       updatePracticeUI();
     }
 
@@ -12403,6 +12600,19 @@
           fill.className = 'progress-fill danger';
           cancelPracticeInspection(false);
           practiceState.phase = 'DONE';
+          practiceState.lastCrossSummary = {
+            text: 'DNF — INSPECTION EXCEEDED 17s',
+            timeText: 'DNF',
+            isDanger: true,
+            isQualified: false
+          };
+          clearPracticeAutoReset();
+          practiceState.autoResetTimer = setTimeout(() => {
+            practiceState.autoResetTimer = null;
+            if (practiceState.active && practiceState.tab === 'cross') {
+              loadNewCrossPracticeScramble(true);
+            }
+          }, 1400);
           return;
         }
         practiceState.inspRaf = requestAnimationFrame(tick);
@@ -12411,10 +12621,13 @@
     }
 
     function startPracticeTimer() {
+      clearPracticeAutoReset();
       stopPracticeTimerLoop();
       practiceState.phase = 'SOLVING';
       practiceState.startTime = performance.now();
       practiceState.elapsedMs = 0;
+      practiceState.lastTimeMs = null;
+      practiceState.lastCrossSummary = null;
       playChime('start');
       updatePracticeUI();
 
@@ -12432,7 +12645,7 @@
       stopPracticeTimerLoop();
       const elapsed = Math.max(10, Math.round(performance.now() - practiceState.startTime));
       practiceState.elapsedMs = elapsed;
-      practiceState.phase = 'DONE';
+      practiceState.lastTimeMs = elapsed;
 
       const cur = getCurrentPracticeCase();
       const u = getActiveUser();
@@ -12448,6 +12661,24 @@
       } else {
         playChime('solved');
       }
+
+      // Auto-retry immediately so the user can chain rep after rep without clicking Retry
+      practiceState.phase = 'READY';
+      practiceState.index = 0;
+      practiceState.halfPending = null;
+      practiceState.slicePending = null;
+      practiceState.wrongStack = [];
+      practiceState.yLocked = false;
+      practiceState.coreMap = getYellowCoreMap(practiceState.yIdx);
+      advancePracticeRotations();
+
+      clearPracticeAutoReset();
+      practiceState.autoResetTimer = setTimeout(() => {
+        practiceState.autoResetTimer = null;
+        if (practiceState.active && practiceState.tab !== 'cross' && practiceState.phase === 'READY') {
+          setupPracticeVirtualCubeForCase(practiceState.tokens, practiceState.yIdx, false);
+        }
+      }, 550);
 
       renderPracticeSide();
       updatePracticeUI();
@@ -12509,8 +12740,29 @@
         showToast(`White Cross solved in ${moveCount} moves — needs ≤ 8 moves for Top 10`, 'warn');
       }
 
+      const qualified = pen !== 'DNF' && moveCount <= 8;
+      practiceState.lastCrossSummary = {
+        text: pen === 'DNF'
+          ? 'LAST: DNF — SCRAMBLE FOR NEXT'
+          : qualified
+            ? `LAST: ${moveCount} MOVES — SCRAMBLE FOR NEXT`
+            : `LAST: ${moveCount} MOVES (> 8) — SCRAMBLE FOR NEXT`,
+        timeText: pen === 'DNF' ? 'DNF' : `${formatTime(effMs)}${pen === '+2' ? '+' : ''}`,
+        isDanger: pen === 'DNF',
+        isQualified: qualified
+      };
+
       renderPracticeCrossTop10();
       updatePracticeUI();
+
+      // Auto-retry: load next White Cross scramble automatically while keeping the last time visible
+      clearPracticeAutoReset();
+      practiceState.autoResetTimer = setTimeout(() => {
+        practiceState.autoResetTimer = null;
+        if (practiceState.active && practiceState.tab === 'cross') {
+          loadNewCrossPracticeScramble(true);
+        }
+      }, 1300);
     }
 
     function pushPracticeWrongMove(move) {
@@ -12530,13 +12782,21 @@
     }
 
     function handlePracticeCubeMove(move, source = 'bluetooth') {
+      // Auto-lock Yellow-U + any Front orientation on the very first turn of an OLL/PLL rep
+      if (practiceState.tab !== 'cross' && practiceState.phase === 'READY' && !practiceState.yLocked) {
+        clearPracticeAutoReset();
+        detectAndLockYellowYOrientation(move);
+      }
+
       liveCube.applyMove(move);
       cube3d.enqueueMove(move, liveCube.toString(), source === 'bluetooth' ? 85 : 105);
+      updateCubeStatusBadge();
 
       if (practiceState.tab === 'cross') {
         if (practiceState.phase === 'DONE') return;
 
         if (practiceState.phase === 'SCRAMBLING') {
+          practiceState.lastCrossSummary = null;
           if (liveCube.toString() === practiceState.crossTargetFacelets) {
             practiceState.index = practiceState.tokens.length;
             practiceState.halfPending = null;
@@ -12755,10 +13015,17 @@
         }).length;
 
         if (practiceState.phase === 'SCRAMBLING') {
-          statusEl.textContent = 'SCRAMBLE CUBE TO START 15s INSPECTION';
-          statusEl.className = 'timer-status';
-          timerEl.textContent = '0.00';
-          timerEl.className = 'practice-timer-val';
+          if (practiceState.lastCrossSummary) {
+            statusEl.textContent = practiceState.lastCrossSummary.text;
+            statusEl.className = 'timer-status ' + (practiceState.lastCrossSummary.isDanger ? 'danger' : practiceState.lastCrossSummary.isQualified ? 'ready' : 'inspecting');
+            timerEl.textContent = practiceState.lastCrossSummary.timeText;
+            timerEl.className = 'practice-timer-val ' + (practiceState.lastCrossSummary.isDanger ? 'danger' : practiceState.lastCrossSummary.isQualified ? 'ready' : '');
+          } else {
+            statusEl.textContent = 'SCRAMBLE CUBE TO START 15s INSPECTION';
+            statusEl.className = 'timer-status';
+            timerEl.textContent = '0.00';
+            timerEl.className = 'practice-timer-val';
+          }
           metricsEl.textContent = `Scramble: ${practiceState.index} / ${practiceState.tokens.length}`;
         } else if (practiceState.phase === 'SOLVING') {
           statusEl.textContent = 'SOLVING WHITE CROSS...';
@@ -12771,46 +13038,47 @@
             : practiceState.elapsedMs + (practiceState.crossPenalty === '+2' ? 2000 : 0);
           const qualified = practiceState.crossPenalty !== 'DNF' && normCount <= 8;
           statusEl.textContent = practiceState.crossPenalty === 'DNF'
-            ? 'DNF — INSPECTION EXCEEDED 17s'
+            ? 'DNF — LOADING NEXT SCRAMBLE...'
             : qualified
-              ? `WHITE CROSS SOLVED IN ${normCount} MOVES!`
-              : `SOLVED IN ${normCount} MOVES (NEEDS ≤ 8 FOR TOP 10)`;
+              ? `WHITE CROSS SOLVED IN ${normCount} MOVES! · NEXT SCRAMBLE...`
+              : `SOLVED IN ${normCount} MOVES (NEEDS ≤ 8) · NEXT SCRAMBLE...`;
           statusEl.className = 'timer-status ' + (practiceState.crossPenalty === 'DNF' ? 'danger' : qualified ? 'ready' : 'inspecting');
           timerEl.textContent = practiceState.crossPenalty === 'DNF'
             ? 'DNF'
             : `${formatTime(effMs)}${practiceState.crossPenalty === '+2' ? '+' : ''}`;
           timerEl.className = 'practice-timer-val ' + (practiceState.crossPenalty === 'DNF' ? 'danger' : qualified ? 'ready' : '');
-          metricsEl.textContent = `${normCount} moves · Click New Scramble`;
+          metricsEl.textContent = `${normCount} moves · Auto-next ready`;
         }
       } else {
         const cur = getCurrentPracticeCase();
         const isOll = practiceState.tab === 'oll';
-        const { topColor, frontColor } = getPracticeOrientationPair();
         svgEl.innerHTML = isOll ? buildOLLDiagramSVG(cur.alg) : buildPLLDiagramSVG(cur.alg);
         titleEl.textContent = isOll ? `${cur.id} · ${cur.name}` : `${cur.name}`;
-        oriBadge.textContent = `Hold: ${COLOR_MAP[topColor].label} U / ${COLOR_MAP[frontColor].label} F`;
+        oriBadge.textContent = 'Hold: Yellow U (any Front)';
         const store = isOll ? u.practice.ollBest : u.practice.pllBest;
         const pb = store[cur.id];
         pbBadge.textContent = pb ? `PB: ${formatTime(pb.timeMs)}s` : 'PB: —';
         nextBtn.textContent = 'Random';
         retryBtn.style.display = 'inline-flex';
         seqLabel.textContent = 'Algorithm';
-        hintBadge.textContent = 'Click highlighted move to step';
+        hintBadge.textContent = 'Auto-repeat on finish · Click move to step';
 
         if (practiceState.phase === 'READY') {
-          statusEl.textContent = 'TURN CUBE TO START ALGORITHM';
-          statusEl.className = 'timer-status ready';
-          timerEl.textContent = '0.00';
-          timerEl.className = 'practice-timer-val ready';
+          if (practiceState.lastTimeMs !== null) {
+            statusEl.textContent = `COMPLETE (${formatTime(practiceState.lastTimeMs)}s) — TURN CUBE TO REPEAT`;
+            statusEl.className = 'timer-status ready';
+            timerEl.textContent = formatTime(practiceState.lastTimeMs);
+            timerEl.className = 'practice-timer-val ready';
+          } else {
+            statusEl.textContent = 'TURN CUBE TO START ALGORITHM';
+            statusEl.className = 'timer-status ready';
+            timerEl.textContent = '0.00';
+            timerEl.className = 'practice-timer-val ready';
+          }
         } else if (practiceState.phase === 'SOLVING') {
           statusEl.textContent = 'EXECUTING ALGORITHM...';
           statusEl.className = 'timer-status solving';
           timerEl.className = 'practice-timer-val solving';
-        } else if (practiceState.phase === 'DONE') {
-          statusEl.textContent = 'ALGORITHM COMPLETE — PRESS RETRY OR RANDOM';
-          statusEl.className = 'timer-status ready';
-          timerEl.textContent = formatTime(practiceState.elapsedMs);
-          timerEl.className = 'practice-timer-val ready';
         }
         metricsEl.textContent = `${practiceState.index} / ${practiceState.tokens.length} moves`;
       }
@@ -12972,7 +13240,7 @@
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
       practiceState.active = true;
-      practiceState.tab = tab || 'oll';
+      practiceState.tab = tab || 'cross';
       document.getElementById('app-shell').dataset.view = 'practice';
       document.getElementById('btn-practice').classList.add('btn-accent');
       document.getElementById('btn-practice').classList.remove('btn-green');
@@ -12987,11 +13255,16 @@
       if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
       else loadPracticeAlgDrill();
 
-      requestAnimationFrame(() => cube3d._resize());
+      applyDesktopLayout();
+      requestAnimationFrame(() => {
+        updateDesktopPracticeFonts();
+        cube3d._resize();
+      });
     }
 
     function exitPracticeMode() {
       if (!practiceState.active) return;
+      clearPracticeAutoReset();
       stopPracticeTimerLoop();
       cancelPracticeInspection(false);
       practiceState.active = false;
@@ -13011,6 +13284,7 @@
       resetScrambleTracking();
       updateTimerUI();
       updateCubeStatusBadge();
+      applyDesktopLayout();
       requestAnimationFrame(() => cube3d._resize());
     }
 
