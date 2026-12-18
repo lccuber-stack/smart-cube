@@ -1678,6 +1678,48 @@
       gap: 8px;
     }
 
+    .analytics-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .analytics-toolbar #analytics-session-select {
+      flex: 1 1 170px;
+      min-width: 150px;
+      max-width: 240px;
+    }
+
+    .analytics-toolbar #analytics-solve-count {
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 600px) {
+      .analytics-toolbar #analytics-session-select {
+        flex: 1 1 0%;
+        min-width: 140px;
+        max-width: none;
+        order: 1;
+      }
+      .analytics-toolbar #analytics-solve-count {
+        order: 2;
+      }
+      .analytics-toolbar #analytics-mode-seg {
+        order: 3;
+        flex: 1 0 100%;
+        width: 100%;
+        display: flex;
+      }
+      .analytics-toolbar #analytics-mode-seg .seg-btn {
+        flex: 1 1 auto;
+        padding: 6px 4px;
+        font-size: 11.5px;
+        text-align: center;
+      }
+    }
+
     .analytics-trend-svg {
       width: 100%;
       height: 112px;
@@ -2314,7 +2356,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.8</span>
+        <span class="version-tag" id="header-version">v1.6.9</span>
       </div>
 
       <div class="header-actions">
@@ -2872,8 +2914,8 @@
         </button>
       </div>
       <div class="modal-body">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <select class="select" id="analytics-session-select" style="max-width:220px;"></select>
+        <div class="analytics-toolbar">
+          <select class="select" id="analytics-session-select"></select>
           <div class="segmented" id="analytics-mode-seg">
             <button class="seg-btn active" data-an-mode="all">All</button>
             <button class="seg-btn" data-an-mode="3x3">3×3</button>
@@ -3160,7 +3202,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.9</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3234,7 +3276,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.8';
+    const APP_VERSION = 'v1.6.9';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
