@@ -2188,7 +2188,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.19</span>
+        <span class="version-tag" id="header-version">v1.6.20</span>
       </div>
 
       <div class="header-actions">
@@ -3034,7 +3034,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.19</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.20</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3108,7 +3108,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.19';
+    const APP_VERSION = 'v1.6.20';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4819,27 +4819,43 @@
       return list;
     })();
 
+    // Pure y-axis orientations (identity, y, y', y2) used to keep Cross & F2L upright
+    const CUBE_ORI_Y4_INDICES = CUBE_ORI_24
+      .filter(o => o.tokens.every(tok => /^y(['2])?$/.test(tok)))
+      .map(o => o.idx);
+
     const GYRO_SNAP_ENTER_RAD = 35 * (Math.PI / 180);  // Snap when within 35° of a new 90° face-flat orientation
     const GYRO_SNAP_LEAVE_RAD = 62 * (Math.PI / 180);  // Fallback leave threshold when far from current orientation
     const GYRO_SNAP_MARGIN_RAD = 18 * (Math.PI / 180); // Hysteresis margin to eliminate 45° boundary flicker
 
-    function findNearestOri24(q) {
-      let bestIdx = 0;
+    function findNearestOri24(q, allowedIndices = null) {
+      let bestIdx = allowedIndices ? allowedIndices[0] : 0;
       let bestAngle = Infinity;
-      for (let i = 0; i < CUBE_ORI_24.length; i++) {
-        const ang = quatAngleRad(q, CUBE_ORI_24[i].quat);
-        if (ang < bestAngle) {
-          bestAngle = ang;
-          bestIdx = i;
+      if (allowedIndices) {
+        for (let k = 0; k < allowedIndices.length; k++) {
+          const i = allowedIndices[k];
+          const ang = quatAngleRad(q, CUBE_ORI_24[i].quat);
+          if (ang < bestAngle) {
+            bestAngle = ang;
+            bestIdx = i;
+          }
+        }
+      } else {
+        for (let i = 0; i < CUBE_ORI_24.length; i++) {
+          const ang = quatAngleRad(q, CUBE_ORI_24[i].quat);
+          if (ang < bestAngle) {
+            bestAngle = ang;
+            bestIdx = i;
+          }
         }
       }
       return { idx: bestIdx, angle: bestAngle };
     }
 
-    function snapOrientationWithHysteresis(qRel, curIdx = 0) {
+    function snapOrientationWithHysteresis(qRel, curIdx = 0, allowedIndices = null) {
       const safeCur = (curIdx >= 0 && curIdx < CUBE_ORI_24.length) ? curIdx : 0;
       const curAngle = quatAngleRad(qRel, CUBE_ORI_24[safeCur].quat);
-      const { idx: bestIdx, angle: bestAngle } = findNearestOri24(qRel);
+      const { idx: bestIdx, angle: bestAngle } = findNearestOri24(qRel, allowedIndices);
       if (bestIdx === safeCur) return safeCur;
       if (bestAngle <= GYRO_SNAP_ENTER_RAD) return bestIdx;
       if (curAngle >= GYRO_SNAP_LEAVE_RAD && bestAngle <= curAngle - GYRO_SNAP_MARGIN_RAD) return bestIdx;
@@ -4868,25 +4884,30 @@
       return map;
     }
 
-    function snapGyroFramesTo24(gyroFrames, gyroStartInv) {
-      const snaps = [{ t: 0, effectiveT: 0, oriIdx: 0, quat: CUBE_ORI_24[0].quat.clone(), isSliceCore: false }];
+    function snapGyroFramesTo24(gyroFrames, gyroStartInv, baseQuat = null, yOnlyUntilMs = -1) {
+      const snaps = [{ t: 0, effectiveT: 0, oriIdx: 0, userQuat: CUBE_ORI_24[0].quat.clone(), isSliceCore: false }];
       if (!Array.isArray(gyroFrames) || gyroFrames.length < 2) return snaps;
 
+      const baseQuatInv = baseQuat ? baseQuat.clone().invert() : null;
       let curIdx = 0;
       const qTmp = new THREE.Quaternion();
       for (let i = 0; i < gyroFrames.length; i++) {
         const fr = gyroFrames[i];
+        const tMs = Math.max(0, Number(fr[0]) || 0);
         qTmp.set(fr[1], fr[2], fr[3], fr[4]).normalize();
         if (gyroStartInv) qTmp.premultiply(gyroStartInv).normalize();
-        const nextIdx = snapOrientationWithHysteresis(qTmp, curIdx);
+        if (baseQuat && baseQuatInv) {
+          qTmp.premultiply(baseQuat).multiply(baseQuatInv).normalize();
+        }
+        const allowed = (yOnlyUntilMs >= 0 && tMs <= yOnlyUntilMs) ? CUBE_ORI_Y4_INDICES : null;
+        const nextIdx = snapOrientationWithHysteresis(qTmp, curIdx, allowed);
         if (nextIdx !== curIdx) {
           curIdx = nextIdx;
-          const tMs = Math.max(0, Number(fr[0]) || 0);
           snaps.push({
             t: tMs,
             effectiveT: tMs,
             oriIdx: curIdx,
-            quat: CUBE_ORI_24[curIdx].quat.clone(),
+            userQuat: CUBE_ORI_24[curIdx].quat.clone(),
             isSliceCore: false
           });
         }
@@ -7518,8 +7539,9 @@
       // Path B: Stabilized 90° Gyro timeline with slice-core reconciliation & x/y/z rotation logging
       const g0 = solve.gyro[0];
       const gyroStartInv = new THREE.Quaternion(g0[1], g0[2], g0[3], g0[4]).normalize().invert();
-      const snaps = snapGyroFramesTo24(solve.gyro, gyroStartInv);
-      const baseQuatInv = baseQuat.clone().invert();
+      const cfopMs = (!solve?.is3BLD && solve?.startFacelets) ? getCFOPMilestones(solve) : null;
+      const yOnlyUntilMs = cfopMs ? cfopMs.f2lEndTimeMs : -1;
+      const snaps = snapGyroFramesTo24(solve.gyro, gyroStartInv, baseQuat, yOnlyUntilMs);
 
       const snapIndexAtTime = (tMs) => {
         let idx = 0;
@@ -7531,7 +7553,7 @@
       };
 
       const mapRawMovesBySnaps = () => {
-        const faceMaps = snaps.map(sn => getFaceMapFromUserQuat(baseQuat.clone().multiply(sn.quat)));
+        const faceMaps = snaps.map(sn => getFaceMapFromUserQuat(sn.userQuat.clone().multiply(baseQuat)));
         return rawMoves.map(rm => {
           const sIdx = snapIndexAtTime(rm.t || 0);
           const fm = faceMaps[sIdx];
@@ -7550,7 +7572,7 @@
       for (let si = 1; si < snaps.length; si++) {
         const prev = snaps[si - 1];
         const cur = snaps[si];
-        const qUserDelta1 = baseQuat.clone().multiply(cur.quat).multiply(prev.quat.clone().invert()).multiply(baseQuatInv).normalize();
+        const qUserDelta1 = cur.userQuat.clone().multiply(prev.userQuat.clone().invert()).normalize();
 
         let matched = false;
         for (let k = 0; k < sliceMoves.length; k++) {
@@ -7571,7 +7593,7 @@
           if (sl.move.endsWith('2') && si + 1 < snaps.length) {
             const nxt = snaps[si + 1];
             if (nxt.t <= sl.t + 340) {
-              const qUserDelta2 = baseQuat.clone().multiply(nxt.quat).multiply(prev.quat.clone().invert()).multiply(baseQuatInv).normalize();
+              const qUserDelta2 = nxt.userQuat.clone().multiply(prev.userQuat.clone().invert()).normalize();
               if (quatAngleRad(qUserDelta2, expectedQ) < 0.25) {
                 cur.isSliceCore = true;
                 cur.effectiveT = sl.t;
@@ -7611,7 +7633,7 @@
             }
           }
           if (hasNonSliceSnap) {
-            const targetUserQuat = baseQuat.clone().multiply(snaps[curSnapIdx].quat).multiply(baseQuatInv).normalize();
+            const targetUserQuat = snaps[curSnapIdx].userQuat;
             const qDelta = targetUserQuat.clone().multiply(trackedUserQuat.clone().invert()).normalize();
             if (quatAngleRad(qDelta, CUBE_ORI_24[0].quat) > 0.25) {
               const tokens = quatToRotationTokens(qDelta);
@@ -8347,9 +8369,11 @@
         ...cornerStats, pct: (cornerStats.timeMs / totalTimeMs) * 100, targets: estCornerTargets
       });
 
+      const totalRotations = phases.reduce((acc, p) => acc + (p.rotCount || 0), 0);
+
       return {
         is3BLD: true,
-        bldType: 'full',
+        bldType,
         orientationLabel,
         order,
         hasParity: parityStats.moveCount > 0,
@@ -8360,19 +8384,21 @@
         totalPauseMs,
         flowIndex,
         totalMoves: faceMovesOnly.length,
-        totalRotations: timeline.rotationCount,
+        totalRotations,
         usedGyro: timeline.usedGyro,
         execTps
       };
     }
 
-    function analyzeSolveCFOP(solve) {
-      if (!solve || !solve.startFacelets || !Array.isArray(solve.moves) || solve.moves.length === 0) {
+    const cfopMilestonesCache = new WeakMap();
+
+    function getCFOPMilestones(solve) {
+      if (!solve || solve.is3BLD || !solve.startFacelets || !Array.isArray(solve.moves) || solve.moves.length === 0) {
         return null;
       }
       const rawMoves = solve.moves;
-      const totalTimeMs = Math.max(1, solve.timeMs || (rawMoves[rawMoves.length - 1]?.t || 1));
-      const activeSettings = getActiveUser().settings;
+      const cached = cfopMilestonesCache.get(solve);
+      if (cached && cached.len === rawMoves.length) return cached.data;
 
       const trackers = CFOP_FACE_DEFS.map((def, idx) => ({
         def,
@@ -8422,8 +8448,25 @@
       const crossEnd = best.crossIdx !== null ? best.crossIdx : n;
       const f2lEnd = best.f2lIdx !== null ? Math.max(crossEnd, best.f2lIdx) : n;
       const ollEnd = best.ollIdx !== null ? Math.max(f2lEnd, best.ollIdx) : n;
+      const f2lEndTimeMs = f2lEnd > 0
+        ? Math.max(0, Number(rawMoves[Math.min(n - 1, f2lEnd - 1)]?.t) || 0)
+        : 0;
 
-      const orientedTopFace = CROSS_TO_TOP_FACE[best.def.face] || 'yellow';
+      const data = { def: best.def, crossEnd, f2lEnd, ollEnd, f2lEndTimeMs };
+      cfopMilestonesCache.set(solve, { len: rawMoves.length, data });
+      return data;
+    }
+
+    function analyzeSolveCFOP(solve) {
+      const ms = getCFOPMilestones(solve);
+      if (!ms) return null;
+
+      const rawMoves = solve.moves;
+      const totalTimeMs = Math.max(1, solve.timeMs || (rawMoves[rawMoves.length - 1]?.t || 1));
+      const activeSettings = getActiveUser().settings;
+      const { def: bestDef, crossEnd, f2lEnd, ollEnd } = ms;
+
+      const orientedTopFace = CROSS_TO_TOP_FACE[bestDef.face] || 'yellow';
       const oriPair = TOP_FACE_TO_PAIR[orientedTopFace] || TOP_FACE_TO_PAIR.yellow;
 
       // Normalize the entire solve once (including stabilized gyro rotations if recorded)
@@ -8498,7 +8541,7 @@
 
       return {
         is3BLD: false,
-        crossColor: best.def.name,
+        crossColor: bestDef.name,
         phases,
         totalTimeMs,
         totalPauseMs,
