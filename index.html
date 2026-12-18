@@ -2476,19 +2476,31 @@
 
     @media (max-width: 680px) {
       .header {
-        padding: 0 10px;
-        gap: 6px;
+        padding: 0 8px;
+        gap: 5px;
+      }
+      .brand-icon {
+        width: 24px;
+        height: 24px;
       }
       .brand-title,
       .version-tag {
         display: none;
       }
       .header-actions {
-        gap: 5px;
+        gap: 4px;
+      }
+      .header-actions .btn {
+        height: 30px;
+      }
+      .header-actions .btn-icon {
+        width: 30px;
+        height: 30px;
       }
       #btn-profile {
-        padding: 0 9px;
-        max-width: 84px;
+        padding: 0 8px;
+        max-width: 72px;
+        font-size: 11.5px;
         overflow: hidden;
       }
       #header-username {
@@ -2498,7 +2510,7 @@
       #btn-top100,
       #btn-analytics,
       #btn-practice {
-        width: 32px;
+        width: 30px;
         padding: 0;
       }
       #btn-top100 span,
@@ -2508,14 +2520,14 @@
         display: none;
       }
       #btn-favorites {
-        min-width: 32px;
-        padding: 0 8px;
-        gap: 4px;
+        min-width: 30px;
+        padding: 0 6px;
+        gap: 3px;
       }
       #btn-bluetooth {
-        padding: 0 9px;
-        gap: 5px;
-        font-size: 11.5px;
+        padding: 0 8px;
+        gap: 4px;
+        font-size: 11px;
       }
       .top100-table-wrap {
         display: none;
@@ -2526,11 +2538,94 @@
       .cfop-overview {
         grid-template-columns: 1fr;
       }
+      /* Compact Practice Mode on iPhone so the full 3D Cube stays clearly visible */
+      .app-shell[data-view="practice"] .workspace {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .app-shell[data-view="practice"] .col-main {
+        gap: 6px;
+      }
+      .app-shell[data-view="practice"] .practice-drill-card {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .practice-drill-top {
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .practice-case-head {
+        gap: 7px;
+        flex: 1 1 auto;
+      }
+      .practice-case-svg-lg {
+        width: 34px;
+        height: 34px;
+        padding: 2px;
+        border-radius: 6px;
+      }
+      .practice-case-title {
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .practice-case-sub {
+        margin-top: 2px;
+        gap: 4px;
+      }
+      #practice-ori-badge,
+      #practice-hint-badge {
+        display: none !important;
+      }
+      .practice-drill-top .btn-sm {
+        height: 25px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
       .practice-timer-row {
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        padding: 6px 10px;
+        gap: 8px;
+      }
+      .practice-timer-left .timer-status {
+        font-size: 9.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .practice-timer-val {
+        font-size: 28px;
+        line-height: 1.02;
       }
       .practice-timer-right {
-        align-items: flex-start;
+        align-items: flex-end;
+      }
+      .practice-timer-right .live-metrics {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
+      .practice-alg-box {
+        padding: 6px 8px;
+        gap: 4px;
+        flex: 0 0 auto;
+      }
+      .practice-alg-box .scramble-moves {
+        font-size: 13.5px;
+        line-height: 1.2;
+        gap: 3px 4px;
+        min-height: 22px;
+      }
+      .practice-alg-box .move-tok {
+        padding: 1px 5px;
+      }
+      .app-shell[data-view="practice"] .cube-header {
+        height: 34px;
+        padding: 0 10px;
+      }
+      .app-shell[data-view="practice"] .cube-stage {
+        min-height: 180px;
       }
     }
   </style>
@@ -2547,7 +2642,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.7.3</span>
+        <span class="version-tag" id="header-version">v1.7.4</span>
       </div>
 
       <div class="header-actions">
@@ -3485,7 +3580,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3559,7 +3654,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.7.3';
+    const APP_VERSION = 'v1.7.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
