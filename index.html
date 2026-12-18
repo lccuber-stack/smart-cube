@@ -882,6 +882,19 @@
       padding: 0 24px 0 8px;
     }
 
+    #set-replay-top {
+      flex: 0 1 210px;
+      min-width: 195px;
+      max-width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      #set-replay-top {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+    }
+
     .stats-table {
       width: 100%;
       border-collapse: collapse;
@@ -2059,7 +2072,7 @@
       }
 
       /* Keep dialogs with text inputs pinned cleanly near top above iOS keyboard */
-      #modal-dialog.modal-backdrop,
+      #modal-dialog.modal-backdrop.has-input,
       #modal-mac.modal-backdrop {
         align-items: flex-start;
         padding-top: calc(18px + var(--safe-top));
@@ -2363,7 +2376,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.10</span>
+        <span class="version-tag" id="header-version">v1.6.12</span>
       </div>
 
       <div class="header-actions">
@@ -3111,12 +3124,12 @@
             <div class="switch-track" id="set-hide-timer-switch" role="switch" tabindex="0"></div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
               <div class="setting-label">Replay Default Top Face</div>
               <div class="setting-desc">Default orientation for 3×3 Replay</div>
             </div>
-            <select class="select" id="set-replay-top" style="max-width:168px;">
+            <select class="select" id="set-replay-top">
               <option value="yellow">Yellow (Blue Front)</option>
               <option value="white">White (Green Front)</option>
               <option value="green">Green (Yellow Front)</option>
@@ -3209,7 +3222,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.10</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.12</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3283,7 +3296,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.10';
+    const APP_VERSION = 'v1.6.12';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3531,10 +3544,11 @@
         } else {
           inpEl.style.display = 'none';
         }
+        modal.classList.toggle('has-input', !!input);
 
         const cleanup = (val) => {
           inpEl.blur();
-          modal.classList.remove('open');
+          modal.classList.remove('open', 'has-input');
           okBtn.onclick = null;
           cancelBtn.onclick = null;
           closeX.onclick = null;
