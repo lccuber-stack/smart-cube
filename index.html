@@ -1178,7 +1178,8 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+      overscroll-behavior: contain;
       z-index: 100;
     }
 
@@ -1220,6 +1221,12 @@
     .modal-body {
       padding: 14px 16px;
       overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y;
+      transform: translateZ(0);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -2059,7 +2066,7 @@
       }
 
       .modal {
-        max-height: calc(100dvh - 28px - var(--safe-top));
+        max-height: calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom));
       }
     }
 
@@ -2356,7 +2363,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.9</span>
+        <span class="version-tag" id="header-version">v1.6.10</span>
       </div>
 
       <div class="header-actions">
@@ -3148,7 +3155,7 @@
               <div class="setting-desc">Merge identical quarter-turns (R+R → R2) &amp; enabled slices within threshold (lower = fewer merges)</div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-              <input type="range" id="set-flick-range" min="80" max="300" step="10" value="160" style="width:92px; accent-color:var(--accent);" />
+              <input type="range" id="set-flick-range" min="80" max="300" step="10" value="160" style="width:92px; accent-color:var(--accent); touch-action:pan-x;" />
               <span id="set-flick-val" style="font-family:var(--font-mono); font-size:12px; color:var(--accent); min-width:46px; text-align:right;">160 ms</span>
             </div>
           </div>
@@ -3202,7 +3209,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.9</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.10</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3276,7 +3283,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.9';
+    const APP_VERSION = 'v1.6.10';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3454,31 +3461,52 @@
     }
 
     /* =========================================================================
-       3. UI HELPERS: TOASTS & CUSTOM 2D DIALOGS (NO alert/confirm/prompt)
+       3. TOASTS, MODALS & CUSTOM 2D DIALOGS
        ========================================================================= */
-    function showToast(msg, type = 'info') {
+    function showToast(message, type = 'info') {
       const stack = document.getElementById('toast-stack');
+      if (!stack) return;
       const el = document.createElement('div');
       el.className = `toast ${type}`;
-      el.textContent = msg;
+      el.textContent = message;
       stack.appendChild(el);
       setTimeout(() => {
         el.style.opacity = '0';
-        el.style.transition = 'opacity 0.2s';
-        setTimeout(() => el.remove(), 220);
-      }, 2800);
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function nudgeModalBodyForIOS(bodyEl) {
+      if (!bodyEl) return;
+      const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
+      if (maxScroll <= 2) return;
+      if (bodyEl.scrollTop <= 0) {
+        bodyEl.scrollTop = 1;
+      } else if (bodyEl.scrollTop >= maxScroll) {
+        bodyEl.scrollTop = Math.max(1, maxScroll - 1);
+      }
     }
 
     function openModal(id) {
-      document.getElementById(id)?.classList.add('open');
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+      modal.classList.add('open');
+      const bodyEl = modal.querySelector('.modal-body');
+      if (bodyEl) {
+        requestAnimationFrame(() => nudgeModalBodyForIOS(bodyEl));
+      }
     }
 
     function closeModal(id) {
       document.getElementById(id)?.classList.remove('open');
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
     }
 
     function closeAllModals() {
       document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
     }
 
     function showDialog({ title, message, input = false, defaultValue = '', placeholder = '', okText = 'Confirm', danger = false }) {
@@ -3505,11 +3533,16 @@
         }
 
         const cleanup = (val) => {
+          inpEl.blur();
           modal.classList.remove('open');
           okBtn.onclick = null;
           cancelBtn.onclick = null;
           closeX.onclick = null;
           inpEl.onkeydown = null;
+          if (window.scrollY !== 0) window.scrollTo(0, 0);
+          requestAnimationFrame(() => {
+            document.querySelectorAll('.modal-backdrop.open .modal-body').forEach(nudgeModalBodyForIOS);
+          });
           resolve(val);
         };
 
@@ -10987,16 +11020,33 @@
           bd.classList.remove('open');
         }
       };
+      const bodyEl = bd.querySelector('.modal-body');
+      if (bodyEl) {
+        // Prevent iOS Safari / Bluefy WKWebView rubber-band scroll lock at top/bottom bounds
+        bodyEl.addEventListener('touchstart', (e) => {
+          if (e.target && e.target.closest('input[type="range"], select')) return;
+          nudgeModalBodyForIOS(bodyEl);
+        }, { passive: true });
+
+        // Restore scroll layer cleanly after native iOS <select> picker or keyboard closes
+        bodyEl.addEventListener('blur', (e) => {
+          if (e.target && ['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+            if (window.scrollY !== 0) window.scrollTo(0, 0);
+            requestAnimationFrame(() => nudgeModalBodyForIOS(bodyEl));
+          }
+        }, true);
+      }
     });
 
-    // Mobile Bottom Tabs
+    // Mobile tab navigation
     document.querySelectorAll('.mobile-tab').forEach(btn => {
       btn.onclick = () => setMobileTab(btn.dataset.tabTarget);
     });
 
-    // Desktop Keyboard Shortcuts
+    // Keyboard shortcuts
     window.addEventListener('keydown', (e) => {
-      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       if (e.key === 'Escape') {
         if (eggState.open) {
@@ -11016,12 +11066,13 @@
       if (eggState.open || document.querySelector('.modal-backdrop.open')) return;
 
       if (e.code === 'Space') {
-        e.preventDefault();
         if (replayState.active) {
-          if (!e.repeat) toggleReplayPlay();
+          e.preventDefault();
+          toggleReplayPlay();
           return;
         }
         if (getActiveUser().settings.is3BLDMode) {
+          e.preventDefault();
           if (e.repeat) return;
           if (timerState.phase === 'MEMORIZING' || timerState.phase === 'SOLVING') {
             timerState.spaceConsumedByStop = true;
@@ -11029,20 +11080,31 @@
           } else if (canStart3BLDHold()) {
             begin3BLDHold();
           }
+          return;
         }
-      } else if (e.key === 'n' || e.key === 'N') {
-        loadNewScramble();
-      } else if (e.key === 'r' || e.key === 'R') {
+      }
+
+      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') return;
+
+      if (replayState.active) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          if (replayState.playing) toggleReplayPlay();
+          replayJumpTo(replayState.currentIndex - 1, false);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          if (replayState.playing) toggleReplayPlay();
+          replayJumpTo(replayState.currentIndex + 1, true);
+        } else if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+          const speeds = [0.25, 0.5, 1, 1.5, 2, 4];
+          setReplaySpeed(speeds[Number(e.key) - 1]);
+        }
+      }
+
+      if (e.key === 'r' || e.key === 'R') {
         recenter3DCube();
-      } else if (replayState.active && e.key === 'ArrowLeft') {
-        e.preventDefault();
-        document.getElementById('replay-prev-btn').click();
-      } else if (replayState.active && e.key === 'ArrowRight') {
-        e.preventDefault();
-        document.getElementById('replay-next-btn').click();
-      } else if (replayState.active && ['1', '2', '3', '4', '5', '6'].includes(e.key)) {
-        const speeds = [0.25, 0.5, 1, 1.5, 2, 4];
-        setReplaySpeed(speeds[Number(e.key) - 1]);
+      } else if ((e.key === 'n' || e.key === 'N') && !replayState.active) {
+        loadNewScramble();
       }
     });
 
