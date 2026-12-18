@@ -1236,10 +1236,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
       overscroll-behavior-y: contain;
-      touch-action: pan-y;
-      transform: translateZ(0);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -2081,285 +2078,9 @@
       .modal {
         max-height: calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom));
       }
-    }
 
-    /* Compact iPhone Portrait Optimization (maximizes 3D Cube height in Bluefy) */
-    @media (max-width: 600px) and (orientation: portrait) {
-      .header {
-        height: 44px;
-        padding: 0 8px;
-        gap: 5px;
-      }
-      .brand-title, .version-tag { display: none; }
-      .header-actions { gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; overflow-x: auto; }
-      .header-actions .btn { height: 30px; font-size: 11.5px; }
-      .header-actions .btn-icon { width: 30px; }
-      #btn-profile {
-        width: auto;
-        height: 30px;
-        padding: 0 9px;
-        max-width: 136px;
-      }
-      #header-username {
-        display: inline;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      #btn-top100,
-      #btn-favorites,
-      #btn-analytics {
-        width: 30px;
-        height: 30px;
-        padding: 0;
-        gap: 0;
-      }
-      #btn-top100 span { display: none; }
-      #btn-favorites .fav-header-label,
-      #header-fav-count { display: none; }
-      #btn-analytics span { display: none; }
-      #btn-bluetooth { padding: 0 8px; max-width: 114px; }
-      #bt-header-label { overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
-      .cfop-overview {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-      .cfop-chart-wrap {
-        width: 132px;
-        height: 132px;
-      }
-      .cfop-phase-metrics {
-        gap: 7px;
-        font-size: 11px;
-      }
-
-      .scramble-bar {
-        padding: 6px 10px 6px;
-        gap: 4px;
-      }
-      #scramble-source-badge { display: none; }
-      .scramble-moves {
-        font-size: 13px;
-        gap: 3px;
-        min-height: 22px;
-      }
-      .move-tok { padding: 1px 4px; }
-
-      .timer-card {
-        padding: 8px 10px 9px;
-        gap: 5px;
-      }
-      .timer-status { font-size: 10px; }
-      .timer-display { font-size: 36px; }
-      .timer-controls { gap: 5px; }
-      .timer-controls .btn-sm { height: 26px; padding: 0 8px; font-size: 11px; }
-      .live-metrics { height: 26px; padding: 0 7px; font-size: 11px; }
-      .switch-pill { height: 26px; padding: 0 7px; font-size: 11px; gap: 6px; }
-      .bld-submode-seg { height: 26px; }
-      .bld-submode-seg .seg-btn { padding: 0 7px; font-size: 11px; }
-      .btn-bld-action { height: 34px; font-size: 12px; }
-
-      /* Float Cube Header actions cleanly over the 3D stage to reclaim 40px */
-      .cube-header {
-        position: absolute;
-        top: 6px;
-        left: 8px;
-        right: 8px;
-        height: auto;
-        padding: 0;
-        background: transparent;
-        border-bottom: none;
-        pointer-events: none;
-      }
-      .cube-header > * { pointer-events: auto; }
-      #cube-card-title { display: none; }
-      .cube-header .btn-sm {
-        height: 25px;
-        padding: 0 8px;
-        font-size: 11px;
-        background: rgba(18, 25, 39, 0.85);
-      }
-      .cube-header .btn-slate {
-        background: rgba(30, 41, 59, 0.92);
-        border-color: rgba(203, 213, 225, 0.44);
-        color: #f1f5f9;
-      }
-      .cube-header .btn-accent {
-        background: rgba(14, 42, 62, 0.92);
-      }
-      .cube-header .btn-red {
-        background: rgba(58, 20, 24, 0.92);
-      }
-
-      .cube-footer { bottom: 7px; left: 8px; right: 8px; }
-
-      /* Compact replay controls on iPhone portrait */
-      .replay-panel { padding: 6px 8px; gap: 5px; }
-      .replay-panel .btn-sm { height: 24px; padding: 0 6px; font-size: 11px; }
-      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; min-height: 25px; }
-
-      /* Compact Stats card in portrait so Session Solves gets generous height */
-      .stats-card { padding: 9px 10px; gap: 7px; }
-      .stats-table td { padding: 3.5px 4px; }
-      .sparkline-box { padding: 5px 7px; gap: 3px; }
-      .sparkline-svg { height: 34px; }
-      .solves-card .card-header { padding: 8px 10px; }
-
-      /* Switch Top 100 Highscores to spacious two-row cards on iPhone */
-      #modal-top100 .modal-body { padding: 10px; }
-      #modal-top100 .top100-table-wrap { display: none; }
-      #modal-top100 .top100-cards { display: flex; }
-      #modal-top100 .top100-card .solve-actions,
-      #modal-favorites .fav-card .solve-actions { gap: 5px; }
-      #modal-top100 .top100-card .solve-actions .btn-icon,
-      #modal-favorites .fav-card .solve-actions .btn-icon { width: 30px; height: 30px; }
-      #modal-top100 .top100-card .solve-actions .btn-heart,
-      #modal-favorites .fav-card .solve-actions .btn-heart { width: 28px; }
-
-      .mobile-tabs {
-        padding: 4px 10px calc(4px + var(--safe-bottom));
-        gap: 6px;
-      }
-      .mobile-tab { height: 32px; font-size: 12px; }
-    }
-
-    /* =========================================================================
-       MOBILE LANDSCAPE SPLIT-VIEW (iPhone / Bluefy Landscape)
-       3D Cube on Left | Timer & Controls on Right | Compact 1-Row Scramble
-       ========================================================================= */
-    @media (max-height: 500px) and (orientation: landscape) {
-      .app-shell[data-tab="stats"] .scramble-bar {
-        display: none;
-      }
-      .header {
-        height: 38px;
-        padding: 0 10px;
-        gap: 6px;
-      }
-      .brand-icon { width: 22px; height: 22px; padding: 3px; }
-      .brand-title { font-size: 13px; }
-      .version-tag { display: none; }
-      .header-actions { gap: 5px; }
-      .header-actions .btn { height: 28px; font-size: 11.5px; padding: 0 8px; }
-      .header-actions .btn-icon { width: 28px; padding: 0; }
-      #btn-landscape-tab { display: inline-flex; }
-
-      /* Single-row ultra-compact scramble bar */
-      .scramble-bar {
-        padding: 4px 10px 5px;
-        gap: 4px;
-        flex-direction: row;
-        align-items: center;
-      }
-      .scramble-top {
-        order: 2;
-        flex-shrink: 0;
-      }
-      .scramble-meta { display: none; }
-      .scramble-row {
-        order: 1;
-        flex: 1;
-        min-width: 0;
-        overflow-x: auto;
-      }
-      .scramble-moves {
-        flex-wrap: nowrap;
-        white-space: nowrap;
-        font-size: 13px;
-        gap: 3px;
-        min-height: 24px;
-      }
-      .move-tok { padding: 1px 5px; }
-      .scramble-bar .progress-track { display: none; }
-      .scramble-actions .btn-sm { height: 25px; padding: 0 7px; }
-
-      /* Hide bottom tab bar in landscape to give 100% height to split view */
-      .mobile-tabs { display: none !important; }
-      .toast-stack { bottom: 12px; }
-
-      .workspace {
-        grid-template-columns: 1fr;
-        padding: 6px 10px;
-        gap: 8px;
-      }
-
-      /* Left+Right split for Cube & Timer */
-      .col-main {
-        display: grid;
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-        gap: 8px;
-        height: 100%;
-      }
-      .cube-card {
-        order: 1;
-        height: 100%;
-      }
-      .timer-card {
-        order: 2;
-        height: 100%;
-        justify-content: center;
-        padding: 8px 10px;
-        gap: 6px;
-      }
-      .timer-status { font-size: 10px; }
-      .timer-display { font-size: clamp(32px, 8vh, 46px); }
-      .timer-controls { gap: 5px; }
-      .timer-controls .btn-sm { height: 26px; font-size: 11px; }
-      .live-metrics { height: 26px; font-size: 11px; padding: 0 7px; }
-      .switch-pill { height: 26px; font-size: 11px; padding: 0 7px; }
-      .bld-submode-seg { height: 26px; }
-      .bld-submode-seg .seg-btn { padding: 0 7px; font-size: 11px; }
-      .btn-bld-action { height: 32px; font-size: 12px; }
-
-      /* Float cube buttons over 3D stage in landscape */
-      .cube-header {
-        position: absolute;
-        top: 6px;
-        left: 8px;
-        right: 8px;
-        height: auto;
-        padding: 0;
-        background: transparent;
-        border-bottom: none;
-        pointer-events: none;
-      }
-      .cube-header > * { pointer-events: auto; }
-      #cube-card-title { display: none; }
-      .cube-header .btn-sm {
-        height: 24px;
-        padding: 0 7px;
-        font-size: 10.5px;
-        background: rgba(18, 25, 39, 0.85);
-      }
-      .cube-header .btn-slate {
-        background: rgba(30, 41, 59, 0.92);
-        border-color: rgba(203, 213, 225, 0.44);
-        color: #f1f5f9;
-      }
-      .cube-header .btn-accent {
-        background: rgba(14, 42, 62, 0.92);
-      }
-      .cube-header .btn-red {
-        background: rgba(58, 20, 24, 0.92);
-      }
-      .cube-footer { bottom: 6px; left: 8px; right: 8px; }
-
-      /* Compact replay controls in landscape */
-      .replay-panel { padding: 5px 8px; gap: 4px; }
-      .replay-panel .btn-sm { height: 22px; padding: 0 5px; font-size: 10.5px; }
-      .replay-moves-strip { font-size: 11px; padding: 2px 0 1px; min-height: 24px; }
-
-      /* When switched to Stats tab in landscape, show 2-column stats + solves */
-      .workspace[data-tab="stats"] .col-side {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 8px;
-        height: 100%;
-      }
-      .workspace[data-tab="stats"] .stats-card {
-        overflow-y: auto;
-        padding: 8px 10px;
-        gap: 6px;
+      #modal-settings .modal {
+        height: min(760px, calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom)));
       }
     }
   </style>
@@ -2376,7 +2097,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.15</span>
+        <span class="version-tag" id="header-version">v1.6.16</span>
       </div>
 
       <div class="header-actions">
@@ -3222,7 +2943,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.15</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.16</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3276,7 +2997,7 @@
       <button type="button" class="egg-close-btn" id="btn-egg-close" title="Close (Esc)" aria-label="Close">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-      <video class="egg-video" id="egg-video" playsinline webkit-playsinline preload="auto"></video>
+      <video class="egg-video" id="egg-video" playsinline webkit-playsinline preload="none"></video>
       <div class="egg-loading" id="egg-loading">Loading video...</div>
       <div class="egg-fallback" id="egg-fallback">
         <div style="font-size:24px; font-weight:700; color:#f8fafc;">Happy cubing!</div>
@@ -3296,7 +3017,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.15';
+    const APP_VERSION = 'v1.6.16';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3506,10 +3227,6 @@
       if (!modal) return;
       if (window.scrollY !== 0) window.scrollTo(0, 0);
       modal.classList.add('open');
-      const bodyEl = modal.querySelector('.modal-body');
-      if (bodyEl) {
-        requestAnimationFrame(() => nudgeModalBodyForIOS(bodyEl));
-      }
     }
 
     function closeModal(id) {
@@ -3554,9 +3271,6 @@
           closeX.onclick = null;
           inpEl.onkeydown = null;
           if (window.scrollY !== 0) window.scrollTo(0, 0);
-          requestAnimationFrame(() => {
-            document.querySelectorAll('.modal-backdrop.open .modal-body').forEach(nudgeModalBodyForIOS);
-          });
           resolve(val);
         };
 
@@ -10992,17 +10706,10 @@
       };
       const bodyEl = bd.querySelector('.modal-body');
       if (bodyEl) {
-        // Prevent iOS Safari / Bluefy WKWebView rubber-band scroll lock at top/bottom bounds
-        bodyEl.addEventListener('touchstart', (e) => {
-          if (e.target && e.target.closest('input[type="range"], select')) return;
-          nudgeModalBodyForIOS(bodyEl);
-        }, { passive: true });
-
-        // Restore scroll layer cleanly after native iOS <select> picker or keyboard closes
+        // Reset any hidden page offset after native iOS <select> picker or keyboard closes
         bodyEl.addEventListener('blur', (e) => {
           if (e.target && ['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
             if (window.scrollY !== 0) window.scrollTo(0, 0);
-            requestAnimationFrame(() => nudgeModalBodyForIOS(bodyEl));
           }
         }, true);
       }
@@ -11120,7 +10827,9 @@
       loadTimeout: null,
       resetTimer: null,
       loadedFile: '',
-      triedDesktopFallback: false
+      triedDesktopFallback: false,
+      blobUrls: {},
+      fetchPromises: {}
     };
 
     function isPhoneEggViewport() {
@@ -11137,6 +10846,34 @@
         }
       } catch {}
       return `./${encoded}`;
+    }
+
+    async function fetchEggBlobUrl(fileName) {
+      if (eggState.blobUrls[fileName]) return eggState.blobUrls[fileName];
+      if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+        return null;
+      }
+      if (eggState.fetchPromises[fileName]) return eggState.fetchPromises[fileName];
+
+      const promise = (async () => {
+        const res = await fetch(resolveEggVideoUrl(fileName), { cache: 'default' });
+        if (!res.ok) {
+          const err = new Error(`HTTP ${res.status}`);
+          err.httpStatus = res.status;
+          throw err;
+        }
+        const blob = await res.blob();
+        const objUrl = URL.createObjectURL(blob);
+        eggState.blobUrls[fileName] = objUrl;
+        return objUrl;
+      })();
+
+      eggState.fetchPromises[fileName] = promise;
+      try {
+        return await promise;
+      } finally {
+        delete eggState.fetchPromises[fileName];
+      }
     }
 
     function clearEggTimers() {
@@ -11207,6 +10944,22 @@
       }
     }
 
+    function assignAndPlayEggFile(video, fileName, mediaSrc) {
+      if (!video || !eggState.open) return;
+      const needsLoad =
+        eggState.loadedFile !== fileName ||
+        video.getAttribute('data-loaded-src') !== mediaSrc ||
+        !!video.error ||
+        video.readyState === 0;
+      if (needsLoad) {
+        eggState.loadedFile = fileName;
+        video.setAttribute('data-loaded-src', mediaSrc);
+        video.src = mediaSrc;
+        video.load();
+      }
+      startEggPlayback(video);
+    }
+
     function tryEggDesktopFallback() {
       const video = document.getElementById('egg-video');
       const card = document.getElementById('egg-card');
@@ -11214,21 +10967,29 @@
         return false;
       }
       eggState.triedDesktopFallback = true;
-      eggState.loadedFile = EGG_VIDEO_DESKTOP;
       if (card) card.classList.remove('is-phone');
-      video.src = resolveEggVideoUrl(EGG_VIDEO_DESKTOP);
-      video.load();
-      startEggPlayback(video);
+      const cached = eggState.blobUrls[EGG_VIDEO_DESKTOP];
+      if (cached) {
+        assignAndPlayEggFile(video, EGG_VIDEO_DESKTOP, cached);
+      } else {
+        fetchEggBlobUrl(EGG_VIDEO_DESKTOP)
+          .then(blobUrl => {
+            if (!eggState.open) return;
+            assignAndPlayEggFile(video, EGG_VIDEO_DESKTOP, blobUrl || resolveEggVideoUrl(EGG_VIDEO_DESKTOP));
+          })
+          .catch(() => {
+            if (eggState.open) {
+              showEggFallback(`Could not load "${EGG_VIDEO_DESKTOP}". Check that the exact filename is uploaded next to index.html.`);
+            }
+          });
+      }
       return true;
     }
 
     function preloadEggVideo() {
-      const video = document.getElementById('egg-video');
-      if (!video) return;
       if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
       const fileName = isPhoneEggViewport() ? EGG_VIDEO_PHONE : EGG_VIDEO_DESKTOP;
-      eggState.loadedFile = fileName;
-      video.src = resolveEggVideoUrl(fileName);
+      fetchEggBlobUrl(fileName).catch(() => {});
     }
 
     function openEasterEgg() {
@@ -11245,7 +11006,7 @@
 
       const usePhone = isPhoneEggViewport();
       const fileName = usePhone ? EGG_VIDEO_PHONE : EGG_VIDEO_DESKTOP;
-      const targetUrl = resolveEggVideoUrl(fileName);
+      const directUrl = resolveEggVideoUrl(fileName);
 
       if (card) card.classList.toggle('is-phone', usePhone);
       if (reasonEl) {
@@ -11257,35 +11018,44 @@
       eggState.triedDesktopFallback = false;
       if (fb) fb.classList.remove('active');
       video.style.display = 'block';
-
-      const needsReload =
-        eggState.loadedFile !== fileName ||
-        !video.src ||
-        !!video.error ||
-        video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
-        video.readyState === 0;
-
-      setEggLoading(needsReload || video.readyState < 2);
       backdrop.classList.add('open');
 
       // Safety timeout so it never hangs silently on a dark box
       eggState.loadTimeout = setTimeout(() => {
         if (eggState.open && video.readyState < 2) {
           if (!tryEggDesktopFallback()) {
-            showEggFallback(`Video "${eggState.loadedFile}" timed out or was not found next to index.html.`);
+            showEggFallback(`Video "${eggState.loadedFile || fileName}" timed out or was not found next to index.html.`);
           }
         }
       }, 10000);
 
-      try {
-        if (needsReload) {
-          eggState.loadedFile = fileName;
-          video.src = targetUrl;
-          video.load();
-        }
-        startEggPlayback(video);
-      } catch {
-        showEggFallback(`Could not start "${fileName}".`);
+      const cachedBlobUrl = eggState.blobUrls[fileName];
+      if (cachedBlobUrl) {
+        setEggLoading(false);
+        assignAndPlayEggFile(video, fileName, cachedBlobUrl);
+        return;
+      }
+
+      setEggLoading(true);
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        fetchEggBlobUrl(fileName)
+          .then(blobUrl => {
+            if (!eggState.open) return;
+            assignAndPlayEggFile(video, fileName, blobUrl || directUrl);
+          })
+          .catch(err => {
+            if (!eggState.open) return;
+            if (err && err.httpStatus === 404) {
+              if (!tryEggDesktopFallback()) {
+                showEggFallback(`HTTP 404: "${fileName}" was not found next to index.html.`);
+              }
+            } else {
+              // Fallback to direct media URL if fetch was blocked by network/CORS
+              assignAndPlayEggFile(video, fileName, directUrl);
+            }
+          });
+      } else {
+        assignAndPlayEggFile(video, fileName, directUrl);
       }
     }
 
@@ -11355,7 +11125,7 @@
 
     // Boot Sequence
     preloadBluetoothDriver();
-    preloadEggVideo();
+    setTimeout(preloadEggVideo, 1200);
     statsModeTab = getActiveTimerModeKey();
     setupDesktopSplitters();
     applySettingsToApp();
