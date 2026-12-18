@@ -2657,7 +2657,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.7.5</span>
+        <span class="version-tag" id="header-version">v1.7.6</span>
       </div>
 
       <div class="header-actions">
@@ -2788,10 +2788,15 @@
                 <div class="practice-case-sub" id="practice-active-sub">
                   <span class="badge badge-accent" id="practice-ori-badge">Goal: ≤ 8 Moves · 15s Inspection</span>
                   <span class="badge badge-amber" id="practice-pb-badge">Best: —</span>
+                  <span class="badge badge-violet" id="practice-custom-badge" style="display:none;">Custom</span>
                 </div>
               </div>
             </div>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btn-practice-edit" style="display:none;" title="Edit algorithm or rotate diagram">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span class="hide-xs">Edit</span>
+              </button>
               <button class="btn btn-sm" id="btn-practice-retry" title="Reset current drill">Retry</button>
               <button class="btn btn-sm btn-accent" id="btn-practice-next" title="Next / Random case or scramble">New Scramble</button>
               <button class="btn btn-sm btn-red" id="btn-practice-exit" title="Return to Timer">Exit</button>
@@ -3595,7 +3600,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.5</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.6</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3643,6 +3648,60 @@
     </div>
   </div>
 
+  <!-- Edit Practice Algorithm & Diagram Rotation Modal -->
+  <div class="modal-backdrop" id="modal-practice-edit">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="prac-edit-title">Edit Algorithm</div>
+        <button class="btn btn-icon btn-sm" data-close-modal="modal-practice-edit" aria-label="Close">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; align-items:center; gap:14px; padding:10px 12px; border-radius:var(--radius-md); background:var(--bg-elev); border:1px solid var(--border); flex-wrap:wrap;">
+          <div id="prac-edit-svg" style="width:74px; height:74px; flex-shrink:0; border-radius:8px; background:var(--bg-input); border:1px solid var(--border); padding:4px; display:flex; align-items:center; justify-content:center;"></div>
+          <div style="display:flex; flex-direction:column; gap:7px; flex:1; min-width:180px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span class="micro-label">Diagram Orientation</span>
+              <span class="badge" id="prac-edit-rot-badge" style="font-family:var(--font-mono);">0°</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="btn-prac-rot-ccw" title="Rotate 90° counter-clockwise">↺ -90°</button>
+              <button type="button" class="btn btn-sm" id="btn-prac-rot-cw" title="Rotate 90° clockwise">↻ +90°</button>
+              <button type="button" class="btn btn-sm" id="btn-prac-rot-reset" title="Reset diagram rotation to 0°">Reset 0°</button>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); line-height:1.35;">
+              The illustration updates automatically from your algorithm, and you can also rotate it in 90° steps.
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span class="micro-label">Favorite Algorithm</span>
+            <span id="prac-edit-status" style="font-size:11px; font-family:var(--font-mono); color:var(--green);"></span>
+          </div>
+          <input type="text" class="input input-mono" id="prac-edit-alg" placeholder="e.g. R' U' R U' R' U2 R" autocomplete="off" spellcheck="false" />
+          <div style="font-size:11px; color:var(--text-dim);">
+            Supports standard moves (U D R L F B), wide (r l u d f b / Rw), slices (M E S) &amp; rotations (x y z). Parentheses are ignored.
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <span class="micro-label">Original Algorithm</span>
+          <div class="code-box" id="prac-edit-default" style="font-size:12px; color:var(--text-muted);"></div>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button type="button" class="btn btn-amber" id="btn-prac-edit-restore">Restore Original</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" data-close-modal="modal-practice-edit">Cancel</button>
+          <button type="button" class="btn btn-accent" id="btn-prac-edit-save">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Easter Egg Video Popup -->
   <div class="egg-backdrop" id="egg-backdrop" role="dialog" aria-modal="true" aria-label="Happy cubing">
     <div class="egg-card" id="egg-card">
@@ -3669,7 +3728,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.7.5';
+    const APP_VERSION = 'v1.7.6';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3978,7 +4037,7 @@
         name,
         activeSessionId: sessionId,
         settings: normalizeUserSettings(null),
-        practice: { ollBest: {}, pllBest: {}, crossTop10: [] },
+        practice: { ollBest: {}, pllBest: {}, crossTop10: [], customAlgs: {} },
         sessions: [
           { id: sessionId, name: 'Main 3×3', createdAt: Date.now(), solves: [] }
         ]
@@ -3996,11 +4055,12 @@
       parsed.users.forEach(u => {
         u.settings = normalizeUserSettings(u.settings);
         if (!u.practice || typeof u.practice !== 'object') {
-          u.practice = { ollBest: {}, pllBest: {}, crossTop10: [] };
+          u.practice = { ollBest: {}, pllBest: {}, crossTop10: [], customAlgs: {} };
         } else {
           u.practice.ollBest = (u.practice.ollBest && typeof u.practice.ollBest === 'object') ? u.practice.ollBest : {};
           u.practice.pllBest = (u.practice.pllBest && typeof u.practice.pllBest === 'object') ? u.practice.pllBest : {};
           u.practice.crossTop10 = Array.isArray(u.practice.crossTop10) ? u.practice.crossTop10 : [];
+          u.practice.customAlgs = (u.practice.customAlgs && typeof u.practice.customAlgs === 'object') ? u.practice.customAlgs : {};
         }
         if (!Array.isArray(u.sessions) || u.sessions.length === 0) {
           const s = { id: uid('ses'), name: 'Main 3×3', createdAt: Date.now(), solves: [] };
@@ -12312,8 +12372,9 @@
       return { uGrid, sideB, sideF, sideL, sideR, topColorChar, sideCenters };
     }
 
-    function buildOLLDiagramSVG(algStr) {
-      const key = `oll:${algStr}`;
+    function buildOLLDiagramSVG(algStr, rotDeg = 0) {
+      const rot = ((Math.round(Number(rotDeg) || 0) % 360) + 360) % 360;
+      const key = `oll:${algStr}|${rot}`;
       if (practiceSvgCache.has(key)) return practiceSvgCache.get(key);
 
       const { uGrid, sideB, sideF, sideL, sideR, topColorChar } = readTopLayerForDiagram(algStr);
@@ -12337,13 +12398,15 @@
         parts += `<rect x="60" y="${11 + i * 16}" width="5" height="14" rx="2" fill="${sideR[i] === topColorChar ? Y : DIM}" />`;
       }
 
-      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${parts}</svg>`;
+      const body = rot ? `<g transform="rotate(${rot} 34 34)">${parts}</g>` : parts;
+      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
       practiceSvgCache.set(key, svg);
       return svg;
     }
 
-    function buildPLLDiagramSVG(algStr) {
-      const key = `pll:${algStr}`;
+    function buildPLLDiagramSVG(algStr, rotDeg = 0) {
+      const rot = ((Math.round(Number(rotDeg) || 0) % 360) + 360) % 360;
+      const key = `pll:${algStr}|${rot}`;
       if (practiceSvgCache.has(key)) return practiceSvgCache.get(key);
 
       const { sideB, sideF, sideL, sideR, sideCenters } = readTopLayerForDiagram(algStr);
@@ -12415,7 +12478,8 @@
       addGroupArrows(edgeSlots, '#0f172a');
       addGroupArrows(cornerSlots, '#1d4ed8');
 
-      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${parts}</svg>`;
+      const body = rot ? `<g transform="rotate(${rot} 34 34)">${parts}</g>` : parts;
+      const svg = `<svg viewBox="0 0 68 68" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
       practiceSvgCache.set(key, svg);
       return svg;
     }
@@ -12568,52 +12632,94 @@
     }
 
     function getExpectedPhysicalStep(tok, coreMap) {
+      if (!tok || !coreMap) return null;
       const b = tok[0];
       const mod = tok.slice(1);
       const qt = mod === "'" ? 3 : mod === '2' ? 2 : 1;
+      const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
 
       if ('UDRLFB'.includes(b)) {
         return { kind: 'single', physMove: coreMap[b] + mod, coreRot: null };
       }
       if (b === 'r') return { kind: 'single', physMove: coreMap.L + mod, coreRot: ['x', qt] };
-      if (b === 'l') return { kind: 'single', physMove: coreMap.R + mod, coreRot: ['x', 4 - qt] };
+      if (b === 'l') return { kind: 'single', physMove: coreMap.R + mod, coreRot: ['x', (4 - qt) % 4] };
       if (b === 'u') return { kind: 'single', physMove: coreMap.D + mod, coreRot: ['y', qt] };
-      if (b === 'd') return { kind: 'single', physMove: coreMap.U + mod, coreRot: ['y', 4 - qt] };
+      if (b === 'd') return { kind: 'single', physMove: coreMap.U + mod, coreRot: ['y', (4 - qt) % 4] };
       if (b === 'f') return { kind: 'single', physMove: coreMap.B + mod, coreRot: ['z', qt] };
-      if (b === 'b') return { kind: 'single', physMove: coreMap.F + mod, coreRot: ['z', 4 - qt] };
-      if (b === 'M') {
-        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
-        return {
-          kind: 'slice',
-          moves: [coreMap.R + mod, coreMap.L + invMod],
-          coreRot: ['x', 4 - qt]
-        };
-      }
-      if (b === 'E') {
-        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
-        return {
-          kind: 'slice',
-          moves: [coreMap.U + mod, coreMap.D + invMod],
-          coreRot: ['y', 4 - qt]
-        };
-      }
-      if (b === 'S') {
-        const invMod = mod === "'" ? '' : mod === '2' ? '2' : "'";
-        return {
-          kind: 'slice',
-          moves: [coreMap.F + invMod, coreMap.B + mod],
-          coreRot: ['z', qt]
-        };
-      }
+      if (b === 'b') return { kind: 'single', physMove: coreMap.F + mod, coreRot: ['z', (4 - qt) % 4] };
+      if (b === 'M') return { kind: 'slice', moves: [coreMap.R + mod, coreMap.L + invMod], coreRot: ['x', (4 - qt) % 4] };
+      if (b === 'E') return { kind: 'slice', moves: [coreMap.U + mod, coreMap.D + invMod], coreRot: ['y', (4 - qt) % 4] };
+      if (b === 'S') return { kind: 'slice', moves: [coreMap.F + invMod, coreMap.B + mod], coreRot: ['z', qt] };
       return null;
+    }
+
+    function getEffectivePracticeCase(baseCase) {
+      if (!baseCase) return null;
+      const customMap = getActiveUser().practice?.customAlgs || {};
+      const entry = customMap[baseCase.id];
+      const customAlg = entry && typeof entry.alg === 'string' && entry.alg.trim() ? entry.alg.trim() : null;
+      const rot = entry && Number.isFinite(Number(entry.rot))
+        ? (((Math.round(Number(entry.rot)) % 360) + 360) % 360)
+        : 0;
+      const isCustomAlg = !!customAlg && customAlg !== baseCase.alg;
+      return {
+        ...baseCase,
+        defaultAlg: baseCase.alg,
+        alg: isCustomAlg ? customAlg : baseCase.alg,
+        rot,
+        isCustomAlg,
+        isCustom: isCustomAlg || rot !== 0
+      };
+    }
+
+    function parseAndValidatePracticeAlg(rawInput) {
+      const cleaned = String(rawInput || '')
+        .replace(/[()[\]{}]/g, ' ')
+        .replace(/[’‘`]/g, "'")
+        .replace(/²/g, '2')
+        .trim();
+      if (!cleaned) {
+        return { ok: false, error: 'Algorithm cannot be empty', tokens: [], alg: '' };
+      }
+      const rawTokens = cleaned.split(/\s+/).filter(Boolean);
+      const wideMap = { Rw: 'r', Lw: 'l', Uw: 'u', Dw: 'd', Fw: 'f', Bw: 'b' };
+      const out = [];
+      const bad = [];
+
+      for (const tok of rawTokens) {
+        let norm = tok;
+        if (norm.length >= 2 && norm[1] === 'w' && wideMap[norm.slice(0, 2)]) {
+          norm = wideMap[norm.slice(0, 2)] + norm.slice(2);
+        }
+        const m = norm.match(/^([UDRLFBrludfbMESxyz])(['2]|2'|'2)?$/);
+        if (!m) {
+          bad.push(tok);
+          continue;
+        }
+        const base = m[1];
+        let mod = m[2] || '';
+        if (mod === "2'" || mod === "'2") mod = '2';
+        out.push(base + mod);
+      }
+
+      if (bad.length) {
+        return { ok: false, error: `Invalid move: ${bad.slice(0, 3).join(', ')}`, tokens: [], alg: '' };
+      }
+      const hasTurn = out.some(t => !'xyz'.includes(t[0]));
+      if (!hasTurn) {
+        return { ok: false, error: 'Include at least one face or slice turn', tokens: [], alg: '' };
+      }
+      return { ok: true, error: '', tokens: out, alg: out.join(' ') };
     }
 
     function getCurrentPracticeCase() {
       if (practiceState.tab === 'oll') {
-        return OLL_CASES.find(c => c.id === practiceState.selectedOllId) || OLL_CASES[0];
+        const base = OLL_CASES.find(c => c.id === practiceState.selectedOllId) || OLL_CASES[0];
+        return getEffectivePracticeCase(base);
       }
       if (practiceState.tab === 'pll') {
-        return PLL_CASES.find(c => c.id === practiceState.selectedPllId) || PLL_CASES[0];
+        const base = PLL_CASES.find(c => c.id === practiceState.selectedPllId) || PLL_CASES[0];
+        return getEffectivePracticeCase(base);
       }
       return null;
     }
@@ -13106,6 +13212,7 @@
       const titleEl = document.getElementById('practice-active-title');
       const oriBadge = document.getElementById('practice-ori-badge');
       const pbBadge = document.getElementById('practice-pb-badge');
+      const customBadge = document.getElementById('practice-custom-badge');
       const statusEl = document.getElementById('practice-status');
       const timerEl = document.getElementById('practice-timer-display');
       const metricsEl = document.getElementById('practice-metrics');
@@ -13113,6 +13220,7 @@
       const progBadge = document.getElementById('practice-progress-badge');
       const progFill = document.getElementById('practice-progress-fill');
       const movesEl = document.getElementById('practice-moves');
+      const editBtn = document.getElementById('btn-practice-edit');
       const nextBtn = document.getElementById('btn-practice-next');
       const retryBtn = document.getElementById('btn-practice-retry');
       const hintBadge = document.getElementById('practice-hint-badge');
@@ -13125,6 +13233,8 @@
         oriBadge.textContent = 'Goal: ≤ 8 Moves · 15s Inspection';
         const top1 = u.practice.crossTop10[0];
         pbBadge.textContent = top1 ? `Best: ${formatTime(top1.effectiveMs)}s (${top1.moves}m)` : 'Best: —';
+        if (customBadge) customBadge.style.display = 'none';
+        if (editBtn) editBtn.style.display = 'none';
         nextBtn.textContent = 'New Scramble';
         retryBtn.style.display = 'none';
         seqLabel.textContent = 'WCA Scramble';
@@ -13174,12 +13284,14 @@
       } else {
         const cur = getCurrentPracticeCase();
         const isOll = practiceState.tab === 'oll';
-        svgEl.innerHTML = isOll ? buildOLLDiagramSVG(cur.alg) : buildPLLDiagramSVG(cur.alg);
+        svgEl.innerHTML = isOll ? buildOLLDiagramSVG(cur.alg, cur.rot) : buildPLLDiagramSVG(cur.alg, cur.rot);
         titleEl.textContent = isOll ? `${cur.id} · ${cur.name}` : `${cur.name}`;
         oriBadge.textContent = 'Hold: Yellow U (any Front)';
         const store = isOll ? u.practice.ollBest : u.practice.pllBest;
         const pb = store[cur.id];
         pbBadge.textContent = pb ? `PB: ${formatTime(pb.timeMs)}s` : 'PB: —';
+        if (customBadge) customBadge.style.display = cur.isCustom ? 'inline-flex' : 'none';
+        if (editBtn) editBtn.style.display = 'inline-flex';
         nextBtn.textContent = 'Random';
         retryBtn.style.display = 'inline-flex';
         seqLabel.textContent = 'Algorithm';
@@ -13316,15 +13428,16 @@
 
         const grid = document.createElement('div');
         grid.className = 'practice-cases-grid';
-        for (const item of items) {
+        for (const rawItem of items) {
+          const item = getEffectivePracticeCase(rawItem);
           const pb = store[item.id];
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'practice-case-card' + (item.id === selectedId ? ' active' : '');
           btn.innerHTML = `
-            <div class="practice-case-svg">${isOll ? buildOLLDiagramSVG(item.alg) : buildPLLDiagramSVG(item.alg)}</div>
+            <div class="practice-case-svg">${isOll ? buildOLLDiagramSVG(item.alg, item.rot) : buildPLLDiagramSVG(item.alg, item.rot)}</div>
             <div class="practice-case-meta">
-              <div class="practice-case-name">${escapeHtml(isOll ? item.id : item.name)}</div>
+              <div class="practice-case-name">${escapeHtml(isOll ? item.id : item.name)}${item.isCustom ? ' <span style="color:var(--violet); font-size:10px;">★</span>' : ''}</div>
               <div style="font-size:10.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(isOll ? item.name : item.group)}</div>
               <div class="practice-case-pb ${pb ? '' : 'empty'}">${pb ? `PB ${formatTime(pb.timeMs)}s` : 'No PB yet'}</div>
             </div>
@@ -13425,6 +13538,129 @@
       if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
       else selectRandomPracticeCase();
     };
+
+    // Edit Practice Algorithm & Diagram Rotation Modal
+    let pracEditState = { caseId: '', isOll: true, defaultAlg: '', rot: 0 };
+
+    function formatRotLabel(rot) {
+      const r = ((rot % 360) + 360) % 360;
+      if (r === 270) return '-90° (CCW)';
+      if (r === 90) return '+90° (CW)';
+      if (r === 180) return '180°';
+      return '0°';
+    }
+
+    function updatePracticeEditPreview() {
+      const inp = document.getElementById('prac-edit-alg');
+      const statusEl = document.getElementById('prac-edit-status');
+      const svgBox = document.getElementById('prac-edit-svg');
+      const rotBadge = document.getElementById('prac-edit-rot-badge');
+      const saveBtn = document.getElementById('btn-prac-edit-save');
+      if (!inp || !svgBox) return;
+
+      const parsed = parseAndValidatePracticeAlg(inp.value);
+      if (rotBadge) rotBadge.textContent = formatRotLabel(pracEditState.rot);
+
+      if (parsed.ok) {
+        if (statusEl) {
+          statusEl.textContent = `Valid · ${parsed.tokens.length} moves`;
+          statusEl.style.color = 'var(--green)';
+        }
+        if (saveBtn) saveBtn.disabled = false;
+        svgBox.innerHTML = pracEditState.isOll
+          ? buildOLLDiagramSVG(parsed.alg, pracEditState.rot)
+          : buildPLLDiagramSVG(parsed.alg, pracEditState.rot);
+      } else {
+        if (statusEl) {
+          statusEl.textContent = parsed.error;
+          statusEl.style.color = 'var(--red)';
+        }
+        if (saveBtn) saveBtn.disabled = true;
+        svgBox.innerHTML = pracEditState.isOll
+          ? buildOLLDiagramSVG(pracEditState.defaultAlg, pracEditState.rot)
+          : buildPLLDiagramSVG(pracEditState.defaultAlg, pracEditState.rot);
+      }
+    }
+
+    function openPracticeEditModal() {
+      if (practiceState.tab === 'cross') return;
+      const cur = getCurrentPracticeCase();
+      if (!cur) return;
+
+      const isOll = practiceState.tab === 'oll';
+      pracEditState = {
+        caseId: cur.id,
+        isOll,
+        defaultAlg: cur.defaultAlg,
+        rot: cur.rot || 0
+      };
+
+      document.getElementById('prac-edit-title').textContent = isOll
+        ? `Edit ${cur.id} · ${cur.name}`
+        : `Edit ${cur.name}`;
+      document.getElementById('prac-edit-alg').value = cur.alg;
+      document.getElementById('prac-edit-default').textContent = cur.defaultAlg;
+      updatePracticeEditPreview();
+      openModal('modal-practice-edit');
+    }
+
+    document.getElementById('btn-practice-edit').onclick = openPracticeEditModal;
+    document.getElementById('prac-edit-alg').oninput = updatePracticeEditPreview;
+    document.getElementById('prac-edit-alg').onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const btn = document.getElementById('btn-prac-edit-save');
+        if (btn && !btn.disabled) btn.click();
+      }
+    };
+    document.getElementById('btn-prac-rot-ccw').onclick = () => {
+      pracEditState.rot = (pracEditState.rot + 270) % 360;
+      updatePracticeEditPreview();
+    };
+    document.getElementById('btn-prac-rot-cw').onclick = () => {
+      pracEditState.rot = (pracEditState.rot + 90) % 360;
+      updatePracticeEditPreview();
+    };
+    document.getElementById('btn-prac-rot-reset').onclick = () => {
+      pracEditState.rot = 0;
+      updatePracticeEditPreview();
+    };
+    document.getElementById('btn-prac-edit-restore').onclick = () => {
+      const u = getActiveUser();
+      if (u.practice.customAlgs && u.practice.customAlgs[pracEditState.caseId]) {
+        delete u.practice.customAlgs[pracEditState.caseId];
+        saveState();
+      }
+      closeModal('modal-practice-edit');
+      loadPracticeAlgDrill();
+      renderPracticeSide();
+      showToast(`Restored original ${pracEditState.caseId}`, 'info');
+    };
+    document.getElementById('btn-prac-edit-save').onclick = () => {
+      const parsed = parseAndValidatePracticeAlg(document.getElementById('prac-edit-alg').value);
+      if (!parsed.ok) {
+        showToast(parsed.error, 'error');
+        return;
+      }
+      const u = getActiveUser();
+      if (!u.practice.customAlgs) u.practice.customAlgs = {};
+      const isDefaultAlg = parsed.alg === pracEditState.defaultAlg;
+      const rot = ((pracEditState.rot % 360) + 360) % 360;
+
+      if (isDefaultAlg && rot === 0) {
+        delete u.practice.customAlgs[pracEditState.caseId];
+      } else {
+        u.practice.customAlgs[pracEditState.caseId] = {
+          alg: isDefaultAlg ? undefined : parsed.alg,
+          rot
+        };
+      }
+      saveState();
+      closeModal('modal-practice-edit');
+      loadPracticeAlgDrill();
+      renderPracticeSide();
+      showToast(`Saved custom ${pracEditState.caseId}`, 'success');
+    };
+
     document.querySelectorAll('#practice-tabs button').forEach(btn => {
       btn.onclick = () => {
         const nextTab = btn.dataset.pracTab;
