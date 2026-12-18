@@ -2188,7 +2188,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.21</span>
+        <span class="version-tag" id="header-version">v1.6.22</span>
       </div>
 
       <div class="header-actions">
@@ -3034,7 +3034,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.21</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.22</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3108,7 +3108,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.21';
+    const APP_VERSION = 'v1.6.22';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -3288,9 +3288,16 @@
     /* =========================================================================
        3. TOASTS, MODALS & CUSTOM 2D DIALOGS
        ========================================================================= */
+    let activeDialogCancel = null;
+    let activeMacCancel = null;
+
     function showToast(message, type = 'info') {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
+      // Cap visible toasts so rapid actions can never flood the screen
+      while (stack.children.length >= 3) {
+        stack.firstElementChild.remove();
+      }
       const el = document.createElement('div');
       el.className = `toast ${type}`;
       el.textContent = message;
@@ -3300,17 +3307,6 @@
         el.style.transition = 'opacity 0.25s ease';
         setTimeout(() => el.remove(), 260);
       }, 3200);
-    }
-
-    function nudgeModalBodyForIOS(bodyEl) {
-      if (!bodyEl) return;
-      const maxScroll = bodyEl.scrollHeight - bodyEl.clientHeight;
-      if (maxScroll <= 2) return;
-      if (bodyEl.scrollTop <= 0) {
-        bodyEl.scrollTop = 1;
-      } else if (bodyEl.scrollTop >= maxScroll) {
-        bodyEl.scrollTop = Math.max(1, maxScroll - 1);
-      }
     }
 
     function openModal(id) {
@@ -3326,6 +3322,14 @@
     }
 
     function closeAllModals() {
+      if (activeDialogCancel) {
+        activeDialogCancel();
+        return;
+      }
+      if (activeMacCancel) {
+        activeMacCancel();
+        return;
+      }
       document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
       if (window.scrollY !== 0) window.scrollTo(0, 0);
     }
@@ -3355,6 +3359,7 @@
         modal.classList.toggle('has-input', !!input);
 
         const cleanup = (val) => {
+          activeDialogCancel = null;
           inpEl.blur();
           modal.classList.remove('open', 'has-input');
           okBtn.onclick = null;
@@ -3365,6 +3370,7 @@
           resolve(val);
         };
 
+        activeDialogCancel = () => cleanup(null);
         okBtn.onclick = () => cleanup(input ? inpEl.value.trim() : true);
         cancelBtn.onclick = () => cleanup(null);
         closeX.onclick = () => cleanup(null);
@@ -5610,6 +5616,7 @@
         input.placeholder = deviceName ? `MAC for ${deviceName} (AA:BB:CC:DD:EE:FF)` : 'AA:BB:CC:DD:EE:FF';
 
         const done = (val) => {
+          activeMacCancel = null;
           modal.classList.remove('open');
           submitBtn.onclick = null;
           cancelBtn.onclick = null;
@@ -5618,6 +5625,7 @@
           resolve(val);
         };
 
+        activeMacCancel = () => done(null);
         submitBtn.onclick = () => {
           const normalized = normalizeMacAddress(input.value);
           if (!normalized) {
@@ -10510,6 +10518,9 @@
         return;
       }
       u.settings.inspectionEnabled = !u.settings.inspectionEnabled;
+      if (!u.settings.inspectionEnabled && timerState.phase === 'INSPECTING') {
+        cancelInspection(true);
+      }
       saveState();
       applySettingsToApp();
     };
@@ -10635,26 +10646,41 @@
     // Session CRUD
     document.getElementById('session-select').onchange = (e) => {
       getActiveUser().activeSessionId = e.target.value;
+      if (timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       renderAllStatsAndSolves();
       updateTimerUI();
     };
 
     document.getElementById('btn-new-session').onclick = async () => {
-      const name = await showDialog({ title: 'New Session', message: 'Enter a name for the new session:', input: true, placeholder: 'e.g. OH 3×3', okText: 'Create' });
+      const name = await showDialog({
+        title: 'New Session',
+        message: 'Enter a name for the new session:',
+        input: true,
+        placeholder: 'e.g. 3×3 Practice',
+        okText: 'Create'
+      });
       if (!name) return;
       const u = getActiveUser();
       const s = { id: uid('ses'), name, createdAt: Date.now(), solves: [] };
       u.sessions.push(s);
       u.activeSessionId = s.id;
+      if (timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       renderAllStatsAndSolves();
       updateTimerUI();
+      showToast(`Created session "${name}"`, 'success');
     };
 
     document.getElementById('btn-rename-session').onclick = async () => {
       const s = getActiveSession();
-      const name = await showDialog({ title: 'Rename Session', message: 'Enter a new session name:', input: true, defaultValue: s.name, okText: 'Save' });
+      const name = await showDialog({
+        title: 'Rename Session',
+        message: 'Enter new session name:',
+        input: true,
+        defaultValue: s.name,
+        okText: 'Save'
+      });
       if (!name) return;
       s.name = name;
       saveState();
@@ -10668,25 +10694,37 @@
         return;
       }
       const s = getActiveSession();
-      const ok = await showDialog({ title: 'Delete Session', message: `Delete "${s.name}" and all ${s.solves.length} solves inside it?`, okText: 'Delete', danger: true });
+      const ok = await showDialog({
+        title: 'Delete Session',
+        message: `Delete session "${s.name}" and all ${s.solves.length} solves?`,
+        okText: 'Delete',
+        danger: true
+      });
       if (!ok) return;
       if (replayState.active && s.solves.some(x => x.id === replayState.solve?.id)) {
         exitReplay();
       }
       u.sessions = u.sessions.filter(x => x.id !== s.id);
       u.activeSessionId = u.sessions[0].id;
-      const nextSes = getActiveSession();
-      timerState.lastSolveId = nextSes.solves.length ? nextSes.solves[nextSes.solves.length - 1].id : null;
-      if (!nextSes.solves.length && timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
+      if (timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       renderAllStatsAndSolves();
       updateTimerUI();
+      showToast(`Deleted session "${s.name}"`, 'info');
     };
 
     document.getElementById('btn-clear-session').onclick = async () => {
       const s = getActiveSession();
-      if (!s.solves.length) return;
-      const ok = await showDialog({ title: 'Clear Session', message: `Clear all ${s.solves.length} solves from "${s.name}"?`, okText: 'Clear All', danger: true });
+      if (!s.solves.length) {
+        showToast('Session is already empty', 'info');
+        return;
+      }
+      const ok = await showDialog({
+        title: 'Clear Session Solves',
+        message: `Permanently delete all ${s.solves.length} solves in "${s.name}"?`,
+        okText: 'Clear All',
+        danger: true
+      });
       if (!ok) return;
       if (replayState.active && s.solves.some(x => x.id === replayState.solve?.id)) {
         exitReplay();
@@ -10697,6 +10735,7 @@
       saveState();
       renderAllStatsAndSolves();
       updateTimerUI();
+      showToast(`Cleared "${s.name}"`, 'info');
     };
 
     // Solve Details Modal Actions
@@ -10745,6 +10784,7 @@
     // Settings Modal Controls
     document.getElementById('settings-profile-select').onchange = (e) => {
       appState.activeUserId = e.target.value;
+      if (timerState.phase === 'SOLVED') timerState.phase = 'IDLE';
       saveState();
       statsModeTab = getActiveTimerModeKey();
       applySettingsToApp();
@@ -10816,10 +10856,21 @@
       if (document.getElementById('modal-favorites')?.classList.contains('open')) {
         renderFavoritesModal();
       }
-      if (document.getElementById('modal-top100')?.classList.contains('open')) {
-        renderTop100();
-      }
     }
+
+    document.getElementById('set-hide-timer-switch').onclick = () => {
+      const u = getActiveUser();
+      u.settings.hideTimerWhileSolving = !u.settings.hideTimerWhileSolving;
+      saveState();
+      applySettingsToApp();
+    };
+
+    document.getElementById('set-audio-switch').onclick = () => {
+      const u = getActiveUser();
+      u.settings.audioEnabled = !u.settings.audioEnabled;
+      saveState();
+      applySettingsToApp();
+    };
 
     document.getElementById('set-replay-top').onchange = (e) => {
       getActiveUser().settings.replayTopFace = e.target.value;
@@ -10830,37 +10881,17 @@
     document.getElementById('set-bld-u').onchange = (e) => {
       const s = getActiveUser().settings;
       s.bldTopColor = e.target.value;
-      const valid = getValid3BLDOrientation(s);
-      s.bldTopColor = valid.topColor;
-      s.bldFrontColor = valid.frontColor;
-      saveState();
       sync3BLDOrientationControls();
+      saveState();
       refreshMoveNormalizationViews();
     };
 
     document.getElementById('set-bld-f').onchange = (e) => {
       const s = getActiveUser().settings;
       s.bldFrontColor = e.target.value;
-      const valid = getValid3BLDOrientation(s);
-      s.bldTopColor = valid.topColor;
-      s.bldFrontColor = valid.frontColor;
-      saveState();
       sync3BLDOrientationControls();
+      saveState();
       refreshMoveNormalizationViews();
-    };
-
-    document.getElementById('set-audio-switch').onclick = () => {
-      const u = getActiveUser();
-      u.settings.audioEnabled = !u.settings.audioEnabled;
-      saveState();
-      applySettingsToApp();
-    };
-
-    document.getElementById('set-hide-timer-switch').onclick = () => {
-      const u = getActiveUser();
-      u.settings.hideTimerWhileSolving = !u.settings.hideTimerWhileSolving;
-      saveState();
-      applySettingsToApp();
     };
 
     document.getElementById('set-flick-range').oninput = (e) => {
@@ -10871,27 +10902,30 @@
       refreshMoveNormalizationViews();
     };
 
-    const bindSliceToggle = (id, key) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
+    document.querySelectorAll('#slice-detect-toggles button').forEach(btn => {
       btn.onclick = () => {
         const s = getActiveUser().settings;
-        const cur = key === 'detectMSlices' ? s[key] !== false : !!s[key];
-        s[key] = !cur;
-        saveState();
+        const sl = btn.dataset.slice;
+        if (sl === 'M') s.detectMSlices = !(s.detectMSlices !== false);
+        else if (sl === 'E') s.detectESlices = !s.detectESlices;
+        else if (sl === 'S') s.detectSSlices = !s.detectSSlices;
         syncSliceDetectControls();
+        saveState();
         refreshMoveNormalizationViews();
       };
-    };
-    bindSliceToggle('btn-slice-m', 'detectMSlices');
-    bindSliceToggle('btn-slice-e', 'detectESlices');
-    bindSliceToggle('btn-slice-s', 'detectSSlices');
+    });
 
     document.getElementById('btn-reset-layout').onclick = resetDesktopLayout;
-
     document.getElementById('btn-export-json').onclick = exportBackupJSON;
     document.getElementById('btn-export-csv').onclick = exportSessionCSV;
-    document.getElementById('btn-import-json').onclick = () => document.getElementById('import-json-file').click();
+    document.getElementById('btn-check-update').onclick = () => checkGitHubUpdate(true);
+
+    document.getElementById('btn-import-json').onclick = () => {
+      const inp = document.getElementById('import-json-file');
+      inp.value = '';
+      inp.click();
+    };
+
     document.getElementById('import-json-file').onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -10899,43 +10933,40 @@
         const text = await file.text();
         const normalized = normalizeAppState(JSON.parse(text));
         if (!normalized) {
-          throw new Error('Invalid backup format');
+          showToast('Invalid Smart Cube backup file', 'error');
+          return;
         }
+        const ok = await showDialog({
+          title: 'Restore JSON Backup',
+          message: `Replace current local data with backup containing ${normalized.users.length} profile(s)?`,
+          okText: 'Restore',
+          danger: true
+        });
+        if (!ok) return;
         if (replayState.active) exitReplay();
         appState = normalized;
-        statsModeTab = getActiveTimerModeKey();
         saveState();
+        statsModeTab = getActiveTimerModeKey();
         applySettingsToApp();
         renderAllStatsAndSolves();
         renderSavedCubes();
         showToast('Backup restored successfully', 'success');
-      } catch {
-        showToast('Invalid JSON backup file', 'error');
+      } catch (err) {
+        console.error('Import JSON error:', err);
+        showToast('Failed to parse backup JSON', 'error');
       }
-      e.target.value = '';
     };
-
-    document.getElementById('btn-check-update').onclick = () => checkGitHubUpdate(true);
 
     // Modal close buttons & backdrop clicks
     document.querySelectorAll('[data-close-modal]').forEach(btn => {
       btn.onclick = () => closeModal(btn.dataset.closeModal);
     });
+
     document.querySelectorAll('.modal-backdrop').forEach(bd => {
-      bd.onclick = (e) => {
-        if (e.target === bd && bd.id !== 'modal-mac' && bd.id !== 'modal-dialog') {
-          bd.classList.remove('open');
-        }
-      };
-      const bodyEl = bd.querySelector('.modal-body');
-      if (bodyEl) {
-        // Reset any hidden page offset after native iOS <select> picker or keyboard closes
-        bodyEl.addEventListener('blur', (e) => {
-          if (e.target && ['SELECT', 'INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
-            if (window.scrollY !== 0) window.scrollTo(0, 0);
-          }
-        }, true);
-      }
+      if (bd.id === 'modal-dialog' || bd.id === 'modal-mac') return;
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) closeModal(bd.id);
+      });
     });
 
     // Mobile tab navigation
@@ -10943,10 +10974,35 @@
       btn.onclick = () => setMobileTab(btn.dataset.tabTarget);
     });
 
+    // Prevent mouse clicks on workspace buttons/switches from trapping Spacebar focus
+    document.getElementById('app-shell').addEventListener('click', (e) => {
+      if (e.detail === 0) return; // Keep keyboard navigation focus intact
+      const ctrl = e.target.closest('button, [role="switch"]');
+      if (ctrl && typeof ctrl.blur === 'function') {
+        ctrl.blur();
+      }
+    });
+
     // Keyboard accessibility for custom ARIA switches
     document.querySelectorAll('[role="switch"]').forEach(sw => {
       sw.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.stopPropagation();
+          sw.click();
+          return;
+        }
+        if (e.code === 'Space') {
+          // Never hijack Spacebar from 3BLD timer or Replay controls outside modals
+          const inModal = !!sw.closest('.modal-backdrop');
+          if (!inModal && (getActiveUser().settings.is3BLDMode || replayState.active)) {
+            sw.blur();
+            return;
+          }
           e.preventDefault();
           e.stopPropagation();
           sw.click();
@@ -10979,6 +11035,7 @@
       if (e.code === 'Space') {
         if (replayState.active) {
           e.preventDefault();
+          if (e.repeat) return;
           toggleReplayPlay();
           return;
         }
@@ -10995,7 +11052,7 @@
         }
       }
 
-      if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') return;
+      if (['SOLVING', 'MEMORIZING', 'INSPECTING', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase)) return;
 
       if (replayState.active) {
         if (e.key === 'ArrowLeft') {
@@ -11028,6 +11085,14 @@
       if (timerState.bldHoldActive) {
         e.preventDefault();
         release3BLDHold();
+      }
+    });
+
+    // Release stuck 3BLD hold state if the window loses focus before Space is released
+    window.addEventListener('blur', () => {
+      timerState.spaceConsumedByStop = false;
+      if (timerState.bldHoldActive) {
+        cancel3BLDHold(true);
       }
     });
 
