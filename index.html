@@ -110,229 +110,15 @@
       align-items: center;
       gap: 9px;
       min-width: 0;
-    }
-
-    .brand-icon {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
-      border: 1px solid var(--border-strong);
-      background: #0d1320;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 2px;
-      padding: 4px;
       flex-shrink: 0;
-      cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
-
-    .brand-icon:hover {
-      border-color: var(--accent-border);
-      background: #131c2e;
-      transform: scale(1.06);
-    }
-
-    .brand-icon:active {
-      transform: scale(0.96);
-    }
-
-    .brand-icon:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .brand-icon span {
-      border-radius: 2px;
-      display: block;
-    }
-
-    .brand-title {
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-    }
-
-    .version-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      padding: 2px 6px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
     .header-actions {
       display: flex;
       align-items: center;
       gap: 7px;
+      min-width: 0;
+      flex: 0 1 auto;
       overflow-x: auto;
-    }
-
-    /* Landscape-only view switcher button in header */
-    #btn-landscape-tab {
-      display: none;
-    }
-
-    /* Flat 2D Buttons & Pills */
-    .btn {
-      appearance: none;
-      -webkit-appearance: none;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      background-image: none;
-      box-shadow: none;
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 12px;
-      font-weight: 500;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: var(--radius-sm);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-      user-select: none;
-    }
-
-    .btn:hover { background: var(--bg-hover); border-color: var(--border-strong); }
-    .btn:active { background: #1e2a40; }
-    .btn:focus { outline: none; }
-    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .seg-btn:focus,
-    .switch-pill:focus,
-    .switch-track:focus { outline: none; }
-    .seg-btn:focus-visible,
-    .switch-pill:focus-visible,
-    .switch-track:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-
-    .btn-icon { width: 32px; padding: 0; }
-    .btn-sm { height: 27px; padding: 0 8px; font-size: 11.5px; }
-    .btn-pill { border-radius: 999px; padding: 0 11px; }
-
-    .btn-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-    .btn-accent:hover { background: rgba(56, 189, 248, 0.22); border-color: var(--accent); }
-
-    .btn-green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
-    .btn-green:hover { background: rgba(34, 197, 94, 0.22); border-color: var(--green); }
-
-    .btn-amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
-    .btn-amber:hover { background: rgba(245, 158, 11, 0.22); border-color: var(--amber); }
-
-    .btn-indigo { background: var(--indigo-soft); border-color: var(--indigo-border); color: var(--indigo); }
-    .btn-indigo:hover { background: rgba(129, 140, 248, 0.22); border-color: var(--indigo); }
-
-    .btn-red { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
-    .btn-red:hover { background: rgba(239, 68, 68, 0.22); border-color: var(--red); }
-
-    .btn-rose { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
-    .btn-rose:hover { background: rgba(244, 63, 94, 0.22); border-color: var(--rose); }
-
-    #header-fav-count:empty { display: none; }
-
-    .btn-violet { background: var(--violet-soft); border-color: var(--violet-border); color: var(--violet); }
-    .btn-violet:hover { background: rgba(168, 85, 247, 0.22); border-color: var(--violet); }
-
-    .btn-update {
-      background: #22c55e;
-      border-color: #4ade80;
-      color: #052e16;
-      font-weight: 700;
-    }
-    .btn-update:hover {
-      background: #4ade80;
-      border-color: #86efac;
-      color: #052e16;
-    }
-    .btn-update:active {
-      background: #16a34a;
-      border-color: #22c55e;
-      color: #052e16;
-    }
-
-    /* High-contrast neutral action button (e.g. Recenter 3D view) */
-    .btn-slate {
-      color: #f1f5f9;
-      background: rgba(148, 163, 184, 0.16);
-      border-color: rgba(203, 213, 225, 0.36);
-    }
-    .btn-slate:hover {
-      color: #ffffff;
-      background: rgba(148, 163, 184, 0.26);
-      border-color: rgba(226, 232, 240, 0.54);
-    }
-    .btn-slate:active {
-      background: rgba(148, 163, 184, 0.32);
-    }
-
-    .btn-heart {
-      color: #73849e;
-      background: transparent;
-      border-color: transparent;
-    }
-    .btn-heart.is-fav {
-      color: var(--rose);
-      background: transparent;
-      border-color: transparent;
-    }
-
-    /* High-contrast neutral trash button (turns red only on hover/focus/press) */
-    .btn-trash {
-      color: #e2e8f0;
-      background: rgba(148, 163, 184, 0.09);
-      border-color: rgba(203, 213, 225, 0.28);
-    }
-    .btn-trash:focus-visible,
-    .btn-trash:active {
-      color: #f87171;
-      background: var(--red-soft);
-      border-color: var(--red-border);
-    }
-
-    @media (hover: hover) {
-      .btn-trash:hover {
-        color: #f87171;
-        background: var(--red-soft);
-        border-color: var(--red-border);
-      }
-      .btn-heart:hover {
-        color: var(--rose);
-        background: rgba(244, 63, 94, 0.14);
-        border-color: transparent;
-      }
-    }
-
-    .avatar-dot {
-      width: 20px;
-      height: 20px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-      font-size: 10px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: var(--text-dim);
-      flex-shrink: 0;
     }
 
     .status-dot.connected { background: var(--green); }
@@ -2083,6 +1869,67 @@
         height: min(760px, calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom)));
       }
     }
+
+    @media (max-width: 680px) {
+      .header {
+        padding: 0 10px;
+        gap: 6px;
+      }
+      .brand-title,
+      .version-tag {
+        display: none;
+      }
+      .header-actions {
+        gap: 5px;
+      }
+      #btn-profile {
+        padding: 0 9px;
+        max-width: 84px;
+        overflow: hidden;
+      }
+      #header-username {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #btn-top100,
+      #btn-analytics {
+        width: 32px;
+        padding: 0;
+      }
+      #btn-top100 span,
+      #btn-analytics span,
+      #btn-favorites .fav-header-label {
+        display: none;
+      }
+      #btn-favorites {
+        min-width: 32px;
+        padding: 0 8px;
+        gap: 4px;
+      }
+      #btn-bluetooth {
+        padding: 0 9px;
+        gap: 5px;
+        font-size: 11.5px;
+      }
+      .top100-table-wrap {
+        display: none;
+      }
+      .top100-cards {
+        display: flex;
+      }
+      .cfop-overview {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-height: 500px) and (max-width: 960px) {
+      #btn-landscape-tab {
+        display: inline-flex;
+      }
+      .mobile-tabs {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2097,7 +1944,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.16</span>
+        <span class="version-tag" id="header-version">v1.6.17</span>
       </div>
 
       <div class="header-actions">
@@ -2943,7 +2790,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.16</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.17</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3017,7 +2864,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.16';
+    const APP_VERSION = 'v1.6.17';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
