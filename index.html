@@ -2188,7 +2188,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.18</span>
+        <span class="version-tag" id="header-version">v1.6.19</span>
       </div>
 
       <div class="header-actions">
@@ -2508,7 +2508,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">Gyro Stabilization</div>
-              <div class="setting-desc">Lock cube flat &amp; snap on ~90° X/Y/Z rotations (logs x/y/z in history)</div>
+              <div class="setting-desc">Lock cube flat &amp; snap on ~90° turns (counts y-axis cube rotations)</div>
             </div>
             <div class="segmented" id="bt-seg-gyro-mode">
               <button class="seg-btn active" data-gyro-mode="snap">90° Snap</button>
@@ -2912,7 +2912,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">Gyro Stabilization</div>
-              <div class="setting-desc">Keep cube level &amp; snap on ~90° X/Y/Z turns (adds x/y/z rotations to solve history)</div>
+              <div class="setting-desc">Keep cube level &amp; snap on ~90° turns (counts y-axis cube rotations in Cross &amp; F2L)</div>
             </div>
             <div class="segmented" id="seg-gyro-mode">
               <button class="seg-btn active" data-gyro-mode="snap">90° Snap</button>
@@ -3034,7 +3034,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.18</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.19</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3108,7 +3108,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.18';
+    const APP_VERSION = 'v1.6.19';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -7241,8 +7241,10 @@
       for (let i = 0; i < replayState.steps.length; i++) {
         const isRot = !!replayState.steps[i].isRotation;
         if (isRot) {
-          totalRot++;
-          if (i < replayState.currentIndex) doneRot++;
+          if (isYRotation(replayState.steps[i].move)) {
+            totalRot++;
+            if (i < replayState.currentIndex) doneRot++;
+          }
         } else {
           totalFace++;
           if (i < replayState.currentIndex) doneFace++;
@@ -7450,6 +7452,14 @@
     }
 
     /**
+     * In speedcubing, cube rotations are strictly y-axis rotations (y, y', y2)
+     * around the axis between the solved cross face and its opposite U face.
+     */
+    function isYRotation(tok) {
+      return /^y(['2])?$/.test(String(tok || ''));
+    }
+
+    /**
      * Unified timeline builder: maps raw physical moves into the user's holding orientation,
      * applies double-flick & enabled slice normalization, and when recorded Gyro is present
      * (and 90° stabilization is enabled) extracts discrete 90°/180° cube rotations (x/y/z)
@@ -7620,7 +7630,7 @@
                   coreQuatBefore: qBefore,
                   coreQuatAfter: trackedUserQuat.clone()
                 });
-                rotationCount++;
+                if (isYRotation(tok)) rotationCount++;
               }
             }
           }
@@ -7841,17 +7851,49 @@
       return tl.items.filter(item => !item.isRotation);
     }
 
+    const solveSummaryCache = new WeakMap();
+
+    function getSolveSummaryCacheKey(solve, settings) {
+      const s = settings || getActiveUser().settings;
+      const rawLen = Array.isArray(solve?.moves) ? solve.moves.length : 0;
+      const gyroLen = Array.isArray(solve?.gyro) ? solve.gyro.length : 0;
+      return `${s.doubleFlickWindowMs || 160}|${s.detectMSlices !== false ? 1 : 0}${s.detectESlices ? 1 : 0}${s.detectSSlices ? 1 : 0}|${s.gyroStabilized !== false ? 1 : 0}|${s.replayTopFace || 'yellow'}|${s.bldTopColor || 'yellow'}|${s.bldFrontColor || 'red'}|${rawLen}|${gyroLen}|${solve?.is3BLD ? 1 : 0}`;
+    }
+
     function getSolveMoveAndRotSummary(solve, settings = null) {
       const rawMoves = Array.isArray(solve?.moves) ? solve.moves : [];
       if (!rawMoves.length) return { moves: 0, rotations: 0, usedGyro: false };
       const s = settings || getActiveUser().settings;
-      const allowGyro = s.gyroStabilized !== false;
-      const tl = buildOrientedSolveTimeline(solve, s, null, allowGyro);
-      return {
-        moves: tl.faceMoveCount,
-        rotations: tl.rotationCount,
-        usedGyro: tl.usedGyro
-      };
+      const cacheKey = getSolveSummaryCacheKey(solve, s);
+      const cached = solveSummaryCache.get(solve);
+      if (cached && cached.key === cacheKey) {
+        return cached.value;
+      }
+
+      let value;
+      // For 3x3 solves with startFacelets, derive rotation count from CFOP analysis
+      // so the y-axis matches the solved cross and OLL/PLL rotations are excluded.
+      if (!solve.is3BLD && solve.startFacelets) {
+        const cfop = analyzeSolveCFOP(solve);
+        if (cfop) {
+          value = {
+            moves: cfop.totalMoves,
+            rotations: cfop.totalRotations,
+            usedGyro: cfop.usedGyro
+          };
+        }
+      }
+      if (!value) {
+        const allowGyro = s.gyroStabilized !== false;
+        const tl = buildOrientedSolveTimeline(solve, s, null, allowGyro);
+        value = {
+          moves: tl.faceMoveCount,
+          rotations: tl.rotationCount,
+          usedGyro: tl.usedGyro
+        };
+      }
+      solveSummaryCache.set(solve, { key: cacheKey, value });
+      return value;
     }
 
     function getSolveTps(solve, settings = null) {
@@ -8149,7 +8191,8 @@
       if (bldType === 'corners' || bldType === 'edges') {
         const isCorners = bldType === 'corners';
         const estTargets = isCorners ? countOPCornerTargets(faceMovesOnly) : countM2EdgeTargets(faceMovesOnly);
-        const rotCount = norm.length - faceMovesOnly.length;
+        const displayItems = norm.filter(x => !x.isRotation || isYRotation(x.move));
+        const rotCount = displayItems.length - faceMovesOnly.length;
 
         const phases = [
           {
@@ -8161,7 +8204,7 @@
             key: bldType,
             label: isCorners ? 'Corners (OP)' : 'Edges (M2)',
             color: isCorners ? '#818cf8' : '#14b8a6',
-            moves: norm.map(x => x.move),
+            moves: displayItems.map(x => x.move),
             moveCount: faceMovesOnly.length,
             rotCount,
             timeMs: execMs,
@@ -8185,7 +8228,7 @@
           totalPauseMs,
           flowIndex,
           totalMoves: faceMovesOnly.length,
-          totalRotations: timeline.rotationCount,
+          totalRotations: rotCount,
           usedGyro: timeline.usedGyro,
           execTps
         };
@@ -8245,7 +8288,8 @@
       const calcSliceStats = (slice, prevT, endOverride = null) => {
         if (!slice.length) return { moves: [], moveCount: 0, rotCount: 0, timeMs: 0, tps: 0, pauseMs: 0 };
         const faceItems = slice.filter(x => !x.isRotation);
-        const rotCount = slice.length - faceItems.length;
+        const displayItems = slice.filter(x => !x.isRotation || isYRotation(x.move));
+        const rotCount = displayItems.length - faceItems.length;
         let pauseMs = 0;
         for (let i = 1; i < faceItems.length; i++) {
           const gap = Math.max(0, faceItems[i].startT - faceItems[i - 1].t);
@@ -8255,7 +8299,7 @@
         const timeMs = Math.max(0, endT - prevT);
         const moveCount = faceItems.length;
         const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
-        return { moves: slice.map(x => x.move), moveCount, rotCount, timeMs, tps, pauseMs };
+        return { moves: displayItems.map(x => x.move), moveCount, rotCount, timeMs, tps, pauseMs };
       };
 
       const edgesFirstFlag = order.startsWith('Edges');
@@ -8414,7 +8458,10 @@
       const phases = CFOP_PHASE_META.map((meta, idx) => {
         const sliceItems = normSlices[idx];
         const faceItems = sliceItems.filter(x => !x.isRotation);
-        const rotCount = sliceItems.length - faceItems.length;
+        // Only count y-axis cube rotations in Cross (0) and F2L (1); OLL (2) & PLL (3) rotations belong to algorithms
+        const countCubeRots = idx === 0 || idx === 1;
+        const displayItems = sliceItems.filter(x => !x.isRotation || (countCubeRots && isYRotation(x.move)));
+        const rotCount = countCubeRots ? (displayItems.length - faceItems.length) : 0;
         const isLast = idx === 3;
         const endTime = isLast
           ? totalTimeMs
@@ -8438,7 +8485,7 @@
         const tps = phaseTimeMs > 0 ? moveCount / (phaseTimeMs / 1000) : 0;
         return {
           ...meta,
-          moves: sliceItems.map(m => m.move),
+          moves: displayItems.map(m => m.move),
           moveCount,
           rotCount,
           timeMs: phaseTimeMs,
@@ -8457,7 +8504,7 @@
         totalPauseMs,
         flowIndex,
         totalMoves: allFaceMoves.length,
-        totalRotations: timeline.rotationCount,
+        totalRotations: phases[0].rotCount + phases[1].rotCount,
         usedGyro: timeline.usedGyro,
         avgTps: allFaceMoves.length / Math.max(0.01, totalTimeMs / 1000)
       };
@@ -8523,28 +8570,14 @@
 
       const updateDetailRotIndicators = (analysisObj) => {
         if (analysisObj && analysisObj.usedGyro) {
-          let rx = 0, ry = 0, rz = 0;
-          for (const ph of (analysisObj.phases || [])) {
-            for (const tok of (ph.moves || [])) {
-              if (tok[0] === 'x') rx++;
-              else if (tok[0] === 'y') ry++;
-              else if (tok[0] === 'z') rz++;
-            }
-          }
           const total = analysisObj.totalRotations || 0;
           if (rotBadge) {
             rotBadge.style.display = 'inline-flex';
-            rotBadge.textContent = `${total} rot`;
+            rotBadge.textContent = `${total} y-rot`;
           }
           if (rotSubEl) {
-            const parts = [];
-            if (ry) parts.push(`${ry}y`);
-            if (rx) parts.push(`${rx}x`);
-            if (rz) parts.push(`${rz}z`);
             rotSubEl.style.display = 'block';
-            rotSubEl.textContent = total === 0
-              ? '0 rotations'
-              : `${total} rot${parts.length ? ` (${parts.join(' · ')})` : ''}`;
+            rotSubEl.textContent = total === 0 ? '0 y-rotations' : `${total} y-rot`;
           }
         } else {
           if (rotBadge) rotBadge.style.display = 'none';
@@ -9341,7 +9374,10 @@
         const timeMs = analyzed.reduce((a, r) => a + r.phases[pIdx].timeMs, 0) / cnt;
         const moveCount = analyzed.reduce((a, r) => a + r.phases[pIdx].moveCount, 0) / cnt;
         const pauseMs = analyzed.reduce((a, r) => a + r.phases[pIdx].pauseMs, 0) / cnt;
-        const rotAvg = gCnt > 0 ? gyroCfop.reduce((a, r) => a + (r.phases[pIdx].rotCount || 0), 0) / gCnt : null;
+        // OLL (2) & PLL (3) rotations belong to algorithms and are excluded from cube rotation stats
+        const rotAvg = (gCnt > 0 && pIdx < 2)
+          ? gyroCfop.reduce((a, r) => a + (r.phases[pIdx].rotCount || 0), 0) / gCnt
+          : null;
         const tps = timeMs > 0 ? moveCount / (timeMs / 1000) : 0;
         const pct = avgTotalTime > 0 ? (timeMs / avgTotalTime) * 100 : 0;
         return { ...meta, timeMs, moveCount, rotAvg, pauseMs, tps, pct };
