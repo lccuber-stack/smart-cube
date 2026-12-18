@@ -2314,7 +2314,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.6</span>
+        <span class="version-tag" id="header-version">v1.6.7</span>
       </div>
 
       <div class="header-actions">
@@ -3160,7 +3160,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.6</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.7</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3234,7 +3234,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.6';
+    const APP_VERSION = 'v1.6.7';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -11033,6 +11033,7 @@
       open: false,
       fallbackTimer: null,
       loadTimeout: null,
+      resetTimer: null,
       loadedFile: '',
       triedDesktopFallback: false
     };
@@ -11062,58 +11063,9 @@
         clearTimeout(eggState.loadTimeout);
         eggState.loadTimeout = null;
       }
-    }
-
-    function setEggLoading(show) {
-      const el = document.getElementById('egg-loading');
-      if (el) el.classList.toggle('active', !!show);
-    }
-
-    function showEggFallback(reasonText = '') {
-      clearEggTimers();
-      setEggLoading(false);
-      const video = document.getElementById('egg-video');
-      const fb = document.getElementById('egg-fallback');
-      const reasonEl = document.getElementById('egg-fallback-reason');
-      if (video) video.style.display = 'none';
-      if (reasonEl && reasonText) {
-        reasonEl.textContent = reasonText;
-      }
-      if (fb) fb.classList.add('active');
-      eggState.fallbackTimer = setTimeout(() => closeEasterEgg(), 4000);
-    }
-
-    function startEggPlayback(video) {
-      if (!eggState.open || !video) return;
-      try {
-        if (video.readyState >= 1) {
-          video.currentTime = 0;
-        }
-      } catch {}
-
-      video.muted = false;
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === 'function') {
-        playPromise.catch((err) => {
-          if (!eggState.open) return;
-          if (err && err.name === 'AbortError') {
-            // Source is still initializing; retry once metadata/frame is ready
-            video.addEventListener('canplay', () => {
-              if (eggState.open) startEggPlayback(video);
-            }, { once: true });
-            return;
-          }
-          // Retry muted if browser autoplay policy blocked audio
-          video.muted = true;
-          const mutedPromise = video.play();
-          if (mutedPromise && typeof mutedPromise.catch === 'function') {
-            mutedPromise.catch(() => {
-              if (eggState.open && !tryEggDesktopFallback()) {
-                showEggFallback(`Could not play "${eggState.loadedFile}". Make sure the file is uploaded next to index.html.`);
-              }
-            });
-          }
-        });
+      if (eggState.resetTimer) {
+        clearTimeout(eggState.resetTimer);
+        eggState.resetTimer = null;
       }
     }
 
@@ -11200,10 +11152,17 @@
       if (video) {
         try {
           video.pause();
-          if (video.readyState >= 1) {
-            video.currentTime = 0;
-          }
         } catch {}
+        // Keep the last frame visible until the 0.22s fade-out completes
+        eggState.resetTimer = setTimeout(() => {
+          eggState.resetTimer = null;
+          if (eggState.open) return;
+          try {
+            if (video.readyState >= 1) {
+              video.currentTime = 0;
+            }
+          } catch {}
+        }, 260);
       }
     }
 
