@@ -2376,7 +2376,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.14</span>
+        <span class="version-tag" id="header-version">v1.6.15</span>
       </div>
 
       <div class="header-actions">
@@ -3222,7 +3222,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.14</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.15</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3296,7 +3296,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.14';
+    const APP_VERSION = 'v1.6.15';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -11179,8 +11179,8 @@
     function startEggPlayback(video) {
       if (!video || !eggState.open) return;
       try {
-        video.pause();
         if (video.readyState >= 1) {
+          video.pause();
           video.currentTime = 0;
         }
         video.muted = false;
@@ -11217,6 +11217,7 @@
       eggState.loadedFile = EGG_VIDEO_DESKTOP;
       if (card) card.classList.remove('is-phone');
       video.src = resolveEggVideoUrl(EGG_VIDEO_DESKTOP);
+      video.load();
       startEggPlayback(video);
       return true;
     }
@@ -11256,7 +11257,15 @@
       eggState.triedDesktopFallback = false;
       if (fb) fb.classList.remove('active');
       video.style.display = 'block';
-      setEggLoading(video.readyState < 2);
+
+      const needsReload =
+        eggState.loadedFile !== fileName ||
+        !video.src ||
+        !!video.error ||
+        video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE ||
+        video.readyState === 0;
+
+      setEggLoading(needsReload || video.readyState < 2);
       backdrop.classList.add('open');
 
       // Safety timeout so it never hangs silently on a dark box
@@ -11266,12 +11275,13 @@
             showEggFallback(`Video "${eggState.loadedFile}" timed out or was not found next to index.html.`);
           }
         }
-      }, 6000);
+      }, 10000);
 
       try {
-        if (eggState.loadedFile !== fileName || !video.src) {
+        if (needsReload) {
           eggState.loadedFile = fileName;
           video.src = targetUrl;
+          video.load();
         }
         startEggPlayback(video);
       } catch {
@@ -11322,11 +11332,21 @@
         setEggLoading(false);
       });
       eggVideoEl.addEventListener('canplay', () => {
-        if (eggState.open) setEggLoading(false);
+        if (eggState.open) {
+          if (eggState.loadTimeout) {
+            clearTimeout(eggState.loadTimeout);
+            eggState.loadTimeout = null;
+          }
+          setEggLoading(false);
+        }
       });
       eggVideoEl.addEventListener('ended', () => closeEasterEgg());
       eggVideoEl.addEventListener('error', () => {
-        if (!eggState.open) return;
+        if (!eggState.open) {
+          // Clear cached filename so the next click forces a fresh reload
+          eggState.loadedFile = '';
+          return;
+        }
         if (!tryEggDesktopFallback()) {
           showEggFallback(`Could not load "${eggState.loadedFile}". Check that the exact filename is uploaded next to index.html.`);
         }
