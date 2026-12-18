@@ -2314,7 +2314,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.6.7</span>
+        <span class="version-tag" id="header-version">v1.6.8</span>
       </div>
 
       <div class="header-actions">
@@ -3160,7 +3160,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.7</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.6.8</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -3234,7 +3234,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.6.7';
+    const APP_VERSION = 'v1.6.8';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -11066,6 +11066,59 @@
       if (eggState.resetTimer) {
         clearTimeout(eggState.resetTimer);
         eggState.resetTimer = null;
+      }
+    }
+
+    function setEggLoading(active) {
+      const loadingEl = document.getElementById('egg-loading');
+      if (loadingEl) loadingEl.classList.toggle('active', !!active);
+    }
+
+    function showEggFallback(reason = '') {
+      const video = document.getElementById('egg-video');
+      const fb = document.getElementById('egg-fallback');
+      const reasonEl = document.getElementById('egg-fallback-reason');
+      clearEggTimers();
+      setEggLoading(false);
+      if (video) {
+        try { video.pause(); } catch {}
+        video.style.display = 'none';
+      }
+      if (reason && reasonEl) {
+        reasonEl.textContent = reason;
+      }
+      if (fb) fb.classList.add('active');
+      eggState.fallbackTimer = setTimeout(() => closeEasterEgg(), 5000);
+    }
+
+    function startEggPlayback(video) {
+      if (!video || !eggState.open) return;
+      try {
+        video.pause();
+        if (video.readyState >= 1) {
+          video.currentTime = 0;
+        }
+        video.muted = false;
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            if (!eggState.open) return;
+            video.muted = true;
+            const mutedPromise = video.play();
+            if (mutedPromise && typeof mutedPromise.catch === 'function') {
+              mutedPromise.catch(() => {
+                if (!eggState.open) return;
+                if (!tryEggDesktopFallback()) {
+                  showEggFallback(`Could not play "${eggState.loadedFile}".`);
+                }
+              });
+            }
+          });
+        }
+      } catch {
+        if (!tryEggDesktopFallback()) {
+          showEggFallback(`Could not start "${eggState.loadedFile}".`);
+        }
       }
     }
 
