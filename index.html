@@ -1015,9 +1015,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
       font-size: 12px;
       color: var(--text-muted);
       font-family: var(--font-mono);
+    }
+
+    .mobile-only-btn {
+      display: none;
     }
 
     .sparkline-box {
@@ -2499,6 +2504,35 @@
       .app-shell[data-tab="stats"] .scramble-bar {
         display: none;
       }
+      .mobile-only-btn {
+        display: inline-flex;
+      }
+      .stats-card {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .stats-table th {
+        padding: 2px 4px 4px;
+      }
+      .stats-table td {
+        padding: 3px 4px;
+        font-size: 11.5px;
+      }
+      .stats-card:not(.show-trend) .sparkline-box {
+        display: none;
+      }
+      .stats-card.mobile-collapsed .stats-mode-tabs,
+      .stats-card.mobile-collapsed .stats-table,
+      .stats-card.mobile-collapsed .sparkline-box {
+        display: none;
+      }
+      .solves-header {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .solves-card {
+        min-height: 180px;
+      }
       .workspace {
         grid-template-columns: 1fr;
         padding: 8px 10px;
@@ -3209,7 +3243,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.3</button>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.4</button>
       </div>
 
       <div class="header-actions">
@@ -3394,7 +3428,7 @@
         <section class="card cube-card">
           <div class="cube-header">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="micro-label" id="cube-card-title">Live 3D Cube</span>
+              <span class="micro-label" id="cube-card-title">Live Cube</span>
               <span class="badge badge-indigo" id="replay-mode-badge" style="display:none;">Replay</span>
             </div>
             <div style="display:flex; align-items:center; gap:6px;">
@@ -3494,8 +3528,14 @@
           </table>
 
           <div class="stats-summary">
-            <span id="stat-count">Solves: 0</span>
-            <span id="stat-mean">Mean: -</span>
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;">
+              <span id="stat-count">Solves: 0</span>
+              <span id="stat-mean">Mean: -</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+              <button type="button" class="btn btn-sm mobile-only-btn" id="btn-mobile-toggle-trend" style="height:22px; padding:0 7px; font-size:10.5px;">Trend</button>
+              <button type="button" class="btn btn-sm mobile-only-btn" id="btn-mobile-toggle-stats" style="height:22px; padding:0 7px; font-size:10.5px;">Hide</button>
+            </div>
           </div>
 
           <div class="sparkline-box">
@@ -3611,7 +3651,7 @@
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <button class="btn btn-sm" id="btn-bt-sync">Sync Facelets</button>
-              <button class="btn btn-sm btn-accent" id="btn-bt-reset">Reset Cube Solved</button>
+              <button class="btn btn-sm btn-accent" id="btn-bt-reset">Reset Solved</button>
             </div>
           </div>
           <div class="setting-row">
@@ -4156,7 +4196,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.3</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.4</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4397,7 +4437,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.3';
+    const APP_VERSION = 'v1.8.4';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6414,6 +6454,8 @@
         this.cubies = [];
         this._geometries = [];
         this.stickerRefs = new Array(54);
+        this.blackedOut = false;
+        this.lastFacelets = SOLVED_FACELETS;
         this._initMaterials();
 
         this.animQueue = [];
@@ -6498,6 +6540,12 @@
           color: 0x0d1015,
           roughness: 0.62,
           metalness: 0.03
+        });
+
+        this.blackoutStickerMat = new THREE.MeshStandardMaterial({
+          color: 0x11151d,
+          roughness: 0.65,
+          metalness: 0.05
         });
 
         this.faceMatsClassic = {};
@@ -6651,15 +6699,31 @@
       }
 
       syncFromFacelets(faceletsStr) {
+        if (typeof faceletsStr === 'string' && faceletsStr.length === 54) {
+          this.lastFacelets = faceletsStr;
+        }
         const matMap = this.style === 'stickerless' ? this.faceMatsStickerless : this.faceMatsClassic;
         for (let i = 0; i < 54; i++) {
           const ref = this.stickerRefs[i];
-          const ch = faceletsStr[i];
-          if (ref && matMap[ch]) {
+          if (!ref) continue;
+          if (this.blackedOut) {
+            ref.tile.material = this.blackoutStickerMat;
+            if (ref.cap) ref.cap.material = this.blackoutStickerMat;
+            continue;
+          }
+          const ch = this.lastFacelets[i];
+          if (matMap[ch]) {
             ref.tile.material = matMap[ch];
             if (ref.cap) ref.cap.material = matMap[ch];
           }
         }
+      }
+
+      setBlackout(on) {
+        const next = !!on;
+        if (this.blackedOut === next) return;
+        this.blackedOut = next;
+        this.syncFromFacelets(this.lastFacelets);
       }
 
       enqueueAnim(animItem) {
@@ -7713,6 +7777,7 @@
         timerState.phase = 'BLD_READY';
         timerState.penalty = 'OK';
         updateTimerUI();
+        updateCubeStatusBadge();
       } else if (s.inspectionEnabled) {
         startInspection();
       } else {
@@ -8032,6 +8097,7 @@
 
       if (timerState.phase === 'MEMORIZING') {
         startSolve(move, true);
+        updateCubeStatusBadge();
         if (liveCube.isSolved()) {
           finishSolve();
         }
@@ -8067,7 +8133,20 @@
       trackScrambleMove(move);
     }
 
+    function is3BLDBlackoutActive() {
+      if (replayState.active || practiceState.active || raceState.active) return false;
+      if (!getActiveUser().settings.is3BLDMode) return false;
+      return ['BLD_READY', 'BLD_HOLDING', 'BLD_HOLD_READY', 'MEMORIZING'].includes(timerState.phase);
+    }
+
+    function sync3BLDBlackout() {
+      if (typeof cube3d !== 'undefined' && cube3d) {
+        cube3d.setBlackout(is3BLDBlackoutActive());
+      }
+    }
+
     function updateCubeStatusBadge() {
+      sync3BLDBlackout();
       const badge = document.getElementById('cube-state-badge');
       if (!badge) return;
       if (replayState.active) {
@@ -8076,12 +8155,18 @@
         badge.className = 'badge ' + (solved ? 'badge-green' : 'badge-indigo');
         return;
       }
+      if (is3BLDBlackoutActive()) {
+        badge.textContent = '3BLD HIDDEN';
+        badge.className = 'badge badge-violet';
+        return;
+      }
       const solved = liveCube.isSolved();
       badge.textContent = solved ? 'SOLVED' : 'SCRAMBLED';
       badge.className = 'badge ' + (solved ? 'badge-green' : 'badge-amber');
     }
 
     function updateTimerUI() {
+      sync3BLDBlackout();
       const statusEl = document.getElementById('timer-status');
       const dispEl = document.getElementById('timer-display');
       const metricsEl = document.getElementById('live-metrics');
@@ -8506,6 +8591,7 @@
       replayState.pageKey = '';
       replayState.renderedPageIdx = -1;
       replayState.engine.setFacelets(solve.startFacelets);
+      sync3BLDBlackout();
 
       const ori = getReplayOrientation(solve);
       cube3d.setPairOrientation(ori.topColor, ori.frontColor, false);
@@ -8566,7 +8652,7 @@
       cube3d.setPairOrientation(autoExitPair.topColor, autoExitPair.frontColor, false);
       cube3d.clearAnimationsAndSync(liveCube.toString(), new THREE.Quaternion());
 
-      document.getElementById('cube-card-title').textContent = 'Live 3D Cube';
+      document.getElementById('cube-card-title').textContent = 'Live Cube';
       document.getElementById('replay-mode-badge').style.display = 'none';
       document.getElementById('btn-exit-replay').style.display = 'none';
       document.getElementById('btn-reset-solved').style.display = 'inline-flex';
@@ -11980,6 +12066,25 @@
     document.querySelectorAll('.mobile-tabs .mobile-tab').forEach(btn => {
       btn.onclick = () => setMobileTab(btn.dataset.tabTarget);
     });
+    document.getElementById('btn-mobile-toggle-trend')?.addEventListener('click', (e) => {
+      const card = document.querySelector('.stats-card');
+      if (!card) return;
+      card.classList.remove('mobile-collapsed');
+      const hideBtn = document.getElementById('btn-mobile-toggle-stats');
+      if (hideBtn) hideBtn.textContent = 'Hide';
+      const open = card.classList.toggle('show-trend');
+      e.currentTarget.classList.toggle('btn-accent', open);
+    });
+    document.getElementById('btn-mobile-toggle-stats')?.addEventListener('click', (e) => {
+      const card = document.querySelector('.stats-card');
+      if (!card) return;
+      const collapsed = card.classList.toggle('mobile-collapsed');
+      e.currentTarget.textContent = collapsed ? 'Show' : 'Hide';
+      if (collapsed) {
+        card.classList.remove('show-trend');
+        document.getElementById('btn-mobile-toggle-trend')?.classList.remove('btn-accent');
+      }
+    });
     document.getElementById('btn-landscape-tab').onclick = () => {
       const cur = document.getElementById('workspace').dataset.tab || 'cube';
       setMobileTab(cur === 'cube' ? 'stats' : 'cube');
@@ -14271,6 +14376,7 @@
       practiceState.active = true;
       practiceState.tab = tab || 'cross';
       practiceState.yellowUpRecentered = false;
+      sync3BLDBlackout();
       document.getElementById('app-shell').dataset.view = 'practice';
       document.getElementById('btn-practice').classList.add('btn-accent');
       document.getElementById('btn-practice').classList.remove('btn-green');
@@ -15286,6 +15392,7 @@
       if (timerState.phase === 'SOLVING' || timerState.phase === 'MEMORIZING') stopTimerLoop();
 
       raceState.active = true;
+      sync3BLDBlackout();
       openModal('modal-scramble-race');
       applyRaceLayout();
 
@@ -15300,6 +15407,7 @@
       if (!raceState.active) return;
       stopRaceTimerLoop();
       raceState.active = false;
+      sync3BLDBlackout();
       closeModal('modal-scramble-race');
 
       const mainStage = document.getElementById('cube-stage');
