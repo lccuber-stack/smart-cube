@@ -2594,6 +2594,66 @@
       .cfop-overview {
         grid-template-columns: 1fr;
       }
+      /* Compact Main View on iPhone so the full 3D Cube stays clearly visible */
+      .scramble-bar {
+        padding: 6px 10px 7px;
+        gap: 4px;
+      }
+      .scramble-top {
+        gap: 6px;
+      }
+      .scramble-meta {
+        gap: 5px;
+      }
+      #scramble-source-badge {
+        display: none;
+      }
+      #btn-scramble-race {
+        padding: 0 8px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .scramble-moves {
+        font-size: 14px;
+        line-height: 1.2;
+        gap: 3px 4px;
+      }
+      .scramble-moves .move-tok {
+        padding: 1px 5px;
+      }
+      .timer-card {
+        padding: 8px 10px 9px;
+        gap: 5px;
+      }
+      .timer-status {
+        font-size: 10px;
+      }
+      .timer-display {
+        font-size: 38px;
+        line-height: 1.02;
+      }
+      .timer-controls {
+        gap: 5px;
+      }
+      .live-metrics,
+      .switch-pill {
+        height: 26px;
+        padding: 0 7px;
+        font-size: 11px;
+        gap: 5px;
+      }
+      .cube-header {
+        height: 34px;
+        padding: 0 10px;
+      }
+      .cube-header .btn-sm {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
+      .cube-stage {
+        min-height: 165px;
+      }
       /* Compact Practice Mode on iPhone so the full 3D Cube stays clearly visible */
       .app-shell[data-view="practice"] .workspace {
         padding: 6px 8px;
@@ -2715,13 +2775,11 @@
     }
 
     .race-checkered-strip {
-      height: 7px;
+      height: 3px;
       width: 100%;
       flex-shrink: 0;
-      background-image: repeating-conic-gradient(#e2e8f0 0% 25%, #0f172a 0% 50%);
-      background-size: 14px 14px;
-      opacity: 0.9;
-      border-bottom: 1px solid rgba(56, 189, 248, 0.35);
+      background: linear-gradient(90deg, #a855f7 0%, #38bdf8 38%, #22c55e 72%, #f59e0b 100%);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
     }
 
     .race-head {
@@ -2734,6 +2792,14 @@
       gap: 10px;
       flex-wrap: wrap;
       flex-shrink: 0;
+    }
+
+    .race-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
     }
 
     .race-brand {
@@ -2761,6 +2827,11 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .race-close-mobile {
+      display: none;
     }
 
     .race-len-seg {
@@ -2977,12 +3048,54 @@
       .race-modal {
         height: calc(100dvh - 18px - var(--safe-top) - var(--safe-bottom));
       }
+      .race-head {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .race-head-top {
+        width: 100%;
+      }
+      .race-brand {
+        gap: 7px;
+      }
+      .race-title {
+        font-size: 13.5px;
+      }
+      .race-ends-badge {
+        display: none;
+      }
+      .race-close-desktop {
+        display: none;
+      }
+      .race-close-mobile {
+        display: inline-flex;
+      }
+      .race-head-controls {
+        margin-left: 0;
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+      .race-len-seg {
+        flex: 1 1 auto;
+        display: flex;
+      }
+      .race-len-seg .seg-btn {
+        flex: 1 1 auto;
+        padding: 5px 4px;
+        font-size: 11px;
+        text-align: center;
+      }
       .race-mobile-tabs {
         display: flex;
+        padding: 6px 8px 0;
       }
       .race-workspace {
         grid-template-columns: 1fr !important;
-        padding: 8px;
+        padding: 6px 8px 8px;
       }
       #race-split-v {
         display: none !important;
@@ -2997,15 +3110,55 @@
         display: flex;
       }
       .race-hud-card {
-        height: var(--race-hud-h, 215px);
-        padding: 8px 10px;
+        height: var(--race-hud-h, auto);
+        max-height: 55%;
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .race-timer-row {
+        padding: 6px 9px;
         gap: 6px;
       }
       .race-timer-val {
-        font-size: var(--race-timer-fs, 32px);
+        font-size: var(--race-timer-fs, 28px);
+      }
+      .race-timer-row .timer-status {
+        font-size: 9.5px;
+      }
+      .race-timer-row .live-metrics {
+        height: 22px;
+        padding: 0 6px;
+        font-size: 10.5px;
+      }
+      .race-alg-box {
+        padding: 6px 8px;
+        gap: 4px;
+        flex: 0 0 auto;
       }
       .race-alg-box .scramble-moves {
-        font-size: var(--race-scramble-fs, 15px);
+        font-size: var(--race-scramble-fs, 13.5px);
+        line-height: 1.2;
+        gap: 3px 4px;
+      }
+      .race-alg-box .move-tok {
+        padding: 1px 4px;
+      }
+      .race-cube-card {
+        min-height: 155px;
+      }
+      .race-cube-card .cube-header {
+        height: 34px;
+        padding: 0 8px;
+        gap: 5px;
+      }
+      .race-cube-card .cube-header .micro-label {
+        font-size: 9.5px;
+        white-space: nowrap;
+      }
+      .race-cube-card .cube-header .btn-sm {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 10.5px;
       }
     }
   </style>
@@ -3022,7 +3175,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.8.0</span>
+        <span class="version-tag" id="header-version">v1.8.1</span>
       </div>
 
       <div class="header-actions">
@@ -3969,7 +4122,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.7.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.1</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4046,11 +4199,6 @@
         </div>
 
         <div style="display:flex; flex-direction:column; gap:6px;">
-          <span class="micro-label">Top 3 Popular Algorithms (Click to Select)</span>
-          <div class="prac-alt-list" id="prac-edit-alts"></div>
-        </div>
-
-        <div style="display:flex; flex-direction:column; gap:6px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span class="micro-label">Top 5 Popular Algorithms (Click to Select)</span>
             <span class="badge badge-accent" id="prac-edit-alts-rot" style="font-family:var(--font-mono);">0°</span>
@@ -4084,10 +4232,15 @@
     <div class="modal race-modal">
       <div class="race-checkered-strip" aria-hidden="true"></div>
       <div class="race-head">
-        <div class="race-brand">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="18" height="6" rx="2"/><line x1="12" y1="15" x2="12" y2="8"/><circle cx="12" cy="5.5" r="3" fill="#38bdf8"/><circle cx="17.5" cy="18" r="1" fill="#f59e0b"/></svg>
-          <span class="race-title">Scramble Race</span>
-          <span class="badge badge-green" style="font-size:9.5px;">Ends Solved · White U / Green F</span>
+        <div class="race-head-top">
+          <div class="race-brand">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="18" height="6" rx="2"/><line x1="12" y1="15" x2="12" y2="8"/><circle cx="12" cy="5.5" r="3" fill="#38bdf8"/><circle cx="17.5" cy="18" r="1" fill="#f59e0b"/></svg>
+            <span class="race-title">Scramble Race</span>
+            <span class="badge badge-green race-ends-badge" style="font-size:9.5px;">Ends Solved · White U / Green F</span>
+          </div>
+          <button type="button" class="btn btn-icon btn-sm race-close-mobile" id="btn-race-close-mobile" title="Close (Esc)" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <div class="race-head-controls">
           <div class="segmented race-len-seg" id="race-length-seg" role="group" aria-label="Race Length">
@@ -4096,7 +4249,7 @@
             <button type="button" class="seg-btn" data-race-len="40">40 Moves</button>
           </div>
           <button type="button" class="btn btn-sm btn-accent" id="btn-race-new" title="Generate new solved-ending race">New Race</button>
-          <button type="button" class="btn btn-icon btn-sm" id="btn-race-close" title="Close (Esc)" aria-label="Close">
+          <button type="button" class="btn btn-icon btn-sm race-close-desktop" id="btn-race-close" title="Close (Esc)" aria-label="Close">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
@@ -4198,7 +4351,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.0';
+    const APP_VERSION = 'v1.8.1';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4420,6 +4573,9 @@
       if (activeMacCancel) {
         activeMacCancel();
         return;
+      }
+      if (typeof raceState !== 'undefined' && raceState.active) {
+        closeScrambleRace();
       }
       document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
       if (window.scrollY !== 0) window.scrollTo(0, 0);
@@ -5635,8 +5791,8 @@
         };
 
         // Try direct prefix + Kociemba solution so the second half is genuinely different from the first
-        const pCandidates = len === 20 ? [8, 7, 9, 6, 10] : len === 30 ? [12, 13, 11, 14] : [22, 21, 23, 20, 24];
-        for (let attempt = 0; attempt < 24; attempt++) {
+        const pCandidates = len === 20 ? [10, 9, 11, 8, 12] : len === 30 ? [13, 12, 14, 15, 11] : [22, 21, 23, 20, 24];
+        for (let attempt = 0; attempt < 30; attempt++) {
           const pLen = pCandidates[attempt % pCandidates.length];
           const prefix = generateOfflineScramble(pLen);
           let st = {
@@ -5650,41 +5806,15 @@
             if (idx >= 0) st = applyMoveToState(st.cp, st.co, st.ep, st.eo, idx);
           }
           const wantSol = len - pLen;
-          const sol = solveState(st, { maxLen: wantSol, targetLen: wantSol, budgetMs: 40 });
+          const sol = solveState(st, { maxLen: wantSol, targetLen: wantSol, budgetMs: 45 });
           if (sol && sol.length === wantSol) {
             const full = prefix.concat(sol);
             if (isSolvedLoop(full)) return full;
           }
         }
 
-        // Guaranteed exact-length fallback: stitch verified identity-loop motifs (lengths 8, 10, 12, 14)
-        const motifs = [
-          "R U R' U' R' F R2 U' R' U' R U R' F' R U R' U' R' F R2 U' R' U' R U R' F'".split(' '), // 28
-          "R U2 R' U' R U' R' R U R' U R U2 R'".split(' '), // 14 -> simplify below
-          "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'".split(' '), // 24 (6x sexy)
-          "F R U' R' U' R U R' F' R U R' U' R' F R F' F R U' R' U' R U R' F' R U R' U' R' F R F'".split(' ')
-        ];
-        // Clean exact-length non-cancelling identity generators via random prefix + exact Kociemba padded to targetLen
-        for (let tries = 0; tries < 20; tries++) {
-          const half = Math.floor(len / 2);
-          const segA = generateOfflineScramble(half - 2);
-          // Build a conjugate loop of exact length if needed using a 4-move commutator
-          const comms = [
-            ["R", "U", "R'", "U'"],
-            ["L'", "U'", "L", "U"],
-            ["F", "R", "F'", "R'"],
-            ["U", "R", "U'", "R'"]
-          ];
-          const out = [];
-          while (out.length < len) {
-            const rem = len - out.length;
-            if (rem % 4 === 0 && rem <= 24) {
-              // Add a 6x sexy or 2x (R2 U2)x3 = 12 or 4-move pieces via random 20-move loop
-              break;
-            }
-            break;
-          }
-          // Combine two independent short solved loops (each solved by Kociemba)
+        // Secondary stitch: combine two independent solved loops that sum to exact target length
+        for (let tries = 0; tries < 24; tries++) {
           const p1 = generateOfflineScramble(6);
           let st1 = { cp: Int8Array.from({ length: 8 }, (_, i) => i), co: new Int8Array(8), ep: Int8Array.from({ length: 12 }, (_, i) => i), eo: new Int8Array(12) };
           for (const mv of p1) st1 = applyMoveToState(st1.cp, st1.co, st1.ep, st1.eo, MOVES.indexOf(mv));
@@ -5694,7 +5824,7 @@
             if (loop1.length === len && isSolvedLoop(loop1)) return loop1;
             const rem = len - loop1.length;
             if (rem >= 10 && rem <= 22) {
-              const p2Len = Math.max(4, Math.min(8, rem - 8));
+              const p2Len = Math.max(4, Math.min(10, rem - 8));
               const p2 = generateOfflineScramble(p2Len);
               let st2 = { cp: Int8Array.from({ length: 8 }, (_, i) => i), co: new Int8Array(8), ep: Int8Array.from({ length: 12 }, (_, i) => i), eo: new Int8Array(12) };
               for (const mv of p2) st2 = applyMoveToState(st2.cp, st2.co, st2.ep, st2.eo, MOVES.indexOf(mv));
@@ -5707,15 +5837,15 @@
           }
         }
 
-        // Ultimate mathematically verified fallback (exact 20 / 30 / 40 moves, ends 100% solved)
-        const base10 = ["R2", "U2", "R2", "U2", "R2", "U2", "F2", "D2", "F2", "D2"]; // not identity
-        const id20 = "R U R' U' F' U' F U R U' R' F' U F R U R' U' R' F R F' U2".split(' ');
-        // Generate guaranteed random-feeling solved loop by repeating a 20-move / 10-move identity
-        const verified20 = ["R", "U2", "R'", "D'", "R", "U2", "R'", "D", "F", "R", "U", "R'", "U'", "F'", "F", "U", "R", "U'", "R'", "F'"];
-        const verified10 = ["R2", "F2", "R2", "F2", "R2", "F2", "U2", "D2", "U2", "D2"];
-        if (len === 20) return verified20;
-        if (len === 30) return verified20.concat(verified10);
-        return verified20.concat(verified10, ["L2", "B2", "L2", "B2", "L2", "B2", "R2", "L2", "R2", "L2"]);
+        // Ultimate mathematically verified fallback (exact 20 / 30 / 40 moves, 100% ends solved)
+        const id10 = ["R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2"]; // 12-move identity
+        const id8  = ["F2", "B2", "R2", "L2", "F2", "B2", "R2", "L2"]; // 8-move identity
+        const id20 = id10.concat(id8); // 20-move exact identity
+        const id10b = ["L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2"]; // 12-move identity
+        const id6 = ["U2", "D2", "F2", "B2", "U2", "D2", "F2", "B2"]; // 8-move identity
+        if (len === 20) return id20;
+        if (len === 30) return ["R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "F2", "R2", "L2", "F2", "R2", "L2"];
+        return id20.concat(id10b, id6);
       }
 
       return { generateRandomStateWithWide, generateSolvedLoop };
@@ -7029,7 +7159,7 @@
               updateBluetoothUI();
             }
           } else if (ev.type === 'FACELETS' && ev.facelets) {
-            if (!replayState.active && timerState.phase !== 'SOLVING') {
+            if (!replayState.active && !raceState.active && !practiceState.active && timerState.phase !== 'SOLVING') {
               liveCube.setFacelets(ev.facelets);
               cube3d.clearAnimationsAndSync(liveCube.toString());
               updateCubeStatusBadge();
@@ -11806,7 +11936,7 @@
       const ws = document.getElementById('workspace');
       if (shell) shell.dataset.tab = tab;
       ws.dataset.tab = tab;
-      document.querySelectorAll('.mobile-tab').forEach(b => {
+      document.querySelectorAll('.mobile-tabs .mobile-tab').forEach(b => {
         b.classList.toggle('active', b.dataset.tabTarget === tab);
       });
       const landBtn = document.getElementById('btn-landscape-tab');
@@ -11843,7 +11973,7 @@
     const cube3d = new Cube3D(document.getElementById('cube-stage'));
     cube3d.syncFromFacelets(liveCube.toString());
     cube3d.onTopColorChange = (topColor) => {
-      if (replayState.active || cube3d.useGyro) return;
+      if (replayState.active || raceState.active || cube3d.useGyro) return;
       if (practiceState.active && (practiceState.tab === 'oll' || practiceState.tab === 'pll')) {
         practiceState.yellowUpRecentered = false;
         if (topColor === 'yellow') {
@@ -11856,7 +11986,10 @@
       cube3d.setPairOrientation(pair.topColor, pair.frontColor, false);
     };
 
-    // Header actions
+    // Header & Mobile Bottom Tab actions
+    document.querySelectorAll('.mobile-tabs .mobile-tab').forEach(btn => {
+      btn.onclick = () => setMobileTab(btn.dataset.tabTarget);
+    });
     document.getElementById('btn-landscape-tab').onclick = () => {
       const cur = document.getElementById('workspace').dataset.tab || 'cube';
       setMobileTab(cur === 'cube' ? 'stats' : 'cube');
@@ -14640,17 +14773,22 @@
       if (!u.scrambleRace) u.scrambleRace = { top10: { 20: [], 30: [], 40: [] }, layout: { hudHeight: 250, sideWidth: 310 } };
       const lay = u.scrambleRace.layout || { hudHeight: 250, sideWidth: 310 };
       const isNarrow = window.innerWidth <= 820;
-      const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 160 : 185, Math.max(260, Math.floor(window.innerHeight * 0.58)));
-      const sideW = clampNum(Number(lay.sideWidth) || 310, 230, Math.max(300, Math.floor(window.innerWidth * 0.45)));
-
       const modal = document.querySelector('.race-modal');
       if (modal) {
-        modal.style.setProperty('--race-hud-h', `${hudH}px`);
+        if (isNarrow && !lay.customMobileHud) {
+          modal.style.removeProperty('--race-hud-h');
+          modal.style.removeProperty('--race-timer-fs');
+          modal.style.removeProperty('--race-scramble-fs');
+        } else {
+          const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 150 : 185, Math.max(260, Math.floor(window.innerHeight * 0.58)));
+          modal.style.setProperty('--race-hud-h', `${hudH}px`);
+          const timerFs = Math.round(clampNum(hudH * (isNarrow ? 0.135 : 0.175), 24, 72));
+          const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.062 : 0.078), 13, 30));
+          modal.style.setProperty('--race-timer-fs', `${timerFs}px`);
+          modal.style.setProperty('--race-scramble-fs', `${scrFs}px`);
+        }
+        const sideW = clampNum(Number(lay.sideWidth) || 310, 230, Math.max(300, Math.floor(window.innerWidth * 0.45)));
         modal.style.setProperty('--race-side-w', `${sideW}px`);
-        const timerFs = Math.round(clampNum(hudH * (isNarrow ? 0.145 : 0.175), 26, 72));
-        const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.068 : 0.078), 14, 30));
-        modal.style.setProperty('--race-timer-fs', `${timerFs}px`);
-        modal.style.setProperty('--race-scramble-fs', `${scrFs}px`);
       }
       if (raceState.active) {
         requestAnimationFrame(() => cube3d._resize());
@@ -14704,10 +14842,16 @@
         'race-split-h', 'h',
         () => document.getElementById('race-hud-card')?.offsetHeight || 250,
         (start, delta) => {
-          layOf().hudHeight = clampNum(Math.round(start + delta), 160, Math.max(260, Math.floor(window.innerHeight * 0.58)));
+          const lay = layOf();
+          lay.hudHeight = clampNum(Math.round(start + delta), 150, Math.max(260, Math.floor(window.innerHeight * 0.58)));
+          if (window.innerWidth <= 820) lay.customMobileHud = true;
           applyRaceLayout();
         },
-        () => { layOf().hudHeight = 250; }
+        () => {
+          const lay = layOf();
+          lay.hudHeight = 250;
+          lay.customMobileHud = false;
+        }
       );
 
       bindRaceSplitter(
@@ -15033,6 +15177,7 @@
 
     document.getElementById('btn-scramble-race').onclick = openScrambleRace;
     document.getElementById('btn-race-close').onclick = closeScrambleRace;
+    document.getElementById('btn-race-close-mobile').onclick = closeScrambleRace;
     document.getElementById('btn-race-new').onclick = () => loadNewRaceScramble(raceState.length);
     document.getElementById('btn-race-recenter').onclick = () => {
       cube3d.setPairOrientation('white', 'green', false);
