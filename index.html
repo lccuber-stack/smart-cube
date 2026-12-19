@@ -3326,7 +3326,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.6</button>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.7</button>
       </div>
 
       <div class="header-actions">
@@ -4227,7 +4227,7 @@
           <div class="setting-row">
             <div class="setting-info">
               <div class="setting-label">3D Move Guide Overlay</div>
-              <div class="setting-desc">Animate turn arrow, highlighted layer &amp; move letter on the 3D cube in all modes</div>
+              <div class="setting-desc">Animate the target 3D cube layer turning with a neon arrow until you perform the move</div>
             </div>
             <div class="switch-track" id="set-move-guide-switch" role="switch" tabindex="0"></div>
           </div>
@@ -4292,7 +4292,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.6</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.7</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4542,7 +4542,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.6';
+    const APP_VERSION = 'v1.8.7';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6558,6 +6558,10 @@
         this.turnPivot = new THREE.Group();
         this.cubeRoot.add(this.turnPivot);
 
+        this.guidePivot = new THREE.Group();
+        this.cubeRoot.add(this.guidePivot);
+        this.guidePivotCubies = [];
+
         this.guideGroup = new THREE.Group();
         this.guideGroup.visible = false;
         this.cubeRoot.add(this.guideGroup);
@@ -6739,6 +6743,7 @@
 
       buildCube(style = 'classic') {
         this.style = style;
+        this._releaseGuidePivot();
         this.cubies.forEach(c => this.cubeRoot.remove(c));
         this._geometries.forEach(g => g.dispose());
         this._geometries = [];
@@ -6841,44 +6846,23 @@
         const next = !!on;
         if (this.blackedOut === next) return;
         this.blackedOut = next;
+        if (next) {
+          this._releaseGuidePivot();
+          this.guideGroup.visible = false;
+        }
         this.syncFromFacelets(this.lastFacelets);
       }
 
       _initMoveGuideMeshes() {
-        this.guideCollarMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.22,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-        const collarGeo = new THREE.CylinderGeometry(2.19, 2.19, 0.98, 4, 1, true);
-        collarGeo.rotateX(Math.PI / 2);
-        collarGeo.rotateZ(Math.PI / 4);
-        this.guideCollarMesh = new THREE.Mesh(collarGeo, this.guideCollarMat);
-        this.guideCollarMesh.position.set(0, 0, -0.54);
-        this.guideGroup.add(this.guideCollarMesh);
-
-        this.guideFaceTintMat = new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.14,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-        this.guideFaceTintMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 2.96), this.guideFaceTintMat);
-        this.guideFaceTintMesh.position.set(0, 0, 0.01);
-        this.guideGroup.add(this.guideFaceTintMesh);
-
         this.guideArrowMat = new THREE.MeshBasicMaterial({
           transparent: true,
-          opacity: 0.95,
+          opacity: 0.96,
           side: THREE.DoubleSide,
           depthWrite: false
         });
-        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 2.65), this.guideArrowMat);
-        this.guideArrowMesh.position.set(0, 0, 0.05);
-        this.guideArrowMesh.renderOrder = 8;
+        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.35, 3.35), this.guideArrowMat);
+        this.guideArrowMesh.position.set(0, 0, 0.24);
+        this.guideArrowMesh.renderOrder = 10;
         this.guideGroup.add(this.guideArrowMesh);
 
         this.guideLabelMat = new THREE.SpriteMaterial({
@@ -6887,64 +6871,120 @@
           depthWrite: false
         });
         this.guideLabelSprite = new THREE.Sprite(this.guideLabelMat);
-        this.guideLabelSprite.position.set(0, 0, 0.18);
-        this.guideLabelSprite.scale.set(1.18, 0.72, 1);
-        this.guideLabelSprite.renderOrder = 12;
+        this.guideLabelSprite.position.set(1.12, 1.12, 0.42);
+        this.guideLabelSprite.scale.set(1.22, 0.62, 1);
+        this.guideLabelSprite.renderOrder = 14;
         this.guideGroup.add(this.guideLabelSprite);
       }
 
-      _getGuideArrowTexture(isDouble, isCCW, colorHex) {
-        const key = `arrow:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${colorHex}`;
+      _releaseGuidePivot() {
+        if (!this.guidePivotCubies || !this.guidePivotCubies.length) {
+          if (this.guidePivot) this.guidePivot.rotation.set(0, 0, 0);
+          return;
+        }
+        this.guidePivot.rotation.set(0, 0, 0);
+        for (const c of this.guidePivotCubies) {
+          this.cubeRoot.add(c);
+          c.position.set(c.userData.gx, c.userData.gy, c.userData.gz);
+          c.rotation.set(0, 0, 0);
+        }
+        this.guidePivotCubies = [];
+      }
+
+      _attachGuidePivot(face) {
+        const def = MOVE_AXES[face];
+        if (!def) return;
+        if (this.guidePivotCubies.length) this._releaseGuidePivot();
+        this.guidePivot.rotation.set(0, 0, 0);
+        const list = [];
+        for (const c of this.cubies) {
+          const coord = def.layerCoord === 'x' ? c.userData.gx : def.layerCoord === 'y' ? c.userData.gy : c.userData.gz;
+          if (coord === def.layerVal) {
+            this.guidePivot.add(c);
+            list.push(c);
+          }
+        }
+        this.guidePivotCubies = list;
+      }
+
+      _getGuideArrowTexture(isDouble, isCCW, glowHex, coreHex) {
+        const key = `arrow2:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
-        const size = 256;
+        const size = 512;
         const c = document.createElement('canvas');
         c.width = size;
         c.height = size;
         const ctx = c.getContext('2d');
         const cx = size / 2;
         const cy = size / 2;
-        const r = 92;
+        const r = 186;
 
-        // Canvas Y points down, so canvas CW matches 3D face CW (looking at face from outside)
-        const drawArcArrow = (startAng, sweepAng) => {
+        // Draw a sleek tapered neon arc with bright core and modern arrowhead
+        const drawNeonArc = (startAng, sweepAng) => {
           const endAng = startAng + sweepAng;
           const anticlockwise = sweepAng < 0;
-          ctx.save();
-          ctx.strokeStyle = colorHex;
-          ctx.fillStyle = colorHex;
-          ctx.shadowColor = colorHex;
-          ctx.shadowBlur = 16;
-          ctx.lineWidth = 14;
-          ctx.lineCap = 'round';
+          const steps = 42;
 
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, startAng, endAng, anticlockwise);
-          ctx.stroke();
+          const strokePasses = [
+            { color: glowHex, blur: 34, width: 26, alpha: 0.45 },
+            { color: glowHex, blur: 16, width: 18, alpha: 0.85 },
+            { color: coreHex, blur: 4,  width: 8,  alpha: 0.98 }
+          ];
 
-          // Arrowhead tangent at endAng
+          for (const pass of strokePasses) {
+            ctx.save();
+            ctx.strokeStyle = pass.color;
+            ctx.shadowColor = glowHex;
+            ctx.shadowBlur = pass.blur;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < steps; i++) {
+              const t0 = i / steps;
+              const t1 = (i + 1) / steps;
+              const a0 = startAng + sweepAng * t0;
+              const a1 = startAng + sweepAng * t1;
+              const taper = 0.32 + 0.68 * Math.pow(t1, 0.7);
+              ctx.globalAlpha = pass.alpha * (0.12 + 0.88 * Math.pow(t1, 0.85));
+              ctx.lineWidth = pass.width * taper;
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, a0, a1, anticlockwise);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Sleek chevron arrowhead at endAng
           const tipX = cx + Math.cos(endAng) * r;
           const tipY = cy + Math.sin(endAng) * r;
           const tanAng = endAng + (anticlockwise ? -Math.PI / 2 : Math.PI / 2);
-          ctx.translate(tipX, tipY);
-          ctx.rotate(tanAng);
-          ctx.beginPath();
-          ctx.moveTo(16, 0);
-          ctx.lineTo(-14, -14);
-          ctx.lineTo(-8, 0);
-          ctx.lineTo(-14, 14);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
+
+          const drawHead = (fill, blur, scale) => {
+            ctx.save();
+            ctx.translate(tipX, tipY);
+            ctx.rotate(tanAng);
+            ctx.fillStyle = fill;
+            ctx.shadowColor = glowHex;
+            ctx.shadowBlur = blur;
+            ctx.beginPath();
+            ctx.moveTo(28 * scale, 0);
+            ctx.lineTo(-20 * scale, -24 * scale);
+            ctx.lineTo(-9 * scale, 0);
+            ctx.lineTo(-20 * scale, 24 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          };
+          drawHead(glowHex, 24, 1.08);
+          drawHead(coreHex, 6, 0.78);
         };
 
         if (isDouble) {
-          drawArcArrow(-Math.PI * 0.78, Math.PI * 0.62);
-          drawArcArrow(Math.PI * 0.22, Math.PI * 0.62);
+          drawNeonArc(-Math.PI * 0.82, Math.PI * 0.68);
+          drawNeonArc(Math.PI * 0.18, Math.PI * 0.68);
         } else if (isCCW) {
-          drawArcArrow(-Math.PI * 0.15, -Math.PI * 0.85);
+          drawNeonArc(Math.PI * 0.08, -Math.PI * 0.92);
         } else {
-          drawArcArrow(-Math.PI * 0.85, Math.PI * 0.85);
+          drawNeonArc(-Math.PI * 0.92, Math.PI * 0.92);
         }
 
         const tex = new THREE.CanvasTexture(c);
@@ -6954,33 +6994,40 @@
         return tex;
       }
 
-      _getGuideLabelTexture(label, colorHex) {
-        const key = `lbl:${label}:${colorHex}`;
+      _getGuideLabelTexture(label, isCCW, isDouble, glowHex) {
+        const key = `lbl2:${label}:${isCCW ? 1 : 0}:${isDouble ? 2 : 1}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
-        const w = 256, h = 156;
+        const w = 320, h = 160;
         const c = document.createElement('canvas');
         c.width = w;
         c.height = h;
         const ctx = c.getContext('2d');
 
+        // Clean floating typography with subtle dark glow for readability (no heavy box)
         ctx.save();
-        ctx.fillStyle = 'rgba(11, 16, 27, 0.90)';
-        ctx.strokeStyle = colorHex;
-        ctx.lineWidth = 8;
-        ctx.shadowColor = colorHex;
-        ctx.shadowBlur = 14;
-        ctx.beginPath();
-        ctx.roundRect(14, 14, w - 28, h - 28, 36);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '800 76px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+        ctx.font = '800 94px -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(label || ''), w / 2, h / 2 + 3);
+        const glyph = isDouble ? ' 2×' : (isCCW ? ' ↺' : ' ↻');
+        const text = String(label || '');
+
+        ctx.shadowColor = 'rgba(7, 11, 20, 0.95)';
+        ctx.shadowBlur = 18;
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = 'rgba(11, 16, 27, 0.88)';
+        ctx.strokeText(text, w * 0.42, h / 2 + 4);
+
+        ctx.shadowColor = glowHex;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(text, w * 0.42, h / 2 + 4);
+
+        ctx.font = '700 54px -apple-system, BlinkMacSystemFont, "Inter", sans-serif';
+        ctx.fillStyle = glowHex;
+        ctx.shadowBlur = 10;
+        ctx.fillText(glyph.trim(), w * 0.78, h / 2 + 4);
+        ctx.restore();
 
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -6993,72 +7040,116 @@
         if (!spec || !spec.face || !'UDRLFB'.includes(spec.face)) {
           this.moveGuideSpec = null;
           this.moveGuideKey = '';
+          this._releaseGuidePivot();
           this.guideGroup.visible = false;
           return;
         }
         const key = `${spec.face}|${spec.mod || ''}|${spec.label || ''}|${spec.tone || 'accent'}`;
-        if (this.moveGuideKey === key && this.guideGroup.visible) return;
+        if (this.moveGuideKey === key) return;
 
+        this._releaseGuidePivot();
         this.moveGuideSpec = spec;
         this.moveGuideKey = key;
         this.guidePhase = 0;
 
         const faceTransforms = {
-          F: { pos: [0, 0, 1.54],  rot: [0, 0, 0] },
-          B: { pos: [0, 0, -1.54], rot: [0, Math.PI, 0] },
-          R: { pos: [1.54, 0, 0],  rot: [0, Math.PI / 2, 0] },
-          L: { pos: [-1.54, 0, 0], rot: [0, -Math.PI / 2, 0] },
-          U: { pos: [0, 1.54, 0],  rot: [-Math.PI / 2, 0, 0] },
-          D: { pos: [0, -1.54, 0], rot: [Math.PI / 2, 0, 0] }
+          F: { pos: [0, 0, 1.56],  rot: [0, 0, 0] },
+          B: { pos: [0, 0, -1.56], rot: [0, Math.PI, 0] },
+          R: { pos: [1.56, 0, 0],  rot: [0, Math.PI / 2, 0] },
+          L: { pos: [-1.56, 0, 0], rot: [0, -Math.PI / 2, 0] },
+          U: { pos: [0, 1.56, 0],  rot: [-Math.PI / 2, 0, 0] },
+          D: { pos: [0, -1.56, 0], rot: [Math.PI / 2, 0, 0] }
         };
         const tf = faceTransforms[spec.face];
         this.guideGroup.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
         this.guideGroup.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
 
         const palette = {
-          accent: { hex: '#38bdf8', num: 0x38bdf8 },
-          amber:  { hex: '#f59e0b', num: 0xf59e0b },
-          red:    { hex: '#ef4444', num: 0xef4444 }
+          accent: { glow: '#2dd4bf', core: '#e6fffa' },
+          amber:  { glow: '#f59e0b', core: '#fef3c7' },
+          red:    { glow: '#ef4444', core: '#fee2e2' }
         };
         const col = palette[spec.tone] || palette.accent;
         const isDouble = spec.mod === '2';
         const isCCW = spec.mod === "'";
 
-        this.guideCollarMat.color.setHex(col.num);
-        this.guideFaceTintMat.color.setHex(col.num);
-        this.guideArrowMat.map = this._getGuideArrowTexture(isDouble, isCCW, col.hex);
+        this.guideArrowMat.map = this._getGuideArrowTexture(isDouble, isCCW, col.glow, col.core);
         this.guideArrowMat.needsUpdate = true;
-        this.guideLabelMat.map = this._getGuideLabelTexture(spec.label || (spec.face + (spec.mod || '')), col.hex);
+        this.guideLabelMat.map = this._getGuideLabelTexture(spec.label || (spec.face + (spec.mod || '')), isCCW, isDouble, col.glow);
         this.guideLabelMat.needsUpdate = true;
         this.guideArrowMesh.rotation.z = 0;
-        this.guideGroup.visible = true;
+        this.guideGroup.visible = !this.activeAnim && this.animQueue.length === 0 && !this.blackedOut;
       }
 
       _updateMoveGuideAnim(dt) {
-        if (!this.guideGroup.visible || !this.moveGuideSpec) return;
-        const isDouble = this.moveGuideSpec.mod === '2';
-        const isCCW = this.moveGuideSpec.mod === "'";
-        const cycleMs = isDouble ? 1350 : 1150;
+        if (!this.moveGuideSpec || this.blackedOut || this.activeAnim || this.animQueue.length > 0) {
+          if (this.guidePivotCubies.length) this._releaseGuidePivot();
+          this.guideGroup.visible = false;
+          return;
+        }
+
+        const spec = this.moveGuideSpec;
+        const def = MOVE_AXES[spec.face];
+        if (!def) return;
+
+        if (!this.guidePivotCubies.length) {
+          this._attachGuidePivot(spec.face);
+          this.guidePhase = 0;
+        }
+        this.guideGroup.visible = true;
+
+        const isDouble = spec.mod === '2';
+        const isCCW = spec.mod === "'";
+        let targetAngle = def.cwAngle;
+        if (isCCW) targetAngle = -def.cwAngle;
+        else if (isDouble) targetAngle = def.cwAngle * 2;
+
+        const cycleMs = isDouble ? 1950 : 1600;
         this.guidePhase = (this.guidePhase + dt / cycleMs) % 1;
-
         const p = this.guidePhase;
-        const sweepPortion = 0.72;
-        const t = Math.min(1, p / sweepPortion);
-        const eased = 1 - Math.pow(1 - t, 3);
+
+        const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+        // 0.00..0.10: brief rest at 0°
+        // 0.10..0.54: smooth forward turn of the actual 3D layer to 90° (or 180°)
+        // 0.54..0.68: brief hold so the turn amount is crystal clear
+        // 0.68..0.90: smooth return back to 0° while arrow dims
+        // 0.90..1.00: rest at 0° before repeating
+        let layerFactor = 0;
+        let arrowAlpha = 0.95;
+        let arrowSweep = 0;
+
+        if (p < 0.10) {
+          layerFactor = 0;
+          arrowAlpha = 0.35 + 0.60 * (p / 0.10);
+          arrowSweep = 0;
+        } else if (p < 0.54) {
+          const t = (p - 0.10) / 0.44;
+          layerFactor = easeInOutCubic(t);
+          arrowAlpha = 0.98;
+          arrowSweep = layerFactor;
+        } else if (p < 0.68) {
+          layerFactor = 1;
+          arrowAlpha = 0.92;
+          arrowSweep = 1;
+        } else if (p < 0.90) {
+          const t = (p - 0.68) / 0.22;
+          layerFactor = 1 - easeInOutCubic(t);
+          arrowAlpha = 0.22 + 0.70 * (1 - t);
+          arrowSweep = 1;
+        } else {
+          layerFactor = 0;
+          arrowAlpha = 0.22;
+          arrowSweep = 0;
+        }
+
+        this.guidePivot.setRotationFromAxisAngle(def.axis, targetAngle * layerFactor);
+
+        // Rotate the neon arrow gently in sync with the forward turn
         const dir = isCCW ? 1 : -1;
-        const maxRot = isDouble ? Math.PI : (Math.PI / 2);
-
-        this.guideArrowMesh.rotation.z = dir * maxRot * eased;
-
-        // Smooth fade-in and fade-out at loop boundaries so the repeat feels fluid
-        let alpha = 1;
-        if (p < 0.12) alpha = p / 0.12;
-        else if (p > 0.78) alpha = Math.max(0, (1 - p) / 0.22);
-
-        this.guideArrowMat.opacity = 0.96 * alpha;
-        const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 2);
-        this.guideCollarMat.opacity = 0.16 + 0.16 * pulse;
-        this.guideFaceTintMat.opacity = 0.08 + 0.10 * pulse;
+        const arrowMaxRot = isDouble ? Math.PI * 0.45 : Math.PI * 0.28;
+        this.guideArrowMesh.rotation.z = dir * arrowMaxRot * arrowSweep;
+        this.guideArrowMat.opacity = arrowAlpha;
       }
 
       enqueueAnim(animItem) {
@@ -7088,6 +7179,7 @@
       }
 
       clearAnimationsAndSync(faceletsStr, coreQuat = null) {
+        this._releaseGuidePivot();
         if (this.activeAnim) {
           this._finishActiveAnim(false);
         }
@@ -7221,6 +7313,8 @@
 
       _startNextAnim() {
         if (this.activeAnim || this.animQueue.length === 0) return;
+        this._releaseGuidePivot();
+        this.guideGroup.visible = false;
         const item = this.animQueue.shift();
         if (item.layerVal === 0) {
           // Ensure any prior cube-rotation slerp settles cleanly before a middle-slice animation
@@ -15998,21 +16092,9 @@
       const spec = getActiveMoveGuideSpec();
       cube3d.setMoveGuide(spec);
 
-      const mainHud = document.getElementById('move-guide-hud');
-      const raceHud = document.getElementById('race-move-guide-hud');
-      const activeHud = raceState.active ? raceHud : mainHud;
-      const inactiveHud = raceState.active ? mainHud : raceHud;
-
-      if (inactiveHud) inactiveHud.classList.remove('visible', 'is-amber', 'is-red');
-      if (!activeHud) return;
-
-      if (!spec) {
-        activeHud.classList.remove('visible', 'is-amber', 'is-red');
-        return;
-      }
-      const prefix = spec.tone === 'red' ? 'UNDO' : 'TURN';
-      activeHud.innerHTML = `<span class="mg-sub">${prefix}</span><span>${escapeHtml(spec.label)}</span><span class="mg-sub">· ${escapeHtml(spec.sub || '')}</span>`;
-      activeHud.className = 'move-guide-hud visible' + (spec.tone === 'amber' ? ' is-amber' : spec.tone === 'red' ? ' is-red' : '');
+      // Keep the 3D view clean without bottom-left text pills
+      document.getElementById('move-guide-hud')?.classList.remove('visible', 'is-amber', 'is-red');
+      document.getElementById('race-move-guide-hud')?.classList.remove('visible', 'is-amber', 'is-red');
     }
 
     // Boot Sequence
