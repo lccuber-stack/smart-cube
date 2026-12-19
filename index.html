@@ -7006,8 +7006,36 @@
         };
 
         if (isDouble) {
-          drawNeonArc(-Math.PI * 0.84, Math.PI * 0.72);
-          drawNeonArc(Math.PI * 0.16, Math.PI * 0.72);
+          // Single longer sweep with bold double-chevron head for 180° turns
+          drawNeonArc(-Math.PI * 0.92, Math.PI * 1.28);
+          const secondAng = -Math.PI * 0.92 + Math.PI * 1.06;
+          const tx2 = cx + Math.cos(secondAng) * r;
+          const ty2 = cy + Math.sin(secondAng) * r;
+          const tan2 = secondAng + Math.PI / 2;
+          const drawSubHead = (fill, blur, scale, strokeColor = null) => {
+            ctx.save();
+            ctx.translate(tx2, ty2);
+            ctx.rotate(tan2);
+            ctx.beginPath();
+            ctx.moveTo(42 * scale, 0);
+            ctx.lineTo(-22 * scale, -32 * scale);
+            ctx.lineTo(-8 * scale, 0);
+            ctx.lineTo(-22 * scale, 32 * scale);
+            ctx.closePath();
+            if (strokeColor) {
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = 9;
+              ctx.lineJoin = 'round';
+              ctx.stroke();
+            }
+            ctx.fillStyle = fill;
+            ctx.shadowColor = glowHex;
+            ctx.shadowBlur = blur;
+            ctx.fill();
+            ctx.restore();
+          };
+          drawSubHead(glowHex, 18, 0.96, 'rgba(7, 11, 20, 0.86)');
+          drawSubHead(coreHex, 4, 0.72);
         } else if (isCCW) {
           drawNeonArc(Math.PI * 0.12, -Math.PI * 1.05);
         } else {
@@ -7022,7 +7050,7 @@
       }
 
       _getGuideBandTexture(isDouble, isCCW, glowHex, coreHex) {
-        const key = `band2:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
+        const key = `band3:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
         const w = 2048, h = 256;
@@ -7032,21 +7060,21 @@
         const ctx = c.getContext('2d');
         const cy = h / 2;
 
-        // 4 large, high-contrast arrows evenly spaced around the turning layer perimeter
-        const count = 4;
+        // Only 2 opposite arrows (180° apart) so just 1 clean arrow faces the camera at a time
+        const count = 2;
         const segW = w / count;
         // On rotated CylinderGeometry, increasing U (+x) = CCW around local +Z; decreasing U (-x) = CW
         const dir = isCCW ? 1 : -1;
 
         for (let i = 0; i < count; i++) {
           const midX = (i + 0.5) * segW;
-          const tailX = midX - dir * (segW * 0.36);
-          const headX = midX + dir * (segW * 0.28);
+          const tailX = midX - dir * (segW * 0.24);
+          const headX = midX + dir * (segW * 0.20);
 
           const darkGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
           darkGrad.addColorStop(0, 'rgba(7,11,20,0)');
-          darkGrad.addColorStop(0.2, 'rgba(7,11,20,0.86)');
-          darkGrad.addColorStop(1, 'rgba(7,11,20,0.92)');
+          darkGrad.addColorStop(0.2, 'rgba(7,11,20,0.88)');
+          darkGrad.addColorStop(1, 'rgba(7,11,20,0.94)');
 
           const grad = ctx.createLinearGradient(tailX, cy, headX, cy);
           grad.addColorStop(0, 'rgba(255,255,255,0)');
@@ -7068,24 +7096,24 @@
             ctx.shadowBlur = blur;
             ctx.beginPath();
             ctx.moveTo(tailX, cy);
-            ctx.lineTo(headX - dir * 18, cy);
+            ctx.lineTo(headX - dir * 20, cy);
             ctx.stroke();
             ctx.restore();
           };
 
-          drawShaft(darkGrad, 52, 10, 0.92, 'rgba(7,11,20,0.9)');
-          drawShaft(grad, 38, 28, 0.72);
-          drawShaft(grad, 28, 12, 0.98);
-          drawShaft(coreGrad, 14, 4, 1.0);
+          drawShaft(darkGrad, 56, 10, 0.94, 'rgba(7,11,20,0.92)');
+          drawShaft(grad, 40, 28, 0.74);
+          drawShaft(grad, 30, 12, 0.98);
+          drawShaft(coreGrad, 15, 4, 1.0);
 
           const drawArrowHead = (xPos, scale, fill, blur, strokeCol = null) => {
             ctx.save();
             ctx.translate(xPos, cy);
             ctx.beginPath();
-            ctx.moveTo(dir * 54 * scale, 0);
-            ctx.lineTo(-dir * 32 * scale, -64 * scale);
+            ctx.moveTo(dir * 62 * scale, 0);
+            ctx.lineTo(-dir * 34 * scale, -72 * scale);
             ctx.lineTo(-dir * 10 * scale, 0);
-            ctx.lineTo(-dir * 32 * scale, 64 * scale);
+            ctx.lineTo(-dir * 34 * scale, 72 * scale);
             ctx.closePath();
             if (strokeCol) {
               ctx.strokeStyle = strokeCol;
@@ -7103,7 +7131,7 @@
           drawArrowHead(headX, 1.06, glowHex, 24, 'rgba(7, 11, 20, 0.92)');
           drawArrowHead(headX, 0.80, '#ffffff', 6);
           if (isDouble) {
-            const head2X = headX - dir * 64;
+            const head2X = headX - dir * 74;
             drawArrowHead(head2X, 0.92, glowHex, 18, 'rgba(7, 11, 20, 0.88)');
             drawArrowHead(head2X, 0.68, '#ffffff', 5);
           }
