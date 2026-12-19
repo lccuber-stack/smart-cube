@@ -163,11 +163,26 @@
       font-size: 10.5px;
       font-weight: 600;
       color: var(--text-dim);
-      padding: 1px 6px;
+      padding: 2px 7px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--bg-card);
       white-space: nowrap;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .version-tag:hover:not(:disabled) {
+      border-color: var(--accent-border);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .version-tag:disabled {
+      opacity: 0.6;
+      cursor: wait;
     }
 
     .header-actions {
@@ -3194,7 +3209,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.8.2</span>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.3</button>
       </div>
 
       <div class="header-actions">
@@ -4141,7 +4156,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.2</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.3</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4320,12 +4335,18 @@
           <section class="card race-cube-card">
             <div class="cube-header">
               <div style="display:flex; align-items:center; gap:8px;">
-                <span class="micro-label">Live 3D Race Cube</span>
+                <span class="micro-label">Live Cube</span>
                 <span class="badge badge-green" id="race-cube-badge">SOLVED</span>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                <button type="button" class="btn btn-sm btn-slate" id="btn-race-recenter">Recenter</button>
-                <button type="button" class="btn btn-sm btn-accent" id="btn-race-reset">Reset Solved</button>
+                <button type="button" class="btn btn-sm btn-slate" id="btn-race-recenter" title="Recenter 3D view (R)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                  <span>Recenter</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-accent" id="btn-race-reset" title="Reset cube to solved state">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>Reset Solved</span>
+                </button>
               </div>
             </div>
             <div class="cube-stage" id="race-cube-stage"></div>
@@ -4376,7 +4397,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.2';
+    const APP_VERSION = 'v1.8.3';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4502,6 +4523,7 @@
       const statusEl = document.getElementById('update-status-text');
       const updateBtn = document.getElementById('btn-check-update');
       const updateBtnLabel = updateBtn?.querySelector('span');
+      const headerVerBtn = document.getElementById('header-version');
       if (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         if (manual) {
           statusEl.textContent = `Running locally (${APP_VERSION}). Deploy to GitHub Pages to pull remote updates.`;
@@ -4516,6 +4538,7 @@
           statusEl.textContent = 'Checking GitHub Pages for updates...';
           if (updateBtn) updateBtn.disabled = true;
           if (updateBtnLabel) updateBtnLabel.textContent = 'Checking...';
+          if (headerVerBtn) headerVerBtn.disabled = true;
         }
         const baseUrl = window.location.href.split('?')[0].split('#')[0];
         const res = await fetch(`${baseUrl}?vcheck=${Date.now()}`, { cache: 'no-store' });
@@ -4550,6 +4573,7 @@
         if (manual && !reloading) {
           if (updateBtn) updateBtn.disabled = false;
           if (updateBtnLabel) updateBtnLabel.textContent = 'Update';
+          if (headerVerBtn) headerVerBtn.disabled = false;
         }
       }
     }
@@ -12443,7 +12467,7 @@
     document.getElementById('btn-export-json').onclick = exportBackupJSON;
     document.getElementById('btn-export-csv').onclick = exportSessionCSV;
     document.getElementById('btn-check-update').onclick = () => checkGitHubUpdate(true);
-
+    document.getElementById('header-version').onclick = () => checkGitHubUpdate(true);
     document.getElementById('btn-import-json').onclick = () => {
       const inp = document.getElementById('import-json-file');
       inp.value = '';
@@ -14730,6 +14754,7 @@
       lastNewEntryId: null,
       lastDeltaMs: null,
       lastWasTop1: false,
+      lastResult: null,   // Kept visible after auto-loading next race until first move starts
       loading: false,
       engine: new CubeEngine()
     };
@@ -14890,6 +14915,9 @@
       raceState.phase = 'RACING';
       raceState.startTime = performance.now();
       raceState.elapsedMs = 0;
+      raceState.lastResult = null;
+      raceState.lastDeltaMs = null;
+      raceState.lastWasTop1 = false;
       playChime('start');
       updateRaceUI();
 
@@ -14942,6 +14970,14 @@
       raceState.lastNewEntryId = rank > 0 ? entry.id : null;
       const isTop1 = rank === 1 && (!prevTop1 || prevTop1.id !== entry.id);
       raceState.lastWasTop1 = isTop1;
+      raceState.lastResult = {
+        elapsedMs: elapsed,
+        tps: tps.toFixed(2),
+        total: raceState.moves.length,
+        mistakes: raceState.mistakes,
+        deltaMs: raceState.lastDeltaMs,
+        wasTop1: isTop1
+      };
       playChime(isTop1 ? 'pb' : 'solved');
       if (rank > 0) {
         showToast(`Scramble Race (${len}m) #${rank} Top 10! ${formatTime(elapsed)}s · ${tps.toFixed(2)} TPS`, 'success');
@@ -14951,6 +14987,8 @@
 
       renderRaceTop10();
       updateRaceUI();
+      // Auto-load next race immediately so the player can keep playing without clicking New Race
+      loadNewRaceScramble(len, null, true);
     }
 
     function handleRaceCubeMove(move, source = 'bluetooth') {
@@ -15006,13 +15044,16 @@
         handleRaceCubeMove(top.endsWith('2') ? top[0] : top, 'virtual');
         return;
       }
-      const tok = raceState.halfPending || raceState.moves[raceState.index];
-      if (tok) {
-        handleRaceCubeMove(tok.endsWith('2') ? tok[0] : tok, 'virtual');
+      if (raceState.halfPending) {
+        handleRaceCubeMove(raceState.halfPending, 'virtual');
+        return;
       }
+      const next = raceState.moves[raceState.index];
+      if (!next) return;
+      handleRaceCubeMove(next.endsWith('2') ? next[0] : next, 'virtual');
     }
 
-    async function loadNewRaceScramble(len = raceState.length, presetMoves = null) {
+    async function loadNewRaceScramble(len = raceState.length, presetMoves = null, keepLastResult = false) {
       stopRaceTimerLoop();
       raceState.length = len;
       raceState.loading = !presetMoves;
@@ -15022,9 +15063,12 @@
       raceState.wrongStack = [];
       raceState.mistakes = 0;
       raceState.elapsedMs = 0;
-      raceState.lastNewEntryId = null;
-      raceState.lastDeltaMs = null;
-      raceState.lastWasTop1 = false;
+      if (!keepLastResult) {
+        raceState.lastNewEntryId = null;
+        raceState.lastDeltaMs = null;
+        raceState.lastWasTop1 = false;
+        raceState.lastResult = null;
+      }
 
       // Reset manual HUD lock when changing race length so 40-move scrambles auto-fit cleanly without clipping
       const u = getActiveUser();
@@ -15037,7 +15081,7 @@
         b.classList.toggle('active', Number(b.dataset.raceLen) === len);
       });
 
-      if (!presetMoves) {
+      if (!presetMoves && !keepLastResult) {
         const statusEl = document.getElementById('race-status');
         if (statusEl) {
           statusEl.textContent = `GENERATING ${len}-MOVE SOLVED LOOP...`;
@@ -15082,21 +15126,26 @@
       if (seqLabel) seqLabel.textContent = `${raceState.length}-Move Solved Loop`;
       if (progBadge) progBadge.textContent = `${raceState.index} / ${total}`;
 
+      const showFinishStats = raceState.phase === 'DONE' || (raceState.phase === 'READY' && !!raceState.lastResult);
+      const resDelta = raceState.lastResult ? raceState.lastResult.deltaMs : raceState.lastDeltaMs;
+      const resWasTop1 = raceState.lastResult ? raceState.lastResult.wasTop1 : raceState.lastWasTop1;
+      const resMistakes = raceState.lastResult ? raceState.lastResult.mistakes : raceState.mistakes;
+
       if (hudCard) {
-        hudCard.classList.toggle('finish-glow', raceState.phase === 'DONE' && !raceState.lastWasTop1);
-        hudCard.classList.toggle('pb-glow', raceState.phase === 'DONE' && raceState.lastWasTop1);
+        hudCard.classList.toggle('finish-glow', showFinishStats && !resWasTop1);
+        hudCard.classList.toggle('pb-glow', showFinishStats && resWasTop1);
       }
 
       if (deltaBadge) {
-        if (raceState.phase === 'DONE') {
-          if (raceState.lastWasTop1) {
-            const diffTxt = raceState.lastDeltaMs !== null ? ` (-${formatTime(Math.abs(raceState.lastDeltaMs))}s)` : '';
+        if (showFinishStats) {
+          if (resWasTop1) {
+            const diffTxt = resDelta !== null ? ` (-${formatTime(Math.abs(resDelta))}s)` : '';
             deltaBadge.textContent = `NEW #1 PB${diffTxt}`;
             deltaBadge.className = 'badge badge-amber';
             deltaBadge.style.display = 'inline-flex';
-          } else if (raceState.lastDeltaMs !== null) {
-            const sign = raceState.lastDeltaMs >= 0 ? '+' : '-';
-            deltaBadge.textContent = `${sign}${formatTime(Math.abs(raceState.lastDeltaMs))}s vs PB`;
+          } else if (resDelta !== null) {
+            const sign = resDelta >= 0 ? '+' : '-';
+            deltaBadge.textContent = `${sign}${formatTime(Math.abs(resDelta))}s vs PB`;
             deltaBadge.className = 'badge';
             deltaBadge.style.display = 'inline-flex';
           } else {
@@ -15108,12 +15157,12 @@
       }
 
       if (cleanBadge) {
-        if (raceState.phase === 'DONE') {
-          if (raceState.mistakes === 0) {
+        if (showFinishStats) {
+          if (resMistakes === 0) {
             cleanBadge.textContent = 'Clean';
             cleanBadge.className = 'badge badge-green';
           } else {
-            cleanBadge.textContent = `${raceState.mistakes} err`;
+            cleanBadge.textContent = `${resMistakes} err`;
             cleanBadge.className = 'badge badge-red';
           }
           cleanBadge.style.display = 'inline-flex';
@@ -15135,15 +15184,21 @@
       }
 
       if (raceState.phase === 'READY') {
-        if (statusEl) { statusEl.textContent = 'READY — TURN FIRST MOVE TO START'; statusEl.className = 'timer-status ready'; }
-        if (timerEl) { timerEl.textContent = '0.00'; timerEl.className = 'race-timer-val ready'; }
-        if (metricsEl) metricsEl.textContent = `0 / ${total} · 0.00 TPS`;
+        if (raceState.lastResult) {
+          if (statusEl) { statusEl.textContent = 'NEXT RACE READY — TURN FIRST MOVE TO START'; statusEl.className = 'timer-status ready'; }
+          if (timerEl) { timerEl.textContent = formatTime(raceState.lastResult.elapsedMs); timerEl.className = 'race-timer-val done'; }
+          if (metricsEl) metricsEl.textContent = `Last: ${raceState.lastResult.tps} TPS · 0 / ${total}`;
+        } else {
+          if (statusEl) { statusEl.textContent = 'READY — TURN FIRST MOVE TO START'; statusEl.className = 'timer-status ready'; }
+          if (timerEl) { timerEl.textContent = '0.00'; timerEl.className = 'race-timer-val ready'; }
+          if (metricsEl) metricsEl.textContent = `0 / ${total} · 0.00 TPS`;
+        }
       } else if (raceState.phase === 'RACING') {
         if (statusEl) { statusEl.textContent = 'GO! FOLLOW THE SCRAMBLE TO FINISH SOLVED'; statusEl.className = 'timer-status solving'; }
         if (timerEl) timerEl.className = 'race-timer-val racing';
       } else if (raceState.phase === 'DONE') {
         const tps = (total / Math.max(0.01, raceState.elapsedMs / 1000)).toFixed(2);
-        if (statusEl) { statusEl.textContent = `FINISH! CUBE SOLVED · PRESS SPACE OR NEW RACE`; statusEl.className = 'timer-status ready'; }
+        if (statusEl) { statusEl.textContent = 'FINISH! LOADING NEXT RACE...'; statusEl.className = 'timer-status ready'; }
         if (timerEl) { timerEl.textContent = formatTime(raceState.elapsedMs); timerEl.className = 'race-timer-val done'; }
         if (metricsEl) metricsEl.textContent = `${total} / ${total} · ${tps} TPS`;
       }
@@ -15278,6 +15333,7 @@
       raceState.elapsedMs = 0;
       raceState.lastDeltaMs = null;
       raceState.lastWasTop1 = false;
+      raceState.lastResult = null;
       raceState.engine.reset();
       cube3d.clearAnimationsAndSync(raceState.engine.toString(), new THREE.Quaternion());
       updateRaceUI();
