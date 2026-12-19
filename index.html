@@ -6864,14 +6864,13 @@
           side: THREE.DoubleSide,
           depthWrite: false
         });
-        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.95, 3.95), this.guideArrowMat);
-        this.guideArrowMesh.position.set(0, 0, 0.22);
+        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.15, 4.15), this.guideArrowMat);
+        this.guideArrowMesh.position.set(0, 0, 0.24);
         this.guideArrowMesh.renderOrder = 10;
         this.guideGroup.add(this.guideArrowMesh);
 
-        // Curved 3D neon arrow ribbon wrapping around the outer perimeter of the turning layer
-        // Taller band + aspect-matched texture makes directional arrowheads unmistakable from any angle
-        const bandGeo = new THREE.CylinderGeometry(2.32, 2.32, 1.12, 64, 1, true);
+        // Single large curved 3D neon arrow ribbon that automatically faces the camera for hidden sides (D, L, B)
+        const bandGeo = new THREE.CylinderGeometry(2.36, 2.36, 1.24, 64, 1, true);
         bandGeo.rotateX(Math.PI / 2);
         this.guideBandMat = new THREE.MeshBasicMaterial({
           transparent: true,
@@ -6928,7 +6927,7 @@
       }
 
       _getGuideArrowTexture(isDouble, isCCW, glowHex, coreHex) {
-        const key = `arrow4:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
+        const key = `arrow5:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
         const size = 512;
@@ -6938,19 +6937,19 @@
         const ctx = c.getContext('2d');
         const cx = size / 2;
         const cy = size / 2;
-        const r = 192;
+        const r = 190;
 
-        // Draw a high-contrast neon arc with dark outline, bright glow, white core & bold arrowhead
+        // Draw one large, high-contrast neon arc with dark outline, bright glow, white core & bold arrowhead
         const drawNeonArc = (startAng, sweepAng) => {
           const endAng = startAng + sweepAng;
           const anticlockwise = sweepAng < 0;
-          const steps = 44;
+          const steps = 48;
 
           const strokePasses = [
-            { color: 'rgba(7, 11, 20, 0.85)', blur: 8,  width: 44, alpha: 0.92, shadow: 'rgba(7, 11, 20, 0.9)' },
-            { color: glowHex,                 blur: 32, width: 34, alpha: 0.65, shadow: glowHex },
-            { color: glowHex,                 blur: 14, width: 24, alpha: 0.98, shadow: glowHex },
-            { color: coreHex,                 blur: 3,  width: 12, alpha: 1.0,  shadow: coreHex }
+            { color: 'rgba(7, 11, 20, 0.88)', blur: 8,  width: 48, alpha: 0.94, shadow: 'rgba(7, 11, 20, 0.9)' },
+            { color: glowHex,                 blur: 34, width: 38, alpha: 0.68, shadow: glowHex },
+            { color: glowHex,                 blur: 14, width: 28, alpha: 0.98, shadow: glowHex },
+            { color: coreHex,                 blur: 3,  width: 14, alpha: 1.0,  shadow: coreHex }
           ];
 
           for (const pass of strokePasses) {
@@ -6964,7 +6963,7 @@
               const t1 = (i + 1) / steps;
               const a0 = startAng + sweepAng * t0;
               const a1 = startAng + sweepAng * t1;
-              const taper = 0.42 + 0.58 * Math.pow(t1, 0.6);
+              const taper = 0.44 + 0.56 * Math.pow(t1, 0.6);
               ctx.globalAlpha = pass.alpha * (0.24 + 0.76 * Math.pow(t1, 0.75));
               ctx.lineWidth = pass.width * taper;
               ctx.beginPath();
@@ -6974,7 +6973,7 @@
             ctx.restore();
           }
 
-          // Large, crisp directional arrowhead at endAng
+          // Single large directional arrowhead at endAng
           const tipX = cx + Math.cos(endAng) * r;
           const tipY = cy + Math.sin(endAng) * r;
           const tanAng = endAng + (anticlockwise ? -Math.PI / 2 : Math.PI / 2);
@@ -6984,14 +6983,14 @@
             ctx.translate(tipX, tipY);
             ctx.rotate(tanAng);
             ctx.beginPath();
-            ctx.moveTo(46 * scale, 0);
-            ctx.lineTo(-26 * scale, -36 * scale);
-            ctx.lineTo(-10 * scale, 0);
-            ctx.lineTo(-26 * scale, 36 * scale);
+            ctx.moveTo(54 * scale, 0);
+            ctx.lineTo(-30 * scale, -44 * scale);
+            ctx.lineTo(-12 * scale, 0);
+            ctx.lineTo(-30 * scale, 44 * scale);
             ctx.closePath();
             if (strokeColor) {
               ctx.strokeStyle = strokeColor;
-              ctx.lineWidth = 10;
+              ctx.lineWidth = 11;
               ctx.lineJoin = 'round';
               ctx.stroke();
             }
@@ -7001,45 +7000,16 @@
             ctx.fill();
             ctx.restore();
           };
-          drawHead(glowHex, 24, 1.12, 'rgba(7, 11, 20, 0.88)');
+          drawHead(glowHex, 24, 1.12, 'rgba(7, 11, 20, 0.90)');
           drawHead(coreHex, 5, 0.84);
         };
 
         if (isDouble) {
-          // Single longer sweep with bold double-chevron head for 180° turns
-          drawNeonArc(-Math.PI * 0.92, Math.PI * 1.28);
-          const secondAng = -Math.PI * 0.92 + Math.PI * 1.06;
-          const tx2 = cx + Math.cos(secondAng) * r;
-          const ty2 = cy + Math.sin(secondAng) * r;
-          const tan2 = secondAng + Math.PI / 2;
-          const drawSubHead = (fill, blur, scale, strokeColor = null) => {
-            ctx.save();
-            ctx.translate(tx2, ty2);
-            ctx.rotate(tan2);
-            ctx.beginPath();
-            ctx.moveTo(42 * scale, 0);
-            ctx.lineTo(-22 * scale, -32 * scale);
-            ctx.lineTo(-8 * scale, 0);
-            ctx.lineTo(-22 * scale, 32 * scale);
-            ctx.closePath();
-            if (strokeColor) {
-              ctx.strokeStyle = strokeColor;
-              ctx.lineWidth = 9;
-              ctx.lineJoin = 'round';
-              ctx.stroke();
-            }
-            ctx.fillStyle = fill;
-            ctx.shadowColor = glowHex;
-            ctx.shadowBlur = blur;
-            ctx.fill();
-            ctx.restore();
-          };
-          drawSubHead(glowHex, 18, 0.96, 'rgba(7, 11, 20, 0.86)');
-          drawSubHead(coreHex, 4, 0.72);
+          drawNeonArc(-Math.PI * 0.96, Math.PI * 1.38);
         } else if (isCCW) {
-          drawNeonArc(Math.PI * 0.12, -Math.PI * 1.05);
+          drawNeonArc(Math.PI * 0.14, -Math.PI * 1.08);
         } else {
-          drawNeonArc(-Math.PI * 0.94, Math.PI * 1.05);
+          drawNeonArc(-Math.PI * 0.96, Math.PI * 1.08);
         }
 
         const tex = new THREE.CanvasTexture(c);
@@ -7050,7 +7020,7 @@
       }
 
       _getGuideBandTexture(isDouble, isCCW, glowHex, coreHex) {
-        const key = `band3:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
+        const key = `band4:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
         const w = 2048, h = 256;
@@ -7060,82 +7030,72 @@
         const ctx = c.getContext('2d');
         const cy = h / 2;
 
-        // Only 2 opposite arrows (180° apart) so just 1 clean arrow faces the camera at a time
-        const count = 2;
-        const segW = w / count;
-        // On rotated CylinderGeometry, increasing U (+x) = CCW around local +Z; decreasing U (-x) = CW
+        // Single large arrow centered at u = 0.5 (local +Y), automatically oriented toward the camera
         const dir = isCCW ? 1 : -1;
+        const midX = w * 0.5;
+        const halfSpan = isDouble ? w * 0.16 : w * 0.125;
+        const tailX = midX - dir * halfSpan;
+        const headX = midX + dir * halfSpan;
 
-        for (let i = 0; i < count; i++) {
-          const midX = (i + 0.5) * segW;
-          const tailX = midX - dir * (segW * 0.24);
-          const headX = midX + dir * (segW * 0.20);
+        const darkGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
+        darkGrad.addColorStop(0, 'rgba(7,11,20,0)');
+        darkGrad.addColorStop(0.2, 'rgba(7,11,20,0.90)');
+        darkGrad.addColorStop(1, 'rgba(7,11,20,0.95)');
 
-          const darkGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
-          darkGrad.addColorStop(0, 'rgba(7,11,20,0)');
-          darkGrad.addColorStop(0.2, 'rgba(7,11,20,0.88)');
-          darkGrad.addColorStop(1, 'rgba(7,11,20,0.94)');
+        const grad = ctx.createLinearGradient(tailX, cy, headX, cy);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.22, glowHex);
+        grad.addColorStop(1, glowHex);
 
-          const grad = ctx.createLinearGradient(tailX, cy, headX, cy);
-          grad.addColorStop(0, 'rgba(255,255,255,0)');
-          grad.addColorStop(0.22, glowHex);
-          grad.addColorStop(1, glowHex);
+        const coreGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
+        coreGrad.addColorStop(0, 'rgba(255,255,255,0)');
+        coreGrad.addColorStop(0.32, coreHex);
+        coreGrad.addColorStop(1, '#ffffff');
 
-          const coreGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
-          coreGrad.addColorStop(0, 'rgba(255,255,255,0)');
-          coreGrad.addColorStop(0.32, coreHex);
-          coreGrad.addColorStop(1, '#ffffff');
+        const drawShaft = (strokeStyle, lineW, blur, alpha, shadowCol = glowHex) => {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineW;
+          ctx.lineCap = 'round';
+          ctx.shadowColor = shadowCol;
+          ctx.shadowBlur = blur;
+          ctx.beginPath();
+          ctx.moveTo(tailX, cy);
+          ctx.lineTo(headX - dir * 24, cy);
+          ctx.stroke();
+          ctx.restore();
+        };
 
-          const drawShaft = (strokeStyle, lineW, blur, alpha, shadowCol = glowHex) => {
-            ctx.save();
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = strokeStyle;
-            ctx.lineWidth = lineW;
-            ctx.lineCap = 'round';
-            ctx.shadowColor = shadowCol;
-            ctx.shadowBlur = blur;
-            ctx.beginPath();
-            ctx.moveTo(tailX, cy);
-            ctx.lineTo(headX - dir * 20, cy);
+        drawShaft(darkGrad, 62, 10, 0.94, 'rgba(7,11,20,0.94)');
+        drawShaft(grad, 44, 30, 0.76);
+        drawShaft(grad, 34, 12, 0.98);
+        drawShaft(coreGrad, 17, 4, 1.0);
+
+        const drawArrowHead = (xPos, scale, fill, blur, strokeCol = null) => {
+          ctx.save();
+          ctx.translate(xPos, cy);
+          ctx.beginPath();
+          ctx.moveTo(dir * 72 * scale, 0);
+          ctx.lineTo(-dir * 38 * scale, -84 * scale);
+          ctx.lineTo(-dir * 12 * scale, 0);
+          ctx.lineTo(-dir * 38 * scale, 84 * scale);
+          ctx.closePath();
+          if (strokeCol) {
+            ctx.strokeStyle = strokeCol;
+            ctx.lineWidth = 15;
+            ctx.lineJoin = 'round';
             ctx.stroke();
-            ctx.restore();
-          };
-
-          drawShaft(darkGrad, 56, 10, 0.94, 'rgba(7,11,20,0.92)');
-          drawShaft(grad, 40, 28, 0.74);
-          drawShaft(grad, 30, 12, 0.98);
-          drawShaft(coreGrad, 15, 4, 1.0);
-
-          const drawArrowHead = (xPos, scale, fill, blur, strokeCol = null) => {
-            ctx.save();
-            ctx.translate(xPos, cy);
-            ctx.beginPath();
-            ctx.moveTo(dir * 62 * scale, 0);
-            ctx.lineTo(-dir * 34 * scale, -72 * scale);
-            ctx.lineTo(-dir * 10 * scale, 0);
-            ctx.lineTo(-dir * 34 * scale, 72 * scale);
-            ctx.closePath();
-            if (strokeCol) {
-              ctx.strokeStyle = strokeCol;
-              ctx.lineWidth = 14;
-              ctx.lineJoin = 'round';
-              ctx.stroke();
-            }
-            ctx.fillStyle = fill;
-            ctx.shadowColor = glowHex;
-            ctx.shadowBlur = blur;
-            ctx.fill();
-            ctx.restore();
-          };
-
-          drawArrowHead(headX, 1.06, glowHex, 24, 'rgba(7, 11, 20, 0.92)');
-          drawArrowHead(headX, 0.80, '#ffffff', 6);
-          if (isDouble) {
-            const head2X = headX - dir * 74;
-            drawArrowHead(head2X, 0.92, glowHex, 18, 'rgba(7, 11, 20, 0.88)');
-            drawArrowHead(head2X, 0.68, '#ffffff', 5);
           }
-        }
+          ctx.fillStyle = fill;
+          ctx.shadowColor = glowHex;
+          ctx.shadowBlur = blur;
+          ctx.fill();
+          ctx.restore();
+        };
+
+        drawArrowHead(headX, 1.08, glowHex, 24, 'rgba(7, 11, 20, 0.94)');
+        drawArrowHead(headX, 0.82, '#ffffff', 6);
 
         const tex = new THREE.CanvasTexture(c);
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -7299,14 +7259,28 @@
 
         this.guidePivot.setRotationFromAxisAngle(def.axis, targetAngle * layerFactor);
 
-        // Rotate both the face neon arrow and the 3D perimeter ribbon in sync with the turning layer
+        // Show strictly ONE large arrow: face arrow when the turning face faces the camera (U/F/R),
+        // or one camera-facing perimeter arrow when the face is turned away (D/L/B)
+        this.cubeRoot.updateMatrixWorld(true);
+        const camLocal = this.guideGroup.worldToLocal(this.camera.position.clone());
+        const camLen = camLocal.length() || 1;
+        const facingCamera = (camLocal.z / camLen) > 0.25;
+
         const dir = isCCW ? 1 : -1;
-        const arrowMaxRot = isDouble ? Math.PI * 0.55 : Math.PI * 0.34;
-        const rotZ = dir * arrowMaxRot * arrowSweep;
-        this.guideArrowMesh.rotation.z = rotZ;
-        this.guideArrowMat.opacity = arrowAlpha;
-        this.guideBandMesh.rotation.z = rotZ;
-        this.guideBandMat.opacity = arrowAlpha;
+        if (facingCamera) {
+          this.guideArrowMesh.visible = true;
+          this.guideBandMesh.visible = false;
+          const arrowMaxRot = isDouble ? Math.PI * 0.55 : Math.PI * 0.34;
+          this.guideArrowMesh.rotation.z = dir * arrowMaxRot * arrowSweep;
+          this.guideArrowMat.opacity = arrowAlpha;
+        } else {
+          this.guideArrowMesh.visible = false;
+          this.guideBandMesh.visible = true;
+          const baseRotZ = Math.atan2(-camLocal.x, camLocal.y);
+          const bandSweep = isDouble ? 0.65 : 0.48;
+          this.guideBandMesh.rotation.z = baseRotZ + dir * (arrowSweep - 0.5) * bandSweep;
+          this.guideBandMat.opacity = arrowAlpha;
+        }
       }
 
       enqueueAnim(animItem) {
