@@ -2461,8 +2461,45 @@
       }
 
       .timer-display {
-        font-size: min(var(--desk-timer-fs, 90px), 11vw);
+        font-size: var(--desk-timer-fs, 90px);
         line-height: 1.0;
+      }
+
+      .stats-card .stats-table {
+        font-size: calc(12px * var(--desk-side-scale, 1));
+      }
+
+      .stats-card .stats-table th {
+        font-size: calc(10px * var(--desk-side-scale, 1));
+      }
+
+      .stats-card .stats-table td {
+        padding: calc(5px * var(--desk-side-scale, 1)) 4px;
+      }
+
+      .stats-card .stats-summary {
+        font-size: calc(12px * var(--desk-side-scale, 1));
+      }
+
+      .stats-card .stats-mode-tabs .seg-btn,
+      .solves-card .solves-mode-tabs .seg-btn {
+        font-size: calc(11px * var(--desk-side-scale, 1));
+      }
+
+      .solves-card .solve-idx {
+        font-size: calc(11px * var(--desk-side-scale, 1));
+      }
+
+      .solves-card .solve-time {
+        font-size: calc(13.5px * var(--desk-side-scale, 1));
+      }
+
+      .solves-card .solve-meta {
+        font-size: calc(11px * var(--desk-side-scale, 1));
+      }
+
+      .solves-card .solve-item {
+        padding: calc(7px * var(--desk-side-scale, 1)) 8px;
       }
 
       .app-shell[data-view="practice"] .practice-drill-card {
@@ -2791,6 +2828,19 @@
       }
       .app-shell[data-view="practice"] .cube-stage {
         min-height: 180px;
+      }
+    }
+
+    /* Compact Landscape Phone: move tab switch into header to save vertical space */
+    @media (max-height: 500px) and (max-width: 960px) {
+      #btn-landscape-tab {
+        display: inline-flex;
+      }
+      .mobile-tabs {
+        display: none !important;
+      }
+      .toast-stack {
+        bottom: calc(12px + var(--safe-bottom));
       }
     }
 
@@ -3243,7 +3293,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.4</button>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.5</button>
       </div>
 
       <div class="header-actions">
@@ -4196,7 +4246,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.4</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.5</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4437,7 +4487,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.4';
+    const APP_VERSION = 'v1.8.5';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -6499,10 +6549,10 @@
         let dist = DEFAULT_CAMERA_DIST;
         if (aspect < 0.92) {
           dist = DEFAULT_CAMERA_DIST / Math.max(0.72, aspect);
-        } else if (h < 250) {
-          dist = DEFAULT_CAMERA_DIST * 1.05;
+        } else if (h < 240) {
+          dist = DEFAULT_CAMERA_DIST * 1.08;
         }
-        return Math.min(DEFAULT_CAMERA_DIST * 1.35, Math.max(DEFAULT_CAMERA_DIST, dist));
+        return Math.min(DEFAULT_CAMERA_DIST * 1.38, Math.max(DEFAULT_CAMERA_DIST, dist));
       }
 
       _setupLights() {
@@ -11545,8 +11595,8 @@
       const availH = rowEl.clientHeight - 2;
       if (availW <= 40 || availH <= 16 || !movesEl.children.length) return;
 
-      // Scale max font size dynamically with available row height (16..64px)
-      const maxFs = Math.round(clampNum(availH * 0.48, 16, 64));
+      // Scale max font size dynamically with available row height (16..150px)
+      const maxFs = Math.round(clampNum(availH * 0.66, 16, 150));
       const minFs = 11;
 
       const fitsAt = (fs) => {
@@ -11589,9 +11639,30 @@
       let usedH = padV + gap * visibleOthers.length;
       for (const el of visibleOthers) usedH += el.offsetHeight;
 
-      const availH = Math.max(28, cardH - usedH - 4);
-      const fs = Math.round(clampNum(availH * 0.92, 34, 168));
+      const availH = Math.max(28, cardH - usedH - 6);
+      const availW = Math.max(120, (card.clientWidth || 320) - 36);
+      const charCount = Math.max(4, (disp.textContent || '0.00').trim().length);
+      const maxByWidth = availW / (charCount * 0.64);
+      const fs = Math.round(clampNum(Math.min(availH * 0.92, maxByWidth), 34, 420));
       document.documentElement.style.setProperty('--desk-timer-fs', `${fs}px`);
+    }
+
+    function getDesktopLayoutBounds(scrHOverride = null) {
+      const vh = window.innerHeight || 800;
+      const vw = window.innerWidth || 1280;
+      const headerH = document.querySelector('.header')?.offsetHeight || 52;
+      const minCubeCardH = 220;
+      const minTimerH = 132;
+      const minSolvesH = 160;
+      const maxScramble = Math.max(114, Math.min(Math.floor(vh * 0.36), vh - headerH - 36 - minTimerH - minCubeCardH));
+      const scrH = scrHOverride !== null ? clampNum(scrHOverride, 84, maxScramble) : null;
+      const usedScrambleH = scrH !== null ? scrH : (document.querySelector('.scramble-bar')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight);
+      const availMainColH = Math.max(minTimerH + minCubeCardH, vh - headerH - usedScrambleH - 36);
+      const maxTimer = Math.max(minTimerH, Math.min(Math.floor(vh * 0.72), availMainColH - minCubeCardH));
+      const maxPractice = Math.max(240, Math.min(Math.floor(vh * 0.68), vh - headerH - 34 - minCubeCardH));
+      const maxSidebar = Math.max(300, Math.min(720, Math.floor(vw * 0.52)));
+      const maxStats = Math.max(220, vh - headerH - usedScrambleH - 40 - minSolvesH);
+      return { maxScramble, maxTimer, maxPractice, maxSidebar, maxStats };
     }
 
     function updateDesktopPracticeFonts() {
@@ -11603,8 +11674,8 @@
         return;
       }
       const cardH = card.clientHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight;
-      const timerFs = Math.round(clampNum(cardH * 0.165, 32, 84));
-      const algFs = Math.round(clampNum(cardH * 0.066, 15, 32));
+      const timerFs = Math.round(clampNum(cardH * 0.165, 32, 112));
+      const algFs = Math.round(clampNum(cardH * 0.066, 15, 42));
       document.documentElement.style.setProperty('--desk-practice-timer-fs', `${timerFs}px`);
       document.documentElement.style.setProperty('--desk-practice-alg-fs', `${algFs}px`);
     }
@@ -11615,26 +11686,26 @@
       u.settings.desktopLayout = layout;
 
       const root = document.documentElement;
-      const maxScramble = Math.max(140, Math.floor(window.innerHeight * 0.36));
-      const maxTimer = Math.max(240, Math.floor(window.innerHeight * 0.56));
-      const maxPractice = Math.max(360, Math.floor(window.innerHeight * 0.68));
-      const maxSidebar = Math.max(300, Math.floor(window.innerWidth * 0.48));
+      const b0 = getDesktopLayoutBounds();
+      const scrH = clampNum(Number(layout.scrambleHeight) || DEFAULT_DESKTOP_LAYOUT.scrambleHeight, 84, b0.maxScramble);
+      const b = getDesktopLayoutBounds(scrH);
+      const timH = clampNum(Number(layout.timerHeight) || DEFAULT_DESKTOP_LAYOUT.timerHeight, 132, b.maxTimer);
+      const pracH = clampNum(Number(layout.practiceHeight) || DEFAULT_DESKTOP_LAYOUT.practiceHeight, 240, b.maxPractice);
+      const sideW = clampNum(Number(layout.sidebarWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth, 270, b.maxSidebar);
 
-      const scrH = clampNum(Number(layout.scrambleHeight) || DEFAULT_DESKTOP_LAYOUT.scrambleHeight, 84, maxScramble);
-      const timH = clampNum(Number(layout.timerHeight) || DEFAULT_DESKTOP_LAYOUT.timerHeight, 132, maxTimer);
-      const pracH = clampNum(Number(layout.practiceHeight) || DEFAULT_DESKTOP_LAYOUT.practiceHeight, 240, maxPractice);
-      const sideW = clampNum(Number(layout.sidebarWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth, 270, maxSidebar);
+      // Scale sidebar tables & solves typography cleanly with sidebar width (and gentle boost on ultra-wide screens)
+      const sideScale = clampNum(sideW / 360, 0.94, 1.55);
 
       root.style.setProperty('--desk-scramble-h', `${scrH}px`);
       root.style.setProperty('--desk-timer-h', `${timH}px`);
       root.style.setProperty('--desk-practice-h', `${pracH}px`);
       root.style.setProperty('--desk-sidebar-w', `${sideW}px`);
+      root.style.setProperty('--desk-side-scale', sideScale.toFixed(3));
 
       const statsCard = document.querySelector('.stats-card');
       if (statsCard) {
         if (layout.statsHeight !== null && layout.statsHeight !== undefined && Number.isFinite(Number(layout.statsHeight))) {
-          const maxStats = Math.max(260, Math.floor((window.innerHeight - scrH - 80) * 0.78));
-          const stH = clampNum(Number(layout.statsHeight), 210, maxStats);
+          const stH = clampNum(Number(layout.statsHeight), 210, b.maxStats);
           root.style.setProperty('--desk-stats-h', `${stH}px`);
           statsCard.classList.add('custom-height');
         } else {
@@ -11728,14 +11799,14 @@
         'split-scramble', 'h',
         () => document.querySelector('.scramble-bar')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight,
         (start, delta) => {
-          const maxH = Math.max(140, Math.floor(window.innerHeight * 0.36));
-          layoutOf().scrambleHeight = clampNum(Math.round(start + delta), 84, maxH);
+          const { maxScramble } = getDesktopLayoutBounds();
+          layoutOf().scrambleHeight = clampNum(Math.round(start + delta), 84, maxScramble);
           applyDesktopLayout();
         },
         () => { layoutOf().scrambleHeight = DEFAULT_DESKTOP_LAYOUT.scrambleHeight; },
         (step) => {
-          const maxH = Math.max(140, Math.floor(window.innerHeight * 0.36));
-          layoutOf().scrambleHeight = clampNum((layoutOf().scrambleHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight) + step, 84, maxH);
+          const { maxScramble } = getDesktopLayoutBounds();
+          layoutOf().scrambleHeight = clampNum((layoutOf().scrambleHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight) + step, 84, maxScramble);
           applyDesktopLayout();
         }
       );
@@ -11747,12 +11818,11 @@
           ? (document.getElementById('practice-drill-card')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight)
           : (document.querySelector('.timer-card')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight),
         (start, delta) => {
+          const b = getDesktopLayoutBounds();
           if (practiceState.active) {
-            const maxH = Math.max(360, Math.floor(window.innerHeight * 0.68));
-            layoutOf().practiceHeight = clampNum(Math.round(start + delta), 240, maxH);
+            layoutOf().practiceHeight = clampNum(Math.round(start + delta), 240, b.maxPractice);
           } else {
-            const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
-            layoutOf().timerHeight = clampNum(Math.round(start + delta), 132, maxH);
+            layoutOf().timerHeight = clampNum(Math.round(start + delta), 132, b.maxTimer);
           }
           applyDesktopLayout();
         },
@@ -11761,12 +11831,11 @@
           else layoutOf().timerHeight = DEFAULT_DESKTOP_LAYOUT.timerHeight;
         },
         (step) => {
+          const b = getDesktopLayoutBounds();
           if (practiceState.active) {
-            const maxH = Math.max(360, Math.floor(window.innerHeight * 0.68));
-            layoutOf().practiceHeight = clampNum((layoutOf().practiceHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight) + step, 240, maxH);
+            layoutOf().practiceHeight = clampNum((layoutOf().practiceHeight || DEFAULT_DESKTOP_LAYOUT.practiceHeight) + step, 240, b.maxPractice);
           } else {
-            const maxH = Math.max(240, Math.floor(window.innerHeight * 0.56));
-            layoutOf().timerHeight = clampNum((layoutOf().timerHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight) + step, 132, maxH);
+            layoutOf().timerHeight = clampNum((layoutOf().timerHeight || DEFAULT_DESKTOP_LAYOUT.timerHeight) + step, 132, b.maxTimer);
           }
           applyDesktopLayout();
         }
@@ -11779,14 +11848,14 @@
           ? document.getElementById('practice-side')?.offsetWidth
           : document.querySelector('.col-side')?.offsetWidth) || DEFAULT_DESKTOP_LAYOUT.sidebarWidth,
         (start, delta) => {
-          const maxW = Math.max(300, Math.floor(window.innerWidth * 0.48));
-          layoutOf().sidebarWidth = clampNum(Math.round(start - delta), 270, maxW);
+          const { maxSidebar } = getDesktopLayoutBounds();
+          layoutOf().sidebarWidth = clampNum(Math.round(start - delta), 270, maxSidebar);
           applyDesktopLayout();
         },
         () => { layoutOf().sidebarWidth = DEFAULT_DESKTOP_LAYOUT.sidebarWidth; },
         (step) => {
-          const maxW = Math.max(300, Math.floor(window.innerWidth * 0.48));
-          layoutOf().sidebarWidth = clampNum((layoutOf().sidebarWidth || DEFAULT_DESKTOP_LAYOUT.sidebarWidth) + step, 270, maxW);
+          const { maxSidebar } = getDesktopLayoutBounds();
+          layoutOf().sidebarWidth = clampNum((layoutOf().sidebarWidth || DEFAULT_DESKTOP_LAYOUT.sidebarWidth) + step, 270, maxSidebar);
           applyDesktopLayout();
         }
       );
@@ -11796,16 +11865,14 @@
         'split-stats', 'h',
         () => document.querySelector('.stats-card')?.offsetHeight || 340,
         (start, delta) => {
-          const scrH = document.querySelector('.scramble-bar')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight;
-          const maxStats = Math.max(260, Math.floor((window.innerHeight - scrH - 80) * 0.78));
+          const { maxStats } = getDesktopLayoutBounds();
           layoutOf().statsHeight = clampNum(Math.round(start + delta), 210, maxStats);
           applyDesktopLayout();
         },
         () => { layoutOf().statsHeight = null; },
         (step) => {
           const cur = document.querySelector('.stats-card')?.offsetHeight || 340;
-          const scrH = document.querySelector('.scramble-bar')?.offsetHeight || DEFAULT_DESKTOP_LAYOUT.scrambleHeight;
-          const maxStats = Math.max(260, Math.floor((window.innerHeight - scrH - 80) * 0.78));
+          const { maxStats } = getDesktopLayoutBounds();
           layoutOf().statsHeight = clampNum(cur + step, 210, maxStats);
           applyDesktopLayout();
         }
@@ -12747,7 +12814,8 @@
        ========================================================================= */
     const EGG_FILES = {
       desktop: '3bld is the best event.mp4',
-      phone: '3bld is the best event phone.mp4'
+      phone: '3bld is the best event, phone.mp4',
+      phoneLegacy: '3bld is the best event phone.mp4'
     };
 
     const eggState = {
@@ -12855,8 +12923,13 @@
       let res = await fetchEggBlobUrl(primaryFile);
       if (!eggState.open) return;
       if (!res.url && phoneMode) {
+        res = await fetchEggBlobUrl(EGG_FILES.phoneLegacy);
+        if (!eggState.open) return;
+      }
+      if (!res.url && phoneMode) {
         res = await fetchEggBlobUrl(EGG_FILES.desktop);
         if (!eggState.open) return;
+        if (res.url && card) card.classList.remove('is-phone');
       }
 
       if (!res.url) {
@@ -14910,13 +14983,15 @@
       const isNarrow = window.innerWidth <= 820;
       const modal = document.querySelector('.race-modal');
       if (modal) {
+        const wsH = document.getElementById('race-workspace')?.clientHeight || Math.floor(window.innerHeight * 0.72);
+        const maxRaceHud = Math.max(190, wsH - 190);
         if (!lay.customHud) {
           modal.style.removeProperty('--race-hud-h');
         } else {
-          const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 150 : 185, Math.max(260, Math.floor(window.innerHeight * 0.62)));
+          const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 150 : 185, maxRaceHud);
           modal.style.setProperty('--race-hud-h', `${hudH}px`);
-          const timerFs = Math.round(clampNum(hudH * (isNarrow ? 0.135 : 0.175), 24, 72));
-          const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.062 : 0.074), 13, 28));
+          const timerFs = Math.round(clampNum(hudH * (isNarrow ? 0.135 : 0.175), 24, 96));
+          const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.062 : 0.074), 13, 34));
           modal.style.setProperty('--race-timer-fs', `${timerFs}px`);
           modal.style.setProperty('--race-scramble-fs', `${scrFs}px`);
         }
@@ -14977,7 +15052,9 @@
         () => document.getElementById('race-hud-card')?.offsetHeight || 250,
         (start, delta) => {
           const lay = layOf();
-          lay.hudHeight = clampNum(Math.round(start + delta), 150, Math.max(260, Math.floor(window.innerHeight * 0.62)));
+          const wsH = document.getElementById('race-workspace')?.clientHeight || Math.floor(window.innerHeight * 0.72);
+          const maxRaceHud = Math.max(190, wsH - 190);
+          lay.hudHeight = clampNum(Math.round(start + delta), 150, maxRaceHud);
           lay.customHud = true;
           applyRaceLayout();
         },
