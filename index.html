@@ -3326,7 +3326,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.8</button>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.9</button>
       </div>
 
       <div class="header-actions">
@@ -4292,7 +4292,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.8</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.9</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4542,7 +4542,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.8';
+    const APP_VERSION = 'v1.8.9';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4957,7 +4957,6 @@
        5. WEB AUDIO CHIMES & WEB SPEECH API (15s WCA INSPECTION)
        ========================================================================= */
     let audioCtx = null;
-    let speechUnlocked = false;
     let cachedEnglishVoice = null;
     let activeUtterance = null;
     let pendingSpeechTimer = null;
@@ -5001,25 +5000,17 @@
 
       if ('speechSynthesis' in window) {
         try {
-          loadEnglishVoice();
+          if (!cachedEnglishVoice) loadEnglishVoice();
           if (window.speechSynthesis.paused) {
             window.speechSynthesis.resume();
-          }
-          if (!speechUnlocked) {
-            const u = new SpeechSynthesisUtterance(' ');
-            u.lang = 'en-US';
-            u.volume = 0;
-            u.rate = 2;
-            activeUtterance = u;
-            window.speechSynthesis.speak(u);
-            speechUnlocked = true;
           }
         } catch {}
       }
     }
 
-    window.addEventListener('pointerdown', unlockAudioAndSpeech, { once: true });
-    window.addEventListener('keydown', unlockAudioAndSpeech, { once: true });
+    // Keep AudioContext unlocked across tab switches & iOS/macOS gesture requirements
+    window.addEventListener('pointerdown', unlockAudioAndSpeech, { passive: true });
+    window.addEventListener('keydown', unlockAudioAndSpeech, { passive: true });
 
     function playChime(type) {
       if (!getActiveUser().settings.audioEnabled) return;
@@ -5038,7 +5029,7 @@
           osc.type = wave;
           osc.frequency.setValueAtTime(freq, now + start);
           gain.gain.setValueAtTime(0.0001, now + start);
-          gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.012);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
@@ -5051,6 +5042,18 @@
           playTone(880, 0.09, 0.15, 0.08);
         } else if (type === 'start') {
           playTone(660, 0, 0.07, 0.06);
+        } else if (type === 'insp8') {
+          // Clear double-beep alert at 8 seconds
+          playTone(880, 0, 0.11, 0.14, 'triangle');
+          playTone(880, 0.15, 0.11, 0.14, 'triangle');
+        } else if (type === 'insp12') {
+          // Urgent triple-beep alert at 12 seconds
+          playTone(1046.5, 0, 0.09, 0.16, 'triangle');
+          playTone(1046.5, 0.12, 0.09, 0.16, 'triangle');
+          playTone(1318.5, 0.24, 0.14, 0.17, 'triangle');
+        } else if (type === 'inspDnf') {
+          playTone(330, 0, 0.18, 0.15, 'sawtooth');
+          playTone(220, 0.19, 0.28, 0.15, 'sawtooth');
         } else if (type === 'solved') {
           playTone(523.25, 0, 0.1, 0.07);
           playTone(659.25, 0.08, 0.1, 0.07);
@@ -5065,6 +5068,7 @@
     }
 
     function speakInspection(text) {
+      if (!getActiveUser().settings.audioEnabled) return;
       if (!('speechSynthesis' in window)) return;
       try {
         const synth = window.speechSynthesis;
@@ -5099,7 +5103,7 @@
           pendingSpeechTimer = setTimeout(() => {
             pendingSpeechTimer = null;
             doSpeak();
-          }, 60);
+          }, 50);
         } else {
           doSpeak();
         }
@@ -6860,18 +6864,18 @@
           side: THREE.DoubleSide,
           depthWrite: false
         });
-        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.75, 3.75), this.guideArrowMat);
+        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.95, 3.95), this.guideArrowMat);
         this.guideArrowMesh.position.set(0, 0, 0.22);
         this.guideArrowMesh.renderOrder = 10;
         this.guideGroup.add(this.guideArrowMesh);
 
         // Curved 3D neon arrow ribbon wrapping around the outer perimeter of the turning layer
-        // Makes bottom/left/back moves (D, L, B) clearly visible from the front camera angle
-        const bandGeo = new THREE.CylinderGeometry(2.26, 2.26, 0.84, 64, 1, true);
+        // Taller band + aspect-matched texture makes directional arrowheads unmistakable from any angle
+        const bandGeo = new THREE.CylinderGeometry(2.32, 2.32, 1.12, 64, 1, true);
         bandGeo.rotateX(Math.PI / 2);
         this.guideBandMat = new THREE.MeshBasicMaterial({
           transparent: true,
-          opacity: 0.96,
+          opacity: 0.98,
           side: THREE.DoubleSide,
           depthWrite: false
         });
@@ -6887,8 +6891,8 @@
           depthTest: false
         });
         this.guideLabelSprite = new THREE.Sprite(this.guideLabelMat);
-        this.guideLabelSprite.position.set(1.18, 1.18, 0.34);
-        this.guideLabelSprite.scale.set(1.32, 0.66, 1);
+        this.guideLabelSprite.position.set(1.22, 1.22, 0.34);
+        this.guideLabelSprite.scale.set(1.36, 0.68, 1);
         this.guideLabelSprite.renderOrder = 15;
         this.guideGroup.add(this.guideLabelSprite);
       }
@@ -6924,7 +6928,7 @@
       }
 
       _getGuideArrowTexture(isDouble, isCCW, glowHex, coreHex) {
-        const key = `arrow3:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
+        const key = `arrow4:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
         const size = 512;
@@ -6934,24 +6938,25 @@
         const ctx = c.getContext('2d');
         const cx = size / 2;
         const cy = size / 2;
-        const r = 194;
+        const r = 192;
 
-        // Draw a bold tapered neon arc with bright white-tinted core and sharp chevron head
+        // Draw a high-contrast neon arc with dark outline, bright glow, white core & bold arrowhead
         const drawNeonArc = (startAng, sweepAng) => {
           const endAng = startAng + sweepAng;
           const anticlockwise = sweepAng < 0;
           const steps = 44;
 
           const strokePasses = [
-            { color: glowHex, blur: 38, width: 34, alpha: 0.52 },
-            { color: glowHex, blur: 18, width: 22, alpha: 0.92 },
-            { color: coreHex, blur: 4,  width: 11, alpha: 1.0 }
+            { color: 'rgba(7, 11, 20, 0.85)', blur: 8,  width: 44, alpha: 0.92, shadow: 'rgba(7, 11, 20, 0.9)' },
+            { color: glowHex,                 blur: 32, width: 34, alpha: 0.65, shadow: glowHex },
+            { color: glowHex,                 blur: 14, width: 24, alpha: 0.98, shadow: glowHex },
+            { color: coreHex,                 blur: 3,  width: 12, alpha: 1.0,  shadow: coreHex }
           ];
 
           for (const pass of strokePasses) {
             ctx.save();
             ctx.strokeStyle = pass.color;
-            ctx.shadowColor = glowHex;
+            ctx.shadowColor = pass.shadow;
             ctx.shadowBlur = pass.blur;
             ctx.lineCap = 'round';
             for (let i = 0; i < steps; i++) {
@@ -6959,8 +6964,8 @@
               const t1 = (i + 1) / steps;
               const a0 = startAng + sweepAng * t0;
               const a1 = startAng + sweepAng * t1;
-              const taper = 0.36 + 0.64 * Math.pow(t1, 0.65);
-              ctx.globalAlpha = pass.alpha * (0.18 + 0.82 * Math.pow(t1, 0.8));
+              const taper = 0.42 + 0.58 * Math.pow(t1, 0.6);
+              ctx.globalAlpha = pass.alpha * (0.24 + 0.76 * Math.pow(t1, 0.75));
               ctx.lineWidth = pass.width * taper;
               ctx.beginPath();
               ctx.arc(cx, cy, r, a0, a1, anticlockwise);
@@ -6969,29 +6974,35 @@
             ctx.restore();
           }
 
-          // Bold chevron arrowhead at endAng
+          // Large, crisp directional arrowhead at endAng
           const tipX = cx + Math.cos(endAng) * r;
           const tipY = cy + Math.sin(endAng) * r;
           const tanAng = endAng + (anticlockwise ? -Math.PI / 2 : Math.PI / 2);
 
-          const drawHead = (fill, blur, scale) => {
+          const drawHead = (fill, blur, scale, strokeColor = null) => {
             ctx.save();
             ctx.translate(tipX, tipY);
             ctx.rotate(tanAng);
+            ctx.beginPath();
+            ctx.moveTo(46 * scale, 0);
+            ctx.lineTo(-26 * scale, -36 * scale);
+            ctx.lineTo(-10 * scale, 0);
+            ctx.lineTo(-26 * scale, 36 * scale);
+            ctx.closePath();
+            if (strokeColor) {
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = 10;
+              ctx.lineJoin = 'round';
+              ctx.stroke();
+            }
             ctx.fillStyle = fill;
             ctx.shadowColor = glowHex;
             ctx.shadowBlur = blur;
-            ctx.beginPath();
-            ctx.moveTo(34 * scale, 0);
-            ctx.lineTo(-24 * scale, -28 * scale);
-            ctx.lineTo(-10 * scale, 0);
-            ctx.lineTo(-24 * scale, 28 * scale);
-            ctx.closePath();
             ctx.fill();
             ctx.restore();
           };
-          drawHead(glowHex, 26, 1.12);
-          drawHead(coreHex, 6, 0.82);
+          drawHead(glowHex, 24, 1.12, 'rgba(7, 11, 20, 0.88)');
+          drawHead(coreHex, 5, 0.84);
         };
 
         if (isDouble) {
@@ -7011,17 +7022,17 @@
       }
 
       _getGuideBandTexture(isDouble, isCCW, glowHex, coreHex) {
-        const key = `band1:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
+        const key = `band2:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${glowHex}`;
         if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
 
-        const w = 1024, h = 192;
+        const w = 2048, h = 256;
         const c = document.createElement('canvas');
         c.width = w;
         c.height = h;
         const ctx = c.getContext('2d');
         const cy = h / 2;
 
-        // 4 arrows evenly spaced around the layer perimeter so every visible side shows a clear direction arrow
+        // 4 large, high-contrast arrows evenly spaced around the turning layer perimeter
         const count = 4;
         const segW = w / count;
         // On rotated CylinderGeometry, increasing U (+x) = CCW around local +Z; decreasing U (-x) = CW
@@ -7029,55 +7040,72 @@
 
         for (let i = 0; i < count; i++) {
           const midX = (i + 0.5) * segW;
-          const tailX = midX - dir * (segW * 0.34);
+          const tailX = midX - dir * (segW * 0.36);
           const headX = midX + dir * (segW * 0.28);
+
+          const darkGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
+          darkGrad.addColorStop(0, 'rgba(7,11,20,0)');
+          darkGrad.addColorStop(0.2, 'rgba(7,11,20,0.86)');
+          darkGrad.addColorStop(1, 'rgba(7,11,20,0.92)');
 
           const grad = ctx.createLinearGradient(tailX, cy, headX, cy);
           grad.addColorStop(0, 'rgba(255,255,255,0)');
-          grad.addColorStop(0.28, glowHex);
+          grad.addColorStop(0.22, glowHex);
           grad.addColorStop(1, glowHex);
 
-          const drawShaft = (strokeStyle, lineW, blur, alpha) => {
+          const coreGrad = ctx.createLinearGradient(tailX, cy, headX, cy);
+          coreGrad.addColorStop(0, 'rgba(255,255,255,0)');
+          coreGrad.addColorStop(0.32, coreHex);
+          coreGrad.addColorStop(1, '#ffffff');
+
+          const drawShaft = (strokeStyle, lineW, blur, alpha, shadowCol = glowHex) => {
             ctx.save();
             ctx.globalAlpha = alpha;
             ctx.strokeStyle = strokeStyle;
             ctx.lineWidth = lineW;
             ctx.lineCap = 'round';
-            ctx.shadowColor = glowHex;
+            ctx.shadowColor = shadowCol;
             ctx.shadowBlur = blur;
             ctx.beginPath();
             ctx.moveTo(tailX, cy);
-            ctx.lineTo(headX - dir * 10, cy);
+            ctx.lineTo(headX - dir * 18, cy);
             ctx.stroke();
             ctx.restore();
           };
 
-          drawShaft(grad, 30, 26, 0.5);
-          drawShaft(grad, 18, 12, 0.92);
-          drawShaft(coreHex, 8, 4, 0.98);
+          drawShaft(darkGrad, 52, 10, 0.92, 'rgba(7,11,20,0.9)');
+          drawShaft(grad, 38, 28, 0.72);
+          drawShaft(grad, 28, 12, 0.98);
+          drawShaft(coreGrad, 14, 4, 1.0);
 
-          const drawChevron = (xPos, scale, fill, blur) => {
+          const drawArrowHead = (xPos, scale, fill, blur, strokeCol = null) => {
             ctx.save();
             ctx.translate(xPos, cy);
+            ctx.beginPath();
+            ctx.moveTo(dir * 54 * scale, 0);
+            ctx.lineTo(-dir * 32 * scale, -64 * scale);
+            ctx.lineTo(-dir * 10 * scale, 0);
+            ctx.lineTo(-dir * 32 * scale, 64 * scale);
+            ctx.closePath();
+            if (strokeCol) {
+              ctx.strokeStyle = strokeCol;
+              ctx.lineWidth = 14;
+              ctx.lineJoin = 'round';
+              ctx.stroke();
+            }
             ctx.fillStyle = fill;
             ctx.shadowColor = glowHex;
             ctx.shadowBlur = blur;
-            ctx.beginPath();
-            ctx.moveTo(dir * 26 * scale, 0);
-            ctx.lineTo(-dir * 18 * scale, -24 * scale);
-            ctx.lineTo(-dir * 7 * scale, 0);
-            ctx.lineTo(-dir * 18 * scale, 24 * scale);
-            ctx.closePath();
             ctx.fill();
             ctx.restore();
           };
 
-          drawChevron(headX, 1.08, glowHex, 20);
-          drawChevron(headX, 0.78, coreHex, 5);
+          drawArrowHead(headX, 1.06, glowHex, 24, 'rgba(7, 11, 20, 0.92)');
+          drawArrowHead(headX, 0.80, '#ffffff', 6);
           if (isDouble) {
-            const head2X = headX - dir * 32;
-            drawChevron(head2X, 0.92, glowHex, 16);
-            drawChevron(head2X, 0.66, coreHex, 4);
+            const head2X = headX - dir * 64;
+            drawArrowHead(head2X, 0.92, glowHex, 18, 'rgba(7, 11, 20, 0.88)');
+            drawArrowHead(head2X, 0.68, '#ffffff', 5);
           }
         }
 
@@ -8355,10 +8383,12 @@
         const elapsed = (performance.now() - timerState.inspStart) / 1000;
         if (!timerState.spoke8 && elapsed >= 8) {
           timerState.spoke8 = true;
+          playChime('insp8');
           speakInspection('8 seconds');
         }
         if (!timerState.spoke12 && elapsed >= 12) {
           timerState.spoke12 = true;
+          playChime('insp12');
           speakInspection('12 seconds');
         }
 
@@ -8395,6 +8425,7 @@
             fill.style.width = '100%';
             fill.className = 'progress-fill danger';
           }
+          playChime('inspDnf');
           cancelInspection(false);
           timerState.phase = 'IDLE';
           showToast('Inspection exceeded 17s (DNF)', 'error');
@@ -13234,9 +13265,9 @@
         if (e.key === 'r' || e.key === 'R') {
           cube3d.setPairOrientation('white', 'green', false);
           cube3d.recenter();
-        } else if ((e.key === 'n' || e.key === 'N') && raceState.phase !== 'RACING') {
+        } else if ((e.key === 'n' || e.key === 'N') && raceState.phase !== 'RACING' && !raceState.loading) {
           loadNewRaceScramble(raceState.length);
-        } else if (e.code === 'Space' && raceState.phase === 'DONE') {
+        } else if (e.code === 'Space' && raceState.phase === 'DONE' && !raceState.loading) {
           e.preventDefault();
           if (!e.repeat) loadNewRaceScramble(raceState.length);
         }
@@ -14267,10 +14298,12 @@
         const elapsed = (performance.now() - practiceState.inspStart) / 1000;
         if (!practiceState.spoke8 && elapsed >= 8) {
           practiceState.spoke8 = true;
+          playChime('insp8');
           speakInspection('8 seconds');
         }
         if (!practiceState.spoke12 && elapsed >= 12) {
           practiceState.spoke12 = true;
+          playChime('insp12');
           speakInspection('12 seconds');
         }
 
@@ -14301,6 +14334,7 @@
           status.className = 'timer-status danger';
           fill.style.width = '100%';
           fill.className = 'progress-fill danger';
+          playChime('inspDnf');
           cancelPracticeInspection(false);
           practiceState.phase = 'DONE';
           practiceState.lastCrossSummary = {
@@ -14380,6 +14414,7 @@
         practiceState.autoResetTimer = null;
         if (practiceState.active && practiceState.tab !== 'cross' && practiceState.phase === 'READY') {
           setupPracticeVirtualCubeForCase(practiceState.tokens, practiceState.yIdx, false);
+          syncMoveGuide();
         }
       }, 550);
 
@@ -15464,6 +15499,7 @@
       lastWasTop1: false,
       lastResult: null,   // Kept visible after auto-loading next race until first move starts
       loading: false,
+      requestSeq: 0,
       engine: new CubeEngine()
     };
 
@@ -15780,6 +15816,7 @@
 
     async function loadNewRaceScramble(len = raceState.length, presetMoves = null, keepLastResult = false) {
       stopRaceTimerLoop();
+      const reqId = ++raceState.requestSeq;
       raceState.length = len;
       raceState.loading = !presetMoves;
       raceState.phase = 'READY';
@@ -15816,7 +15853,7 @@
       renderRaceTop10();
 
       const seq = presetMoves ? presetMoves.slice() : await KociembaSolver.generateSolvedLoop(len);
-      if (!raceState.active || raceState.length !== len) return;
+      if (!raceState.active || reqId !== raceState.requestSeq || raceState.length !== len) return;
 
       raceState.moves = seq;
       raceState.loading = false;
