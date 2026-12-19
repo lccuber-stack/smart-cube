@@ -739,13 +739,35 @@
       bottom: 10px;
       display: flex;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
       gap: 8px;
       pointer-events: none;
       z-index: 4;
     }
 
     .cube-footer > * { pointer-events: auto; }
+
+    .move-guide-hud {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(11, 16, 27, 0.86);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .move-guide-hud.visible { display: inline-flex; }
+    .move-guide-hud.is-amber { border-color: var(--amber-border); color: var(--amber); }
+    .move-guide-hud.is-red { border-color: var(--red-border); color: var(--red); }
+    .move-guide-hud .mg-sub { font-size: 10px; font-weight: 600; opacity: 0.8; }
 
     /* Replay Bar */
     .replay-panel {
@@ -2257,7 +2279,7 @@
 
     .cross-top10-row {
       display: grid;
-      grid-template-columns: 30px 68px 58px minmax(0, 1fr);
+      grid-template-columns: 28px 54px 44px minmax(0, 1fr) auto;
       align-items: center;
       gap: 6px;
       padding: 7px 8px;
@@ -2265,7 +2287,7 @@
       border: 1px solid var(--border);
       background: var(--bg-elev);
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
     .cross-top10-row .cross-moves-pill {
@@ -3110,7 +3132,7 @@
 
     .race-top10-row {
       display: grid;
-      grid-template-columns: 32px minmax(60px, auto) minmax(68px, auto) minmax(0, 1fr);
+      grid-template-columns: 28px minmax(52px, auto) minmax(58px, auto) minmax(0, 1fr) auto;
       align-items: center;
       gap: 6px;
       padding: 7px 8px;
@@ -3118,9 +3140,20 @@
       border: 1px solid var(--border);
       background: var(--bg-elev);
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       cursor: pointer;
       transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .race-user-pill {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: #cbd5e1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
     }
 
     .race-top10-row:hover {
@@ -3293,7 +3326,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.5</button>
+        <button type="button" class="version-tag" id="header-version" title="Click to check for app updates" aria-label="Check for app updates">v1.8.6</button>
       </div>
 
       <div class="header-actions">
@@ -3486,6 +3519,10 @@
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                 <span>Exit Replay</span>
               </button>
+              <button class="btn btn-sm btn-accent" id="btn-move-guide" aria-pressed="true" title="Toggle 3D Move Guide on Cube (all modes)">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                <span>Guide</span>
+              </button>
               <button class="btn btn-sm btn-slate" id="btn-recenter" title="Recenter 3D view (R)">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
                 <span>Recenter</span>
@@ -3499,6 +3536,7 @@
 
           <div class="cube-stage" id="cube-stage">
             <div class="cube-footer">
+              <span class="move-guide-hud" id="move-guide-hud"></span>
               <span class="badge badge-green" id="cube-state-badge">SOLVED</span>
             </div>
           </div>
@@ -4188,6 +4226,14 @@
 
           <div class="setting-row">
             <div class="setting-info">
+              <div class="setting-label">3D Move Guide Overlay</div>
+              <div class="setting-desc">Animate turn arrow, highlighted layer &amp; move letter on the 3D cube in all modes</div>
+            </div>
+            <div class="switch-track" id="set-move-guide-switch" role="switch" tabindex="0"></div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
               <div class="setting-label">Double-Flick Merge Window</div>
               <div class="setting-desc">Merge identical quarter-turns (R+R → R2) &amp; enabled slices within threshold (lower = fewer merges)</div>
             </div>
@@ -4246,7 +4292,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.5</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.6</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4429,6 +4475,10 @@
                 <span class="badge badge-green" id="race-cube-badge">SOLVED</span>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="btn btn-sm btn-accent" id="btn-race-move-guide" aria-pressed="true" title="Toggle 3D Move Guide on Cube (all modes)">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                  <span>Guide</span>
+                </button>
                 <button type="button" class="btn btn-sm btn-slate" id="btn-race-recenter" title="Recenter 3D view (R)">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
                   <span>Recenter</span>
@@ -4439,7 +4489,12 @@
                 </button>
               </div>
             </div>
-            <div class="cube-stage" id="race-cube-stage"></div>
+            <div class="cube-stage" id="race-cube-stage">
+              <div class="cube-footer">
+                <span class="move-guide-hud" id="race-move-guide-hud"></span>
+                <span></span>
+              </div>
+            </div>
           </section>
         </div>
 
@@ -4487,7 +4542,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.5';
+    const APP_VERSION = 'v1.8.6';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -4515,6 +4570,7 @@
       detectSSlices: false,      // S / S' / S2 slice detection (off by default to prevent F+B' false merges)
       replayTopFace: 'yellow',   // 'yellow' (default, blue front) | 'white' | 'green' | 'blue' | 'red' | 'orange'
       audioEnabled: true,
+      moveGuideEnabled: true,    // Animated 3D turn arrow & move letter on the 3D cube
       desktopLayout: { ...DEFAULT_DESKTOP_LAYOUT }
     };
 
@@ -4792,6 +4848,7 @@
       merged.detectMSlices = merged.detectMSlices !== false;
       merged.detectESlices = !!merged.detectESlices;
       merged.detectSSlices = !!merged.detectSSlices;
+      merged.moveGuideEnabled = merged.moveGuideEnabled !== false;
       return merged;
     }
 
@@ -6501,6 +6558,15 @@
         this.turnPivot = new THREE.Group();
         this.cubeRoot.add(this.turnPivot);
 
+        this.guideGroup = new THREE.Group();
+        this.guideGroup.visible = false;
+        this.cubeRoot.add(this.guideGroup);
+        this.moveGuideSpec = null;
+        this.moveGuideKey = '';
+        this.guidePhase = 0;
+        this._guideTexCache = new Map();
+        this._initMoveGuideMeshes();
+
         this.cubies = [];
         this._geometries = [];
         this.stickerRefs = new Array(54);
@@ -6549,10 +6615,12 @@
         let dist = DEFAULT_CAMERA_DIST;
         if (aspect < 0.92) {
           dist = DEFAULT_CAMERA_DIST / Math.max(0.72, aspect);
-        } else if (h < 240) {
-          dist = DEFAULT_CAMERA_DIST * 1.08;
+        } else if (h < 220) {
+          dist = DEFAULT_CAMERA_DIST * 1.12;
+        } else if (h < 260) {
+          dist = DEFAULT_CAMERA_DIST * 1.05;
         }
-        return Math.min(DEFAULT_CAMERA_DIST * 1.38, Math.max(DEFAULT_CAMERA_DIST, dist));
+        return Math.min(DEFAULT_CAMERA_DIST * 1.35, Math.max(DEFAULT_CAMERA_DIST, dist));
       }
 
       _setupLights() {
@@ -6593,8 +6661,8 @@
         });
 
         this.blackoutStickerMat = new THREE.MeshStandardMaterial({
-          color: 0x11151d,
-          roughness: 0.65,
+          color: 0x0b0e14,
+          roughness: 0.55,
           metalness: 0.05
         });
 
@@ -6774,6 +6842,223 @@
         if (this.blackedOut === next) return;
         this.blackedOut = next;
         this.syncFromFacelets(this.lastFacelets);
+      }
+
+      _initMoveGuideMeshes() {
+        this.guideCollarMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.22,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const collarGeo = new THREE.CylinderGeometry(2.19, 2.19, 0.98, 4, 1, true);
+        collarGeo.rotateX(Math.PI / 2);
+        collarGeo.rotateZ(Math.PI / 4);
+        this.guideCollarMesh = new THREE.Mesh(collarGeo, this.guideCollarMat);
+        this.guideCollarMesh.position.set(0, 0, -0.54);
+        this.guideGroup.add(this.guideCollarMesh);
+
+        this.guideFaceTintMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.14,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        this.guideFaceTintMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 2.96), this.guideFaceTintMat);
+        this.guideFaceTintMesh.position.set(0, 0, 0.01);
+        this.guideGroup.add(this.guideFaceTintMesh);
+
+        this.guideArrowMat = new THREE.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0.95,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        this.guideArrowMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 2.65), this.guideArrowMat);
+        this.guideArrowMesh.position.set(0, 0, 0.05);
+        this.guideArrowMesh.renderOrder = 8;
+        this.guideGroup.add(this.guideArrowMesh);
+
+        this.guideLabelMat = new THREE.SpriteMaterial({
+          transparent: true,
+          opacity: 0.98,
+          depthWrite: false
+        });
+        this.guideLabelSprite = new THREE.Sprite(this.guideLabelMat);
+        this.guideLabelSprite.position.set(0, 0, 0.18);
+        this.guideLabelSprite.scale.set(1.18, 0.72, 1);
+        this.guideLabelSprite.renderOrder = 12;
+        this.guideGroup.add(this.guideLabelSprite);
+      }
+
+      _getGuideArrowTexture(isDouble, isCCW, colorHex) {
+        const key = `arrow:${isDouble ? 2 : 1}:${isCCW ? 'ccw' : 'cw'}:${colorHex}`;
+        if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
+
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = 92;
+
+        // Canvas Y points down, so canvas CW matches 3D face CW (looking at face from outside)
+        const drawArcArrow = (startAng, sweepAng) => {
+          const endAng = startAng + sweepAng;
+          const anticlockwise = sweepAng < 0;
+          ctx.save();
+          ctx.strokeStyle = colorHex;
+          ctx.fillStyle = colorHex;
+          ctx.shadowColor = colorHex;
+          ctx.shadowBlur = 16;
+          ctx.lineWidth = 14;
+          ctx.lineCap = 'round';
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, startAng, endAng, anticlockwise);
+          ctx.stroke();
+
+          // Arrowhead tangent at endAng
+          const tipX = cx + Math.cos(endAng) * r;
+          const tipY = cy + Math.sin(endAng) * r;
+          const tanAng = endAng + (anticlockwise ? -Math.PI / 2 : Math.PI / 2);
+          ctx.translate(tipX, tipY);
+          ctx.rotate(tanAng);
+          ctx.beginPath();
+          ctx.moveTo(16, 0);
+          ctx.lineTo(-14, -14);
+          ctx.lineTo(-8, 0);
+          ctx.lineTo(-14, 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        if (isDouble) {
+          drawArcArrow(-Math.PI * 0.78, Math.PI * 0.62);
+          drawArcArrow(Math.PI * 0.22, Math.PI * 0.62);
+        } else if (isCCW) {
+          drawArcArrow(-Math.PI * 0.15, -Math.PI * 0.85);
+        } else {
+          drawArcArrow(-Math.PI * 0.85, Math.PI * 0.85);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        this._guideTexCache.set(key, tex);
+        return tex;
+      }
+
+      _getGuideLabelTexture(label, colorHex) {
+        const key = `lbl:${label}:${colorHex}`;
+        if (this._guideTexCache.has(key)) return this._guideTexCache.get(key);
+
+        const w = 256, h = 156;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(11, 16, 27, 0.90)';
+        ctx.strokeStyle = colorHex;
+        ctx.lineWidth = 8;
+        ctx.shadowColor = colorHex;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.roundRect(14, 14, w - 28, h - 28, 36);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '800 76px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(label || ''), w / 2, h / 2 + 3);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        this._guideTexCache.set(key, tex);
+        return tex;
+      }
+
+      setMoveGuide(spec) {
+        if (!spec || !spec.face || !'UDRLFB'.includes(spec.face)) {
+          this.moveGuideSpec = null;
+          this.moveGuideKey = '';
+          this.guideGroup.visible = false;
+          return;
+        }
+        const key = `${spec.face}|${spec.mod || ''}|${spec.label || ''}|${spec.tone || 'accent'}`;
+        if (this.moveGuideKey === key && this.guideGroup.visible) return;
+
+        this.moveGuideSpec = spec;
+        this.moveGuideKey = key;
+        this.guidePhase = 0;
+
+        const faceTransforms = {
+          F: { pos: [0, 0, 1.54],  rot: [0, 0, 0] },
+          B: { pos: [0, 0, -1.54], rot: [0, Math.PI, 0] },
+          R: { pos: [1.54, 0, 0],  rot: [0, Math.PI / 2, 0] },
+          L: { pos: [-1.54, 0, 0], rot: [0, -Math.PI / 2, 0] },
+          U: { pos: [0, 1.54, 0],  rot: [-Math.PI / 2, 0, 0] },
+          D: { pos: [0, -1.54, 0], rot: [Math.PI / 2, 0, 0] }
+        };
+        const tf = faceTransforms[spec.face];
+        this.guideGroup.position.set(tf.pos[0], tf.pos[1], tf.pos[2]);
+        this.guideGroup.rotation.set(tf.rot[0], tf.rot[1], tf.rot[2]);
+
+        const palette = {
+          accent: { hex: '#38bdf8', num: 0x38bdf8 },
+          amber:  { hex: '#f59e0b', num: 0xf59e0b },
+          red:    { hex: '#ef4444', num: 0xef4444 }
+        };
+        const col = palette[spec.tone] || palette.accent;
+        const isDouble = spec.mod === '2';
+        const isCCW = spec.mod === "'";
+
+        this.guideCollarMat.color.setHex(col.num);
+        this.guideFaceTintMat.color.setHex(col.num);
+        this.guideArrowMat.map = this._getGuideArrowTexture(isDouble, isCCW, col.hex);
+        this.guideArrowMat.needsUpdate = true;
+        this.guideLabelMat.map = this._getGuideLabelTexture(spec.label || (spec.face + (spec.mod || '')), col.hex);
+        this.guideLabelMat.needsUpdate = true;
+        this.guideArrowMesh.rotation.z = 0;
+        this.guideGroup.visible = true;
+      }
+
+      _updateMoveGuideAnim(dt) {
+        if (!this.guideGroup.visible || !this.moveGuideSpec) return;
+        const isDouble = this.moveGuideSpec.mod === '2';
+        const isCCW = this.moveGuideSpec.mod === "'";
+        const cycleMs = isDouble ? 1350 : 1150;
+        this.guidePhase = (this.guidePhase + dt / cycleMs) % 1;
+
+        const p = this.guidePhase;
+        const sweepPortion = 0.72;
+        const t = Math.min(1, p / sweepPortion);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const dir = isCCW ? 1 : -1;
+        const maxRot = isDouble ? Math.PI : (Math.PI / 2);
+
+        this.guideArrowMesh.rotation.z = dir * maxRot * eased;
+
+        // Smooth fade-in and fade-out at loop boundaries so the repeat feels fluid
+        let alpha = 1;
+        if (p < 0.12) alpha = p / 0.12;
+        else if (p > 0.78) alpha = Math.max(0, (1 - p) / 0.22);
+
+        this.guideArrowMat.opacity = 0.96 * alpha;
+        const pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 2);
+        this.guideCollarMat.opacity = 0.16 + 0.16 * pulse;
+        this.guideFaceTintMat.opacity = 0.08 + 0.10 * pulse;
       }
 
       enqueueAnim(animItem) {
@@ -7133,6 +7418,7 @@
           this.cubeRoot.quaternion.copy(this.combinedQuat);
         }
 
+        this._updateMoveGuideAnim(dt);
         this.renderer.render(this.scene, this.camera);
       }
     }
@@ -7815,6 +8101,7 @@
       });
 
       fitDesktopScrambleFont();
+      if (typeof syncMoveGuide === 'function') syncMoveGuide();
     }
 
     function onScrambleVerified() {
@@ -8268,6 +8555,7 @@
         statusEl.className = 'timer-status solving';
         dispEl.className = 'timer-display';
         updateDesktopTimerFont();
+        if (typeof syncMoveGuide === 'function') syncMoveGuide();
         return;
       }
 
@@ -8362,6 +8650,7 @@
       }
 
       updateDesktopTimerFont();
+      if (typeof syncMoveGuide === 'function') syncMoveGuide();
     }
 
     /* =========================================================================
@@ -11950,6 +12239,16 @@
       document.getElementById('set-hide-timer-switch').classList.toggle('on', !!s.hideTimerWhileSolving);
       document.getElementById('set-gyro-switch').classList.toggle('on', s.gyroEnabled);
       document.getElementById('bt-gyro-switch').classList.toggle('on', s.gyroEnabled);
+      const guideOn = s.moveGuideEnabled !== false;
+      document.getElementById('set-move-guide-switch')?.classList.toggle('on', guideOn);
+      ['btn-move-guide', 'btn-race-move-guide'].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle('btn-accent', guideOn);
+        b.classList.toggle('btn-slate', !guideOn);
+        b.setAttribute('aria-pressed', String(guideOn));
+      });
+      if (typeof syncMoveGuide === 'function') syncMoveGuide();
       cube3d.useGyro = !!s.gyroEnabled;
       cube3d.gyroStabilized = s.gyroStabilized !== false;
       const gyroModeKey = cube3d.gyroStabilized ? 'snap' : 'free';
@@ -12591,6 +12890,18 @@
       saveState();
       applySettingsToApp();
     };
+
+    const toggleMoveGuide = () => {
+      const next = !(getActiveUser().settings.moveGuideEnabled !== false);
+      appState.users.forEach(u => {
+        if (u.settings) u.settings.moveGuideEnabled = next;
+      });
+      saveState();
+      applySettingsToApp();
+    };
+    document.getElementById('set-move-guide-switch').onclick = toggleMoveGuide;
+    document.getElementById('btn-move-guide').onclick = toggleMoveGuide;
+    document.getElementById('btn-race-move-guide').onclick = toggleMoveGuide;
 
     document.getElementById('set-replay-top').onchange = (e) => {
       getActiveUser().settings.replayTopFace = e.target.value;
@@ -13910,7 +14221,7 @@
           scramble: practiceState.crossScramble.join(' '),
           date: Date.now()
         };
-        const prevTop1 = u.practice.crossTop10[0];
+        const prevTop1 = getOverallCrossTop10()[0];
         u.practice.crossTop10.push(entry);
         // Sort by displayed centisecond time, then FEWER moves first, then exact ms, then date
         u.practice.crossTop10.sort((a, b) => {
@@ -13924,11 +14235,12 @@
         u.practice.crossTop10 = u.practice.crossTop10.slice(0, 10);
         saveState();
 
-        const newRank = u.practice.crossTop10.findIndex(x => x.id === entry.id) + 1;
+        const overallTop10 = getOverallCrossTop10();
+        const newRank = overallTop10.findIndex(x => x.id === entry.id) + 1;
         const isTop1 = newRank === 1 && (!prevTop1 || prevTop1.id !== entry.id);
         playChime(isTop1 ? 'pb' : 'solved');
         if (newRank > 0) {
-          showToast(`White Cross #${newRank} Top 10! ${formatTime(effMs)}s (${moveCount} moves)`, 'success');
+          showToast(`White Cross #${newRank} Overall Top 10! ${formatTime(effMs)}s (${moveCount} moves)`, 'success');
         } else {
           showToast(`White Cross solved in ${formatTime(effMs)}s (${moveCount} moves)`, 'info');
         }
@@ -14200,7 +14512,7 @@
         svgEl.innerHTML = buildWhiteCrossSVG();
         titleEl.textContent = 'White Cross Practice';
         oriBadge.textContent = 'Goal: ≤ 8 Moves · 15s Inspection';
-        const top1 = u.practice.crossTop10[0];
+        const top1 = getOverallCrossTop10()[0];
         pbBadge.textContent = top1 ? `Best: ${formatTime(top1.effectiveMs)}s (${top1.moves}m)` : 'Best: —';
         if (customBadge) customBadge.style.display = 'none';
         if (editBtn) editBtn.style.display = 'none';
@@ -14319,12 +14631,32 @@
         span.textContent = m;
         movesEl.appendChild(span);
       });
+      if (typeof syncMoveGuide === 'function') syncMoveGuide();
+    }
+
+    function getOverallCrossTop10() {
+      const all = [];
+      for (const u of appState.users) {
+        const list = u.practice?.crossTop10 || [];
+        for (const entry of list) {
+          all.push({ ...entry, userName: u.name, userId: u.id });
+        }
+      }
+      all.sort((a, b) => {
+        const ca = Math.round(a.effectiveMs / 10);
+        const cb = Math.round(b.effectiveMs / 10);
+        if (ca !== cb) return ca - cb;
+        if (a.moves !== b.moves) return a.moves - b.moves;
+        if (a.effectiveMs !== b.effectiveMs) return a.effectiveMs - b.effectiveMs;
+        return a.date - b.date;
+      });
+      return all.slice(0, 10);
     }
 
     function renderPracticeCrossTop10() {
       const listEl = document.getElementById('cross-top10-list');
       if (!listEl) return;
-      const top10 = getActiveUser().practice.crossTop10 || [];
+      const top10 = getOverallCrossTop10();
       if (!top10.length) {
         listEl.innerHTML = '<div class="empty-state" style="padding:18px 10px;">Solve the White Cross in ≤ 8 moves to set your first Top 10 record!</div>';
         return;
@@ -14334,11 +14666,12 @@
         const rankCls = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
         const timeStr = `${formatTime(entry.effectiveMs)}${entry.penalty === '+2' ? '+' : ''}`;
         return `
-          <div class="cross-top10-row" title="Scramble: ${escapeHtml(entry.scramble || '')} | Moves: ${escapeHtml(entry.moveSeq || '')}">
+          <div class="cross-top10-row" title="${escapeHtml(entry.userName)} · Scramble: ${escapeHtml(entry.scramble || '')} | Moves: ${escapeHtml(entry.moveSeq || '')}">
             <span class="${rankCls}">#${rank}</span>
             <span style="font-weight:700; color:var(--text);">${timeStr}s</span>
             <span class="cross-moves-pill">${entry.moves}m</span>
-            <span style="color:var(--text-dim); font-size:10.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
+            <span class="race-user-pill">${escapeHtml(entry.userName)}</span>
+            <span style="color:var(--text-dim); font-size:10px; text-align:right; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
           </div>
         `;
       }).join('');
@@ -14899,16 +15232,17 @@
       renderPracticeSide();
     };
     document.getElementById('btn-cross-clear-top10').onclick = async () => {
-      const u = getActiveUser();
-      if (!u.practice.crossTop10.length) return;
+      if (!getOverallCrossTop10().length) return;
       const ok = await showDialog({
-        title: 'Clear White Cross Top 10',
-        message: 'Permanently clear your White Cross Top 10 leaderboard?',
+        title: 'Clear Overall White Cross Top 10',
+        message: 'Permanently clear the White Cross Top 10 leaderboard across all users?',
         okText: 'Clear',
         danger: true
       });
       if (!ok) return;
-      u.practice.crossTop10 = [];
+      appState.users.forEach(u => {
+        if (u.practice) u.practice.crossTop10 = [];
+      });
       saveState();
       renderPracticeCrossTop10();
       updatePracticeUI();
@@ -15120,6 +15454,18 @@
       raceState.rafId = requestAnimationFrame(loop);
     }
 
+    function getOverallRaceTop10(len = raceState.length) {
+      const all = [];
+      for (const u of appState.users) {
+        const list = u.scrambleRace?.top10?.[len] || [];
+        for (const entry of list) {
+          all.push({ ...entry, userName: u.name, userId: u.id });
+        }
+      }
+      all.sort((a, b) => a.timeMs - b.timeMs || a.date - b.date);
+      return all.slice(0, 10);
+    }
+
     function finishRace() {
       stopRaceTimerLoop();
       const elapsed = Math.max(10, Math.round(performance.now() - raceState.startTime));
@@ -15132,9 +15478,9 @@
       if (!u.scrambleRace) u.scrambleRace = { top10: { 20: [], 30: [], 40: [] }, layout: { hudHeight: 250, sideWidth: 310 } };
       if (!Array.isArray(u.scrambleRace.top10[len])) u.scrambleRace.top10[len] = [];
 
-      const list = u.scrambleRace.top10[len];
-      const prevTop1 = list[0];
+      const prevTop1 = getOverallRaceTop10(len)[0];
       raceState.lastDeltaMs = prevTop1 ? (elapsed - prevTop1.timeMs) : null;
+      const list = u.scrambleRace.top10[len];
       const entry = {
         id: uid('race'),
         timeMs: elapsed,
@@ -15149,7 +15495,8 @@
       u.scrambleRace.top10[len] = list.slice(0, 10);
       saveState();
 
-      const rank = u.scrambleRace.top10[len].findIndex(x => x.id === entry.id) + 1;
+      const overall = getOverallRaceTop10(len);
+      const rank = overall.findIndex(x => x.id === entry.id) + 1;
       raceState.lastNewEntryId = rank > 0 ? entry.id : null;
       const isTop1 = rank === 1 && (!prevTop1 || prevTop1.id !== entry.id);
       raceState.lastWasTop1 = isTop1;
@@ -15163,7 +15510,7 @@
       };
       playChime(isTop1 ? 'pb' : 'solved');
       if (rank > 0) {
-        showToast(`Scramble Race (${len}m) #${rank} Top 10! ${formatTime(elapsed)}s · ${tps.toFixed(2)} TPS`, 'success');
+        showToast(`Scramble Race (${len}m) #${rank} Overall Top 10! ${formatTime(elapsed)}s · ${tps.toFixed(2)} TPS`, 'success');
       } else {
         showToast(`Race finished in ${formatTime(elapsed)}s · ${tps.toFixed(2)} TPS`, 'info');
       }
@@ -15301,10 +15648,9 @@
       const cubeBadge = document.getElementById('race-cube-badge');
 
       const total = raceState.moves.length || raceState.length;
-      const u = getActiveUser();
-      const top1 = u.scrambleRace?.top10?.[raceState.length]?.[0];
+      const top1 = getOverallRaceTop10(raceState.length)[0];
       if (pbBadge) {
-        pbBadge.textContent = top1 ? `Best: ${formatTime(top1.timeMs)}s · ${top1.tps.toFixed(2)} TPS` : 'Best: —';
+        pbBadge.textContent = top1 ? `Best: ${formatTime(top1.timeMs)}s · ${top1.tps.toFixed(2)} TPS (${top1.userName})` : 'Best: —';
       }
       if (seqLabel) seqLabel.textContent = `${raceState.length}-Move Solved Loop`;
       if (progBadge) progBadge.textContent = `${raceState.index} / ${total}`;
@@ -15418,16 +15764,16 @@
       if (activeTokEl && hudCard && hudCard.scrollHeight > hudCard.clientHeight + 2) {
         activeTokEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       }
+      if (typeof syncMoveGuide === 'function') syncMoveGuide();
     }
 
     function renderRaceTop10() {
       const titleEl = document.getElementById('race-top10-title');
       const listEl = document.getElementById('race-top10-list');
-      if (titleEl) titleEl.textContent = `Top 10 · ${raceState.length} Moves`;
+      if (titleEl) titleEl.textContent = `Overall Top 10 · ${raceState.length} Moves`;
       if (!listEl) return;
 
-      const u = getActiveUser();
-      const items = u.scrambleRace?.top10?.[raceState.length] || [];
+      const items = getOverallRaceTop10(raceState.length);
       if (!items.length) {
         listEl.innerHTML = `<div class="empty-state">Complete a ${raceState.length}-move race to set your first record!</div>`;
         return;
@@ -15440,12 +15786,13 @@
         const isNew = entry.id === raceState.lastNewEntryId;
         const row = document.createElement('div');
         row.className = `race-top10-row ${isNew ? 'is-new' : ''}`;
-        row.title = `Click to re-race this scramble: ${entry.scramble || ''}`;
+        row.title = `${entry.userName} · Click to re-race: ${entry.scramble || ''}`;
         row.innerHTML = `
           <span class="${rankCls}">#${rank}</span>
           <span style="font-weight:700; color:var(--text);">${formatTime(entry.timeMs)}s</span>
           <span class="race-tps-pill">${Number(entry.tps || 0).toFixed(2)} TPS</span>
-          <span style="color:var(--text-dim); font-size:10.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
+          <span class="race-user-pill">${escapeHtml(entry.userName)}</span>
+          <span style="color:var(--text-dim); font-size:10px; text-align:right; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
         `;
         row.onclick = () => {
           const toks = String(entry.scramble || '').trim().split(/\s+/).filter(Boolean);
@@ -15455,7 +15802,7 @@
             document.querySelectorAll('#race-mobile-tabs button').forEach(b => {
               b.classList.toggle('active', b.dataset.raceTabTarget === 'race');
             });
-            showToast(`Loaded #${rank} scramble — beat ${formatTime(entry.timeMs)}s!`, 'info');
+            showToast(`Loaded #${rank} scramble (${entry.userName}) — beat ${formatTime(entry.timeMs)}s!`, 'info');
           }
         };
         listEl.appendChild(row);
@@ -15543,23 +15890,130 @@
       };
     });
     document.getElementById('btn-race-clear-top10').onclick = async () => {
-      const u = getActiveUser();
-      const list = u.scrambleRace?.top10?.[raceState.length] || [];
-      if (!list.length) return;
+      if (!getOverallRaceTop10(raceState.length).length) return;
       const ok = await showDialog({
-        title: `Clear ${raceState.length}-Move Top 10`,
-        message: `Permanently clear your Scramble Race (${raceState.length} moves) Top 10 leaderboard?`,
+        title: `Clear Overall ${raceState.length}-Move Top 10`,
+        message: `Permanently clear the Scramble Race (${raceState.length} moves) Top 10 leaderboard across all users?`,
         okText: 'Clear',
         danger: true
       });
       if (!ok) return;
-      u.scrambleRace.top10[raceState.length] = [];
+      appState.users.forEach(u => {
+        if (u.scrambleRace?.top10) u.scrambleRace.top10[raceState.length] = [];
+      });
       raceState.lastNewEntryId = null;
       saveState();
       renderRaceTop10();
       updateRaceUI();
-      showToast(`Cleared ${raceState.length}-move Top 10`, 'info');
+      showToast(`Cleared overall ${raceState.length}-move Top 10`, 'info');
     };
+
+    /* =========================================================================
+       14e. 3D MOVE GUIDE OVERLAY CONTROLLER (ALL MODES)
+       ========================================================================= */
+    function getActiveMoveGuideSpec() {
+      const enabled = getActiveUser().settings.moveGuideEnabled !== false;
+      if (!enabled || replayState.active || is3BLDBlackoutActive()) return null;
+
+      // 1. Scramble Race mode
+      if (raceState.active) {
+        if (raceState.loading || raceState.phase === 'DONE') return null;
+        if (raceState.wrongStack.length > 0) {
+          const mv = raceState.wrongStack[raceState.wrongStack.length - 1];
+          return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'red', sub: 'Undo' };
+        }
+        if (raceState.halfPending) {
+          const mv = raceState.halfPending;
+          return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'amber', sub: 'Finish 180°' };
+        }
+        const raw = raceState.moves[raceState.index];
+        if (!raw) return null;
+        return { face: raw[0], mod: raw.slice(1), label: raw, tone: 'accent', sub: raw.endsWith('2') ? '180°' : (raw.endsWith("'") ? '90° CCW' : '90° CW') };
+      }
+
+      // 2. Practice mode
+      if (practiceState.active) {
+        if (practiceState.tab === 'cross') {
+          if (practiceState.phase !== 'SCRAMBLING') return null;
+          if (practiceState.wrongStack.length > 0) {
+            const mv = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+            return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'red', sub: 'Undo' };
+          }
+          if (practiceState.halfPending) {
+            const mv = practiceState.halfPending;
+            return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'amber', sub: 'Finish 180°' };
+          }
+          const raw = practiceState.tokens[practiceState.index];
+          if (!raw) return null;
+          return { face: raw[0], mod: raw.slice(1), label: raw, tone: 'accent', sub: raw.endsWith('2') ? '180°' : (raw.endsWith("'") ? '90° CCW' : '90° CW') };
+        }
+
+        // OLL / PLL Practice
+        if (practiceState.phase !== 'READY' && practiceState.phase !== 'SOLVING') return null;
+        if (practiceState.wrongStack.length > 0) {
+          const mv = practiceState.wrongStack[practiceState.wrongStack.length - 1];
+          const lbl = physMoveToUserMove(mv, practiceState.coreMap);
+          return { face: mv[0], mod: mv.slice(1), label: lbl, tone: 'red', sub: 'Undo' };
+        }
+        if (practiceState.halfPending) {
+          const mv = practiceState.halfPending;
+          const lbl = physMoveToUserMove(mv, practiceState.coreMap);
+          return { face: mv[0], mod: mv.slice(1), label: lbl, tone: 'amber', sub: 'Finish 180°' };
+        }
+        if (practiceState.slicePending && practiceState.slicePending.length) {
+          const mv = practiceState.slicePending[0];
+          const lbl = practiceState.tokens[practiceState.index] || physMoveToUserMove(mv, practiceState.coreMap);
+          return { face: mv[0], mod: mv.slice(1), label: lbl, tone: 'amber', sub: 'Slice' };
+        }
+        const tok = practiceState.tokens[practiceState.index];
+        if (!tok) return null;
+        const step = getExpectedPhysicalStep(tok, practiceState.coreMap);
+        if (!step) return null;
+        const phys = step.kind === 'single' ? step.physMove : step.moves[0];
+        if (!phys) return null;
+        return { face: phys[0], mod: phys.slice(1), label: tok, tone: 'accent', sub: phys.endsWith('2') ? '180°' : (phys.endsWith("'") ? '90° CCW' : '90° CW') };
+      }
+
+      // 3. Main Timer / Scramble mode
+      if (scrambleState.verified) return null;
+      if (['SOLVING', 'MEMORIZING', 'INSPECTING', 'READY', 'BLD_READY', 'BLD_HOLDING', 'BLD_HOLD_READY'].includes(timerState.phase)) {
+        return null;
+      }
+      if (scrambleState.wrongStack.length > 0) {
+        const mv = scrambleState.wrongStack[scrambleState.wrongStack.length - 1];
+        return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'red', sub: 'Undo' };
+      }
+      if (scrambleState.halfPending) {
+        const mv = scrambleState.halfPending;
+        return { face: mv[0], mod: mv.slice(1), label: mv, tone: 'amber', sub: 'Finish 180°' };
+      }
+      const raw = scrambleState.moves[scrambleState.index];
+      if (!raw) return null;
+      const phys = toPhysicalMove(raw);
+      return { face: phys[0], mod: phys.slice(1), label: raw, tone: 'accent', sub: phys.endsWith('2') ? '180°' : (phys.endsWith("'") ? '90° CCW' : '90° CW') };
+    }
+
+    function syncMoveGuide() {
+      if (typeof cube3d === 'undefined' || !cube3d) return;
+      const spec = getActiveMoveGuideSpec();
+      cube3d.setMoveGuide(spec);
+
+      const mainHud = document.getElementById('move-guide-hud');
+      const raceHud = document.getElementById('race-move-guide-hud');
+      const activeHud = raceState.active ? raceHud : mainHud;
+      const inactiveHud = raceState.active ? mainHud : raceHud;
+
+      if (inactiveHud) inactiveHud.classList.remove('visible', 'is-amber', 'is-red');
+      if (!activeHud) return;
+
+      if (!spec) {
+        activeHud.classList.remove('visible', 'is-amber', 'is-red');
+        return;
+      }
+      const prefix = spec.tone === 'red' ? 'UNDO' : 'TURN';
+      activeHud.innerHTML = `<span class="mg-sub">${prefix}</span><span>${escapeHtml(spec.label)}</span><span class="mg-sub">· ${escapeHtml(spec.sub || '')}</span>`;
+      activeHud.className = 'move-guide-hud visible' + (spec.tone === 'amber' ? ' is-amber' : spec.tone === 'red' ? ' is-red' : '');
+    }
 
     // Boot Sequence
     if (navigator.bluetooth) preloadBluetoothDriver();
@@ -15573,6 +16027,7 @@
     updateBluetoothUI();
     updateCubeStatusBadge();
     loadNewScramble();
+    syncMoveGuide();
     checkGitHubUpdate(false);
   </script>
 </body>
