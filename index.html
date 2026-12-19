@@ -2872,13 +2872,25 @@
     }
 
     .race-hud-card {
-      height: var(--race-hud-h, 250px);
+      height: var(--race-hud-h, auto);
+      max-height: 62%;
       flex-shrink: 0;
       padding: 10px 12px;
       gap: 8px;
       overflow-y: auto;
       background: linear-gradient(180deg, #121a2b 0%, #0e1523 100%);
       border-color: rgba(56, 189, 248, 0.25);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .race-hud-card.finish-glow {
+      border-color: rgba(34, 197, 94, 0.65);
+      box-shadow: 0 0 24px rgba(34, 197, 94, 0.16);
+    }
+
+    .race-hud-card.pb-glow {
+      border-color: rgba(245, 158, 11, 0.78);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.22);
     }
 
     .race-timer-row {
@@ -3008,6 +3020,13 @@
       background: var(--bg-elev);
       font-family: var(--font-mono);
       font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .race-top10-row:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent-border);
     }
 
     .race-top10-row.is-new {
@@ -3175,7 +3194,7 @@
           <span style="background:#f59e0b"></span>
         </button>
         <span class="brand-title">Smart Cube</span>
-        <span class="version-tag" id="header-version">v1.8.1</span>
+        <span class="version-tag" id="header-version">v1.8.2</span>
       </div>
 
       <div class="header-actions">
@@ -4122,7 +4141,7 @@
         <div class="setting-group">
           <div class="setting-row" style="flex-wrap:wrap;">
             <div class="setting-info">
-              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.1</span></div>
+              <div class="setting-label">Version <span id="settings-version" style="font-family:var(--font-mono); color:var(--accent);">v1.8.2</span></div>
               <div class="setting-desc" id="update-status-text">All local data is preserved across updates</div>
             </div>
             <button class="btn btn-sm btn-update" id="btn-check-update">
@@ -4270,7 +4289,10 @@
               </div>
               <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
                 <div class="live-metrics" id="race-metrics">0 / 20 · 0.00 TPS</div>
-                <span class="badge badge-amber" id="race-pb-badge">Best: —</span>
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+                  <span class="badge" id="race-delta-badge" style="display:none;"></span>
+                  <span class="badge badge-amber" id="race-pb-badge">Best: —</span>
+                </div>
               </div>
             </div>
 
@@ -4284,7 +4306,10 @@
             <div class="race-alg-box">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                 <span class="micro-label" id="race-seq-label">20-Move Solved Loop</span>
-                <span class="badge" id="race-progress-badge">0 / 20</span>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <span class="badge badge-green" id="race-clean-badge" style="display:none;">Clean</span>
+                  <span class="badge" id="race-progress-badge">0 / 20</span>
+                </div>
               </div>
               <div class="scramble-moves" id="race-moves"></div>
             </div>
@@ -4351,7 +4376,7 @@
     /* =========================================================================
        1. CONSTANTS, VERSIONING & PWA ICON / MANIFEST GENERATION
        ========================================================================= */
-    const APP_VERSION = 'v1.8.1';
+    const APP_VERSION = 'v1.8.2';
     const STORAGE_KEY = 'smart_cube_app_state_v1';
     const UPDATE_GUARD_KEY = 'smart_cube_last_update_attempt';
 
@@ -5565,6 +5590,8 @@
       function solveState(initState, options = {}) {
         const maxLen = options.maxLen || 22;
         const targetLen = options.targetLen || 16;
+        const exactLen = options.exactLen || 0;
+        const initialLastFace = options.initialLastFace !== undefined ? options.initialLastFace : -1;
         const budgetMs = options.budgetMs || 95;
         const deadline = performance.now() + budgetMs;
         let nodes = 0;
@@ -5622,15 +5649,16 @@
           const spArr = [curEp[8] - 8, curEp[9] - 8, curEp[10] - 8, curEp[11] - 8];
           const sp = encodePerm(spArr, 4);
           const h2 = Math.max(cpSpPrune[cp * N_SP + sp], udepSpPrune[udep * N_SP + sp]);
-          const maxD2 = Math.min(18, bestLen - depth1 - 1);
-          if (h2 > maxD2) return false;
+          const minD2 = exactLen ? Math.max(h2, exactLen - depth1) : h2;
+          const maxD2 = exactLen ? Math.min(18, exactLen - depth1) : Math.min(18, bestLen - depth1 - 1);
+          if (minD2 > maxD2 || minD2 < 0) return false;
 
-          for (let d2 = h2; d2 <= maxD2; d2++) {
+          for (let d2 = minD2; d2 <= maxD2; d2++) {
             const res = searchP2(cp, udep, sp, 0, d2, lastFace1);
             if (aborted) return false;
             if (res !== false) {
               const total = depth1 + res;
-              if (total < bestLen) {
+              if (exactLen ? (total === exactLen) : (total < bestLen)) {
                 bestLen = total;
                 bestSol = [];
                 for (let i = 0; i < depth1; i++) bestSol.push(MOVES[path1[i]]);
@@ -5674,15 +5702,16 @@
 
             path1[depth] = m;
             searchP1(nt, nf, ns, depth + 1, maxD, f);
-            if (aborted || bestLen <= targetLen) return;
+            if (aborted || (exactLen ? !!bestSol : bestLen <= targetLen)) return;
           }
         }
 
         const startH = Math.max(twistSlicePrune[initTwist * N_SLICE + initSlice], flipSlicePrune[initFlip * N_SLICE + initSlice]);
-        for (let d1 = startH; d1 <= Math.min(12, bestLen - 1); d1++) {
-          searchP1(initTwist, initFlip, initSlice, 0, d1, -1);
+        const maxD1 = Math.min(12, exactLen ? exactLen : (bestLen - 1));
+        for (let d1 = startH; d1 <= maxD1; d1++) {
+          searchP1(initTwist, initFlip, initSlice, 0, d1, initialLastFace);
           if (aborted && bestSol) break;
-          if (bestLen <= targetLen) break;
+          if (exactLen ? !!bestSol : bestLen <= targetLen) break;
         }
         return bestSol;
       }
@@ -5790,9 +5819,9 @@
           return eng.isSolved();
         };
 
-        // Try direct prefix + Kociemba solution so the second half is genuinely different from the first
-        const pCandidates = len === 20 ? [10, 9, 11, 8, 12] : len === 30 ? [13, 12, 14, 15, 11] : [22, 21, 23, 20, 24];
-        for (let attempt = 0; attempt < 30; attempt++) {
+        // Direct random prefix + exact-length Kociemba solution with forbidden seam face (zero R R' seams)
+        const pCandidates = len === 20 ? [7, 8, 6, 9, 10] : len === 30 ? [13, 14, 12, 15, 11] : [22, 23, 21, 24, 20];
+        for (let attempt = 0; attempt < 28; attempt++) {
           const pLen = pCandidates[attempt % pCandidates.length];
           const prefix = generateOfflineScramble(pLen);
           let st = {
@@ -5805,8 +5834,15 @@
             const idx = MOVES.indexOf(mv);
             if (idx >= 0) st = applyMoveToState(st.cp, st.co, st.ep, st.eo, idx);
           }
+          const lastPrefixFace = MOVE_FACE[MOVES.indexOf(prefix[prefix.length - 1])];
           const wantSol = len - pLen;
-          const sol = solveState(st, { maxLen: wantSol, targetLen: wantSol, budgetMs: 45 });
+          const sol = solveState(st, {
+            maxLen: wantSol,
+            targetLen: wantSol,
+            exactLen: wantSol,
+            initialLastFace: lastPrefixFace,
+            budgetMs: 50
+          });
           if (sol && sol.length === wantSol) {
             const full = prefix.concat(sol);
             if (isSolvedLoop(full)) return full;
@@ -5818,18 +5854,30 @@
           const p1 = generateOfflineScramble(6);
           let st1 = { cp: Int8Array.from({ length: 8 }, (_, i) => i), co: new Int8Array(8), ep: Int8Array.from({ length: 12 }, (_, i) => i), eo: new Int8Array(12) };
           for (const mv of p1) st1 = applyMoveToState(st1.cp, st1.co, st1.ep, st1.eo, MOVES.indexOf(mv));
-          const s1 = solveState(st1, { maxLen: 16, targetLen: 14, budgetMs: 35 });
+          const s1 = solveState(st1, {
+            maxLen: 15,
+            targetLen: 14,
+            initialLastFace: MOVE_FACE[MOVES.indexOf(p1[p1.length - 1])],
+            budgetMs: 35
+          });
           if (s1) {
             const loop1 = p1.concat(s1);
             if (loop1.length === len && isSolvedLoop(loop1)) return loop1;
             const rem = len - loop1.length;
-            if (rem >= 10 && rem <= 22) {
-              const p2Len = Math.max(4, Math.min(10, rem - 8));
+            if (rem >= 12 && rem <= 24) {
+              const p2Len = Math.max(5, Math.min(9, rem - 11));
               const p2 = generateOfflineScramble(p2Len);
               let st2 = { cp: Int8Array.from({ length: 8 }, (_, i) => i), co: new Int8Array(8), ep: Int8Array.from({ length: 12 }, (_, i) => i), eo: new Int8Array(12) };
               for (const mv of p2) st2 = applyMoveToState(st2.cp, st2.co, st2.ep, st2.eo, MOVES.indexOf(mv));
-              const s2 = solveState(st2, { maxLen: rem - p2Len, targetLen: rem - p2Len, budgetMs: 35 });
-              if (s2 && s2.length === rem - p2Len) {
+              const want2 = rem - p2Len;
+              const s2 = solveState(st2, {
+                maxLen: want2,
+                targetLen: want2,
+                exactLen: want2,
+                initialLastFace: MOVE_FACE[MOVES.indexOf(p2[p2.length - 1])],
+                budgetMs: 40
+              });
+              if (s2 && s2.length === want2) {
                 const combo = loop1.concat(p2, s2);
                 if (isSolvedLoop(combo)) return combo;
               }
@@ -5837,15 +5885,15 @@
           }
         }
 
-        // Ultimate mathematically verified fallback (exact 20 / 30 / 40 moves, 100% ends solved)
-        const id10 = ["R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2"]; // 12-move identity
-        const id8  = ["F2", "B2", "R2", "L2", "F2", "B2", "R2", "L2"]; // 8-move identity
-        const id20 = id10.concat(id8); // 20-move exact identity
-        const id10b = ["L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2", "L2", "D2"]; // 12-move identity
-        const id6 = ["U2", "D2", "F2", "B2", "U2", "D2", "F2", "B2"]; // 8-move identity
+        // Ultimate mathematically verified fallback (exact 20 / 30 / 40 moves, zero redundant seams, 100% ends solved)
+        const id12a = ["R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2", "R2", "U2"];
+        const id8a  = ["F2", "B2", "R2", "L2", "F2", "B2", "R2", "L2"];
+        const id20  = id12a.concat(id8a);
+        const id12b = ["D2", "F2", "D2", "F2", "D2", "F2", "D2", "F2", "D2", "F2", "D2", "F2"];
+        const id8b  = ["R2", "L2", "U2", "D2", "R2", "L2", "U2", "D2"];
         if (len === 20) return id20;
         if (len === 30) return ["R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'", "U'", "F2", "R2", "L2", "F2", "R2", "L2"];
-        return id20.concat(id10b, id6);
+        return id20.concat(id12b, id8b);
       }
 
       return { generateRandomStateWithWide, generateSolvedLoop };
@@ -7519,272 +7567,98 @@
         } else {
           pushWrongMove(move);
         }
-        if (scrambleState.index >= scrambleState.moves.length && scrambleState.wrongStack.length === 0) {
-          onScrambleVerified();
-          return;
-        }
-        renderScrambleBar();
-        return;
-      }
-
-      const expected = scrambleState.moves[scrambleState.index];
-      if (!expected) return;
-      const expectedPhys = toPhysicalMove(expected);
-
-      if (scrambleState.halfPending) {
-        if (move === scrambleState.halfPending) {
-          scrambleState.halfPending = null;
+      } else {
+        const expectedRaw = scrambleState.moves[scrambleState.index];
+        const expected = expectedRaw ? toPhysicalMove(expectedRaw) : null;
+        if (scrambleState.halfPending) {
+          if (move === scrambleState.halfPending) {
+            scrambleState.halfPending = null;
+            scrambleState.index++;
+          } else if (move === invertMove(scrambleState.halfPending)) {
+            scrambleState.halfPending = null;
+          } else {
+            pushWrongMove(move);
+          }
+        } else if (expected && move === expected) {
           scrambleState.index++;
-        } else if (move === invertMove(scrambleState.halfPending)) {
-          scrambleState.halfPending = null;
+        } else if (expected && expected.endsWith('2') && move[0] === expected[0] && !move.endsWith('2')) {
+          scrambleState.halfPending = move;
         } else {
           pushWrongMove(move);
         }
-      } else if (move === expected || move === expectedPhys) {
-        scrambleState.index++;
-      } else if (expectedPhys.endsWith('2') && move[0] === expectedPhys[0] && !move.endsWith('2')) {
-        scrambleState.halfPending = move;
-      } else {
-        pushWrongMove(move);
       }
 
+      timerState.phase = 'SCRAMBLING';
       if (scrambleState.index >= scrambleState.moves.length && scrambleState.wrongStack.length === 0) {
         onScrambleVerified();
       } else {
-        timerState.phase = 'SCRAMBLING';
         renderScrambleBar();
         updateTimerUI();
       }
     }
 
-    function onScrambleVerified() {
-      scrambleState.verified = true;
-      renderScrambleBar();
-      playChime('verified');
-
-      const settings = getActiveUser().settings;
-      if (settings.is3BLDMode) {
-        cancel3BLDHold(false);
-        stopTimerLoop();
-        timerState.phase = 'BLD_READY';
-        timerState.penalty = 'OK';
-        timerState.elapsedMs = 0;
-        timerState.memoTimeMs = 0;
-        timerState.execTimeMs = 0;
-        timerState.moves = [];
-        timerState.gyroFrames = [];
-        updateTimerUI();
-      } else if (settings.inspectionEnabled) {
-        startInspection();
-      } else {
-        timerState.phase = 'READY';
-        timerState.penalty = 'OK';
-        updateTimerUI();
+    function simulateNextScrambleMove() {
+      if (replayState.active || practiceState.active || raceState.active) return;
+      if (scrambleState.verified) return;
+      if (scrambleState.wrongStack.length > 0) {
+        const top = scrambleState.wrongStack[scrambleState.wrongStack.length - 1];
+        handleCubeMove(top.endsWith('2') ? top[0] : top, 'virtual');
+        return;
       }
-    }
-
-    function canStart3BLDHold() {
-      if (!getActiveUser().settings.is3BLDMode || replayState.active) return false;
-      return ['BLD_READY', 'IDLE', 'SOLVED'].includes(timerState.phase);
-    }
-
-    function begin3BLDHold() {
-      if (!canStart3BLDHold() || timerState.bldHoldActive) return;
-      unlockAudioAndSpeech();
-      timerState.bldHoldActive = true;
-      timerState.bldHoldReady = false;
-      timerState.bldHoldPrevPhase = timerState.phase;
-      timerState.phase = 'BLD_HOLDING';
-      updateTimerUI();
-
-      if (timerState.bldHoldTimer) clearTimeout(timerState.bldHoldTimer);
-      timerState.bldHoldTimer = setTimeout(() => {
-        timerState.bldHoldTimer = null;
-        if (!timerState.bldHoldActive) return;
-        timerState.bldHoldReady = true;
-        timerState.phase = 'BLD_HOLD_READY';
-        updateTimerUI();
-      }, BLD_HOLD_DELAY_MS);
-    }
-
-    function release3BLDHold() {
-      if (!timerState.bldHoldActive) return;
-      if (timerState.bldHoldTimer) {
-        clearTimeout(timerState.bldHoldTimer);
-        timerState.bldHoldTimer = null;
+      if (scrambleState.halfPending) {
+        handleCubeMove(scrambleState.halfPending, 'virtual');
+        return;
       }
-      const ready = timerState.bldHoldReady;
-      const prevPhase = timerState.bldHoldPrevPhase || 'BLD_READY';
-      timerState.bldHoldActive = false;
-      timerState.bldHoldReady = false;
-
-      if (ready) {
-        start3BLDMemo();
-      } else {
-        timerState.phase = prevPhase;
-        updateTimerUI();
-      }
-    }
-
-    function cancel3BLDHold(restorePhase = true) {
-      if (timerState.bldHoldTimer) {
-        clearTimeout(timerState.bldHoldTimer);
-        timerState.bldHoldTimer = null;
-      }
-      const wasActive = timerState.bldHoldActive;
-      const prevPhase = timerState.bldHoldPrevPhase || 'IDLE';
-      timerState.bldHoldActive = false;
-      timerState.bldHoldReady = false;
-      if (restorePhase && wasActive) {
-        timerState.phase = prevPhase;
-        updateTimerUI();
-      }
-    }
-
-    function start3BLDMemo() {
-      if (replayState.active) exitReplay();
-      cancelInspection(false);
-      stopTimerLoop();
-
-      // Wake/verify Bluetooth link right before blindfold memorization begins
-      if (btState.connected && btState.conn) {
-        sendCubeCommandSafe(btState.conn, { type: 'REQUEST_BATTERY' });
-      }
-
-      timerState.phase = 'MEMORIZING';
-      timerState.penalty = 'OK';
-      timerState.startFacelets = liveCube.toString();
-      timerState.memoStart = performance.now();
-      timerState.memoTimeMs = 0;
-      timerState.execTimeMs = 0;
-      timerState.elapsedMs = 0;
-      timerState.moves = [];
-      timerState.gyroFrames = [];
-      playChime('start');
-      updateTimerUI();
-
-      const memoLoop = () => {
-        if (timerState.phase !== 'MEMORIZING') return;
-        const elapsed = performance.now() - timerState.memoStart;
-        timerState.memoTimeMs = elapsed;
-        timerState.elapsedMs = elapsed;
-        if (getActiveUser().settings.hideTimerWhileSolving) {
-          document.getElementById('timer-display').textContent = 'Solving';
-          document.getElementById('live-metrics').textContent = 'Timer hidden · Turn cube to execute';
-        } else {
-          document.getElementById('timer-display').textContent = formatTime(elapsed);
-          document.getElementById('live-metrics').textContent = `Memo: ${formatTime(elapsed)}s · Exec: 0.00s`;
-        }
-        timerState.rafId = requestAnimationFrame(memoLoop);
-      };
-      timerState.rafId = requestAnimationFrame(memoLoop);
-    }
-
-    function stop3BLDManually() {
-      if (!getActiveUser().settings.is3BLDMode) return;
-      if (timerState.phase !== 'MEMORIZING' && timerState.phase !== 'SOLVING') return;
-
-      const wasSolving = timerState.phase === 'SOLVING';
-      if (wasSolving) recordGyroFrame(true);
-      stopTimerLoop();
-      const settings = getActiveUser().settings;
-      const bldType = settings.bldSubMode || 'full';
-      const now = performance.now();
-
-      if (!wasSolving) {
-        timerState.memoTimeMs = Math.max(10, Math.round(now - timerState.memoStart));
-        timerState.execTimeMs = 0;
-        timerState.elapsedMs = timerState.memoTimeMs;
-      } else {
-        timerState.execTimeMs = Math.max(10, Math.round(now - timerState.execStart));
-        timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
-      }
-
-      const isSolved = liveCube.isSolved();
-      timerState.penalty = isSolved ? 'OK' : 'DNF';
-      timerState.phase = 'SOLVED';
-
-      const solve = {
-        id: uid('slv'),
-        is3BLD: true,
-        bldType,
-        timeMs: timerState.elapsedMs,
-        memoTimeMs: timerState.memoTimeMs,
-        execTimeMs: timerState.execTimeMs,
-        penalty: timerState.penalty,
-        scramble: scrambleState.moves.join(' '),
-        startFacelets: timerState.startFacelets || liveCube.toString(),
-        moves: timerState.moves.slice(),
-        date: Date.now()
-      };
-      if (timerState.gyroFrames.length >= 2) {
-        solve.gyro = timerState.gyroFrames.slice();
-      }
-
-      const session = getActiveSession();
-      const solveModeKey = getSolveModeKey(solve);
-      const sameModeSolves = session.solves.filter(s => getSolveModeKey(s) === solveModeKey);
-      const prevPb = computeSessionStats(sameModeSolves).pbSingle;
-
-      session.solves.push(solve);
-      timerState.lastSolveId = solve.id;
-      saveState();
-
-      if (isSolved) {
-        const eff = getEffectiveTimeMs(solve);
-        const isNewPb = eff !== Infinity && (prevPb === null || eff < prevPb);
-        playChime(isNewPb ? 'pb' : 'solved');
-        if (isNewPb) showToast(`New 3BLD Personal Best: ${formatSolveTime(solve)}!`, 'success');
-      } else {
-        showToast('3BLD stopped — saved as DNF', 'warn');
-      }
-
-      renderAllStatsAndSolves();
-      updateTimerUI();
-
-      const reqId = ++scrambleRequestSeq;
-      generateWCAScramble(true, bldType).then(res => {
-        if (reqId !== scrambleRequestSeq) return;
-        scrambleState.moves = res.moves;
-        scrambleState.source = res.source;
-        computeTargetScrambleFacelets();
-        resetScrambleTracking();
-      });
+      const raw = scrambleState.moves[scrambleState.index];
+      if (!raw) return;
+      const phys = toPhysicalMove(raw);
+      handleCubeMove(phys.endsWith('2') ? phys[0] : phys, 'virtual');
     }
 
     function renderScrambleBar() {
-      const container = document.getElementById('scramble-moves');
-      const modeLabel = document.getElementById('scramble-mode-label');
+      const modeLbl = document.getElementById('scramble-mode-label');
+      const srcBadge = document.getElementById('scramble-source-badge');
       const progBadge = document.getElementById('scramble-progress-badge');
       const verBadge = document.getElementById('scramble-verified-badge');
-      const srcBadge = document.getElementById('scramble-source-badge');
-      const fill = document.getElementById('scramble-progress-fill');
+      const fillEl = document.getElementById('scramble-progress-fill');
+      const movesEl = document.getElementById('scramble-moves');
+      if (!movesEl) return;
 
       const s = getActiveUser().settings;
-      if (modeLabel) {
-        if (!s.is3BLDMode) modeLabel.textContent = 'WCA 3×3 Scramble';
-        else if (s.bldSubMode === 'corners') modeLabel.textContent = '3BLD Corners Only';
-        else if (s.bldSubMode === 'edges') modeLabel.textContent = '3BLD Edges Only';
-        else modeLabel.textContent = 'WCA 3BLD Scramble';
+      if (modeLbl) {
+        if (s.is3BLDMode) {
+          modeLbl.textContent = s.bldSubMode === 'corners'
+            ? '3BLD Corners Scramble'
+            : s.bldSubMode === 'edges'
+              ? '3BLD Edges Scramble'
+              : 'WCA 3BLD Scramble';
+        } else {
+          modeLbl.textContent = 'WCA 3×3 Scramble';
+        }
+      }
+      if (srcBadge) srcBadge.textContent = scrambleState.source || 'WCA Random-State';
+
+      const total = scrambleState.moves.length || 20;
+      if (progBadge) progBadge.textContent = `${scrambleState.index} / ${total}`;
+      if (verBadge) verBadge.style.display = scrambleState.verified ? 'inline-flex' : 'none';
+
+      if (fillEl) {
+        const pct = Math.min(100, (scrambleState.index / Math.max(1, total)) * 100);
+        fillEl.style.width = `${pct}%`;
+        fillEl.className = 'progress-fill' + (scrambleState.verified ? ' verified' : scrambleState.wrongStack.length ? ' danger' : '');
       }
 
-      srcBadge.textContent = scrambleState.source;
-      const total = scrambleState.moves.length || 1;
-      progBadge.textContent = `${scrambleState.index} / ${total}`;
-      verBadge.style.display = scrambleState.verified ? 'inline-flex' : 'none';
-
-      const pct = Math.min(100, (scrambleState.index / total) * 100);
-      fill.style.width = `${pct}%`;
-      fill.className = 'progress-fill' + (scrambleState.verified ? ' verified' : scrambleState.wrongStack.length ? ' danger' : '');
-
-      container.innerHTML = '';
-
+      movesEl.innerHTML = '';
       if (scrambleState.wrongStack.length > 0) {
         for (let i = scrambleState.wrongStack.length - 1; i >= 0; i--) {
           const span = document.createElement('span');
           span.className = 'move-tok undo';
           span.textContent = scrambleState.wrongStack[i];
-          container.appendChild(span);
+          if (i === scrambleState.wrongStack.length - 1) {
+            span.style.cursor = 'pointer';
+            span.onclick = simulateNextScrambleMove;
+          }
+          movesEl.appendChild(span);
         }
       }
 
@@ -7792,90 +7666,34 @@
         const span = document.createElement('span');
         let cls = 'move-tok';
         if (idx < scrambleState.index) cls += ' done';
-        else if (idx === scrambleState.index && scrambleState.wrongStack.length === 0) {
+        else if (idx === scrambleState.index && scrambleState.wrongStack.length === 0 && !scrambleState.verified) {
           cls += scrambleState.halfPending ? ' half' : ' current';
+          span.style.cursor = 'pointer';
+          span.onclick = simulateNextScrambleMove;
         }
         span.className = cls;
         span.textContent = m;
-        container.appendChild(span);
+        movesEl.appendChild(span);
       });
 
       fitDesktopScrambleFont();
-      requestAnimationFrame(fitDesktopScrambleFont);
     }
 
-    /* Inspection Logic */
-    function startInspection() {
-      if (replayState.active) exitReplay();
-      cancelInspection();
-      timerState.phase = 'INSPECTING';
-      timerState.inspStart = performance.now();
-      timerState.penalty = 'OK';
-      timerState.spoke8 = false;
-      timerState.spoke12 = false;
-      document.getElementById('inspection-bar-wrap').classList.add('active');
-      updateTimerUI();
+    function onScrambleVerified() {
+      scrambleState.verified = true;
+      renderScrambleBar();
+      playChime('verified');
 
-      const tick = () => {
-        if (timerState.phase !== 'INSPECTING') return;
-        const elapsed = (performance.now() - timerState.inspStart) / 1000;
-
-        if (!timerState.spoke8 && elapsed >= 8) {
-          timerState.spoke8 = true;
-          speakInspection('8 seconds');
-        }
-        if (!timerState.spoke12 && elapsed >= 12) {
-          timerState.spoke12 = true;
-          speakInspection('12 seconds');
-        }
-
-        const display = document.getElementById('timer-display');
-        const status = document.getElementById('timer-status');
-        const fill = document.getElementById('inspection-progress-fill');
-
-        if (elapsed < 15) {
-          const rem = Math.ceil(15 - elapsed);
-          display.textContent = String(rem);
-          display.className = 'timer-display ' + (elapsed >= 12 ? 'danger' : 'inspecting');
-          status.textContent = 'WCA INSPECTION — TURN CUBE TO START';
-          status.className = 'timer-status ' + (elapsed >= 12 ? 'danger' : 'inspecting');
-          fill.style.width = `${Math.max(0, ((15 - elapsed) / 15) * 100)}%`;
-          fill.className = 'progress-fill ' + (elapsed >= 12 ? 'danger' : 'warn');
-        } else if (elapsed < 17) {
-          timerState.penalty = '+2';
-          display.textContent = '+2';
-          display.className = 'timer-display danger';
-          status.textContent = 'INSPECTION OVER 15s (+2 PENALTY)';
-          status.className = 'timer-status danger';
-          fill.style.width = '100%';
-          fill.className = 'progress-fill danger';
-        } else {
-          timerState.penalty = 'DNF';
-          display.textContent = 'DNF';
-          display.className = 'timer-display danger';
-          status.textContent = 'INSPECTION EXCEEDED 17s (DNF)';
-          status.className = 'timer-status danger';
-          fill.style.width = '100%';
-          fill.className = 'progress-fill danger';
-          cancelInspection(false);
-          timerState.phase = 'READY';
-          return;
-        }
-
-        timerState.inspRaf = requestAnimationFrame(tick);
-      };
-      timerState.inspRaf = requestAnimationFrame(tick);
-    }
-
-    function cancelInspection(resetDisplay = true) {
-      if (timerState.inspRaf) {
-        cancelAnimationFrame(timerState.inspRaf);
-        timerState.inspRaf = null;
-      }
-      cancelSpeech();
-      document.getElementById('inspection-bar-wrap').classList.remove('active');
-      if (resetDisplay && timerState.phase === 'INSPECTING') {
-        timerState.phase = 'IDLE';
+      const s = getActiveUser().settings;
+      if (s.is3BLDMode) {
+        timerState.phase = 'BLD_READY';
+        timerState.penalty = 'OK';
+        updateTimerUI();
+      } else if (s.inspectionEnabled) {
+        startInspection();
+      } else {
+        timerState.phase = 'READY';
+        timerState.penalty = 'OK';
         updateTimerUI();
       }
     }
@@ -7887,134 +7705,282 @@
       }
     }
 
-    function startSolve(firstMove, is3BLDExec = false) {
-      const preservedPenalty = timerState.phase === 'INSPECTING' ? timerState.penalty : 'OK';
-      cancelInspection(false);
-      stopTimerLoop();
-
-      const now = performance.now();
-      timerState.phase = 'SOLVING';
-      timerState.penalty = is3BLDExec ? 'OK' : preservedPenalty;
-      if (is3BLDExec) {
-        timerState.memoTimeMs = Math.max(0, Math.round(now - timerState.memoStart));
-        timerState.execStart = now;
-        timerState.execTimeMs = 0;
-        timerState.startTime = timerState.memoStart;
-      } else {
-        timerState.memoTimeMs = 0;
-        timerState.execTimeMs = 0;
-        timerState.startTime = now;
-        timerState.elapsedMs = 0;
+    function cancelInspection(resetToReady = false) {
+      if (timerState.inspRaf) {
+        cancelAnimationFrame(timerState.inspRaf);
+        timerState.inspRaf = null;
       }
-      timerState.moves = [{ move: firstMove, t: 0 }];
+      cancelSpeech();
+      document.getElementById('inspection-bar-wrap')?.classList.remove('active');
+      if (resetToReady && timerState.phase === 'INSPECTING') {
+        timerState.phase = scrambleState.verified ? 'READY' : 'IDLE';
+        timerState.penalty = 'OK';
+        updateTimerUI();
+      }
+    }
+
+    function startInspection() {
+      cancelInspection(false);
+      timerState.phase = 'INSPECTING';
+      timerState.inspStart = performance.now();
+      timerState.penalty = 'OK';
+      timerState.spoke8 = false;
+      timerState.spoke12 = false;
+      document.getElementById('inspection-bar-wrap')?.classList.add('active');
+      updateTimerUI();
+
+      const tick = () => {
+        if (timerState.phase !== 'INSPECTING') return;
+        const elapsed = (performance.now() - timerState.inspStart) / 1000;
+        if (!timerState.spoke8 && elapsed >= 8) {
+          timerState.spoke8 = true;
+          speakInspection('8 seconds');
+        }
+        if (!timerState.spoke12 && elapsed >= 12) {
+          timerState.spoke12 = true;
+          speakInspection('12 seconds');
+        }
+
+        const disp = document.getElementById('timer-display');
+        const status = document.getElementById('timer-status');
+        const fill = document.getElementById('inspection-progress-fill');
+
+        if (elapsed < 15) {
+          disp.textContent = String(Math.ceil(15 - elapsed));
+          disp.className = 'timer-display ' + (elapsed >= 12 ? 'danger' : 'inspecting');
+          status.textContent = '15s WCA INSPECTION — TURN CUBE TO START';
+          status.className = 'timer-status ' + (elapsed >= 12 ? 'danger' : 'inspecting');
+          if (fill) {
+            fill.style.width = `${Math.max(0, ((15 - elapsed) / 15) * 100)}%`;
+            fill.className = 'progress-fill ' + (elapsed >= 12 ? 'danger' : 'warn');
+          }
+        } else if (elapsed < 17) {
+          timerState.penalty = '+2';
+          disp.textContent = '+2';
+          disp.className = 'timer-display danger';
+          status.textContent = 'INSPECTION OVER 15s (+2 PENALTY)';
+          status.className = 'timer-status danger';
+          if (fill) {
+            fill.style.width = '100%';
+            fill.className = 'progress-fill danger';
+          }
+        } else {
+          timerState.penalty = 'DNF';
+          disp.textContent = 'DNF';
+          disp.className = 'timer-display danger';
+          status.textContent = 'INSPECTION EXCEEDED 17s (DNF)';
+          status.className = 'timer-status danger';
+          if (fill) {
+            fill.style.width = '100%';
+            fill.className = 'progress-fill danger';
+          }
+          cancelInspection(false);
+          timerState.phase = 'IDLE';
+          showToast('Inspection exceeded 17s (DNF)', 'error');
+          return;
+        }
+        timerState.inspRaf = requestAnimationFrame(tick);
+      };
+      timerState.inspRaf = requestAnimationFrame(tick);
+    }
+
+    function canStart3BLDHold() {
+      return getActiveUser().settings.is3BLDMode &&
+        !replayState.active &&
+        ['BLD_READY', 'IDLE', 'SOLVED'].includes(timerState.phase);
+    }
+
+    function cancel3BLDHold(restorePhase = true) {
+      if (timerState.bldHoldTimer) {
+        clearTimeout(timerState.bldHoldTimer);
+        timerState.bldHoldTimer = null;
+      }
+      const wasHolding = timerState.bldHoldActive;
+      timerState.bldHoldActive = false;
+      timerState.bldHoldReady = false;
+      if (restorePhase && wasHolding && (timerState.phase === 'BLD_HOLDING' || timerState.phase === 'BLD_HOLD_READY')) {
+        timerState.phase = timerState.bldHoldPrevPhase || (scrambleState.verified ? 'BLD_READY' : 'IDLE');
+        updateTimerUI();
+      }
+    }
+
+    function begin3BLDHold() {
+      if (!canStart3BLDHold() || timerState.bldHoldActive) return;
+      timerState.bldHoldPrevPhase = timerState.phase;
+      timerState.bldHoldActive = true;
+      timerState.bldHoldReady = false;
+      timerState.phase = 'BLD_HOLDING';
+      updateTimerUI();
+
+      timerState.bldHoldTimer = setTimeout(() => {
+        timerState.bldHoldTimer = null;
+        if (!timerState.bldHoldActive) return;
+        timerState.bldHoldReady = true;
+        timerState.phase = 'BLD_HOLD_READY';
+        updateTimerUI();
+      }, BLD_HOLD_DELAY_MS);
+    }
+
+    function release3BLDHold() {
+      if (!timerState.bldHoldActive) return;
+      const ready = timerState.bldHoldReady;
+      cancel3BLDHold(false);
+      if (ready) {
+        start3BLDMemo();
+      } else {
+        timerState.phase = timerState.bldHoldPrevPhase || (scrambleState.verified ? 'BLD_READY' : 'IDLE');
+        updateTimerUI();
+      }
+    }
+
+    function start3BLDMemo() {
+      stopTimerLoop();
+      timerState.phase = 'MEMORIZING';
+      timerState.memoStart = performance.now();
+      timerState.startTime = timerState.memoStart;
+      timerState.memoTimeMs = 0;
+      timerState.execStart = 0;
+      timerState.execTimeMs = 0;
+      timerState.penalty = 'OK';
+      timerState.moves = [];
       timerState.gyroFrames = [];
       timerState.lastGyroT = -999;
       timerState.lastGyroQuat = null;
-      recordGyroFrame(true);
-
+      timerState.startFacelets = liveCube.toString();
       playChime('start');
       updateTimerUI();
 
-      let cachedRawLen = 0;
-      let cachedNormLen = 0;
-      const getLiveMoveCount = () => {
-        if (timerState.moves.length !== cachedRawLen) {
-          cachedRawLen = timerState.moves.length;
-          cachedNormLen = getNormalizedSolveMoves(
-            { is3BLD: is3BLDExec, moves: timerState.moves },
-            getActiveUser().settings
-          ).length;
-        }
-        return cachedNormLen;
-      };
-
       const loop = () => {
-        if (timerState.phase !== 'SOLVING') return;
-        const cur = performance.now();
-        const mvCount = getLiveMoveCount();
-        const hideTimer = !!getActiveUser().settings.hideTimerWhileSolving;
-        if (is3BLDExec) {
-          timerState.execTimeMs = cur - timerState.execStart;
-          timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
-          if (hideTimer) {
-            document.getElementById('timer-display').textContent = 'Solving';
-            document.getElementById('live-metrics').textContent = 'Timer hidden · Solve or press Stop';
-          } else {
-            document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-            const sec = Math.max(0.01, timerState.execTimeMs / 1000);
-            const tps = (mvCount / sec).toFixed(2);
-            document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${mvCount}m · ${tps} TPS`;
-          }
-        } else {
-          timerState.elapsedMs = cur - timerState.startTime;
-          if (hideTimer) {
-            document.getElementById('timer-display').textContent = 'Solving';
-            document.getElementById('live-metrics').textContent = 'Timer hidden while solving';
-          } else {
-            document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
-            const sec = Math.max(0.01, timerState.elapsedMs / 1000);
-            const tps = (mvCount / sec).toFixed(2);
-            document.getElementById('live-metrics').textContent = `${mvCount} moves · ${tps} TPS`;
-          }
+        if (timerState.phase !== 'MEMORIZING') return;
+        const now = performance.now();
+        timerState.memoTimeMs = now - timerState.memoStart;
+        timerState.elapsedMs = timerState.memoTimeMs;
+        if (!getActiveUser().settings.hideTimerWhileSolving) {
+          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+          document.getElementById('live-metrics').textContent = `Memo ${formatTime(timerState.memoTimeMs)}s · Turn cube to execute`;
         }
         timerState.rafId = requestAnimationFrame(loop);
       };
       timerState.rafId = requestAnimationFrame(loop);
     }
 
-    function finishSolve() {
-      recordGyroFrame(true);
-      stopTimerLoop();
-      const settings = getActiveUser().settings;
-      const is3BLD = !!settings.is3BLDMode;
-      const bldType = settings.bldSubMode || 'full';
-      const now = performance.now();
+    function stop3BLDManually() {
+      if (timerState.phase !== 'MEMORIZING' && timerState.phase !== 'SOLVING') return;
+      const isSolved = liveCube.isSolved();
+      finishSolve(!isSolved);
+    }
 
-      if (is3BLD) {
-        timerState.execTimeMs = Math.max(10, Math.round(now - timerState.execStart));
-        timerState.elapsedMs = timerState.memoTimeMs + timerState.execTimeMs;
+    function startSolve(firstMove, fromMemo = false) {
+      cancelInspection(false);
+      stopTimerLoop();
+      const now = performance.now();
+      const is3BLD = !!getActiveUser().settings.is3BLDMode;
+
+      timerState.phase = 'SOLVING';
+      if (fromMemo && is3BLD) {
+        timerState.memoTimeMs = Math.max(0, Math.round(now - timerState.memoStart));
+        timerState.execStart = now;
+        timerState.execTimeMs = 0;
       } else {
-        timerState.elapsedMs = Math.max(10, Math.round(now - timerState.startTime));
+        timerState.startTime = now;
+        timerState.execStart = now;
+        timerState.memoTimeMs = 0;
+        timerState.execTimeMs = 0;
       }
-      timerState.phase = 'SOLVED';
+      timerState.moves = firstMove ? [{ move: firstMove, t: 0 }] : [];
+      timerState.gyroFrames = [];
+      timerState.lastGyroT = -999;
+      timerState.lastGyroQuat = null;
+      recordGyroFrame(true);
+      if (!fromMemo) playChime('start');
+      updateTimerUI();
+
+      const loop = () => {
+        if (timerState.phase !== 'SOLVING') return;
+        const cur = performance.now();
+        timerState.elapsedMs = cur - timerState.startTime;
+        if (is3BLD) timerState.execTimeMs = cur - timerState.execStart;
+        if (!getActiveUser().settings.hideTimerWhileSolving) {
+          document.getElementById('timer-display').textContent = formatTime(timerState.elapsedMs);
+          const sec = Math.max(0.01, (is3BLD ? timerState.execTimeMs : timerState.elapsedMs) / 1000);
+          const mv = timerState.moves.length;
+          const tps = (mv / sec).toFixed(2);
+          document.getElementById('live-metrics').textContent = is3BLD
+            ? `Memo ${formatTime(timerState.memoTimeMs)}s · Exec ${formatTime(timerState.execTimeMs)}s · ${mv}m`
+            : `${mv} moves · ${tps} TPS`;
+        }
+        timerState.rafId = requestAnimationFrame(loop);
+      };
+      timerState.rafId = requestAnimationFrame(loop);
+    }
+
+    function finishSolve(forcedDNF = false) {
+      stopTimerLoop();
+      const now = performance.now();
+      const s = getActiveUser().settings;
+      const is3BLD = !!s.is3BLDMode;
+
+      let totalMs, memoMs = 0, execMs = 0;
+      if (is3BLD) {
+        if (timerState.phase === 'MEMORIZING') {
+          memoMs = Math.max(10, Math.round(now - timerState.memoStart));
+          execMs = 0;
+          totalMs = memoMs;
+        } else {
+          memoMs = Math.max(0, Math.round(timerState.memoTimeMs));
+          execMs = Math.max(10, Math.round(now - timerState.execStart));
+          totalMs = Math.max(10, memoMs + execMs);
+        }
+      } else {
+        totalMs = Math.max(10, Math.round(now - timerState.startTime));
+      }
+
+      recordGyroFrame(true);
+
+      const penalty = forcedDNF ? 'DNF' : (timerState.penalty || 'OK');
+      const session = getActiveSession();
+      const modeKey = getActiveTimerModeKey();
+      const prevPb = computeSessionStats(session.solves.filter(x => getSolveModeKey(x) === modeKey)).pbSingle;
 
       const solve = {
         id: uid('slv'),
-        is3BLD,
-        bldType: is3BLD ? bldType : undefined,
-        timeMs: timerState.elapsedMs,
-        memoTimeMs: is3BLD ? timerState.memoTimeMs : 0,
-        execTimeMs: is3BLD ? timerState.execTimeMs : 0,
-        penalty: timerState.penalty,
+        timeMs: totalMs,
+        penalty,
+        date: Date.now(),
         scramble: scrambleState.moves.join(' '),
         startFacelets: timerState.startFacelets,
         moves: timerState.moves.slice(),
-        date: Date.now()
+        gyro: timerState.gyroFrames.length >= 2 ? timerState.gyroFrames.slice() : undefined,
+        is3BLD,
+        bldType: is3BLD ? (s.bldSubMode || 'full') : undefined,
+        memoTimeMs: is3BLD ? memoMs : undefined,
+        execTimeMs: is3BLD ? execMs : undefined,
+        favorite: false
       };
-      if (timerState.gyroFrames.length >= 2) {
-        solve.gyro = timerState.gyroFrames.slice();
-      }
-
-      const session = getActiveSession();
-      const modeKey = getSolveModeKey(solve);
-      const sameModeSolves = session.solves.filter(s => getSolveModeKey(s) === modeKey);
-      const prevPb = computeSessionStats(sameModeSolves).pbSingle;
 
       session.solves.push(solve);
       timerState.lastSolveId = solve.id;
+      timerState.phase = 'SOLVED';
+      timerState.penalty = 'OK';
       saveState();
 
       const eff = getEffectiveTimeMs(solve);
       const isNewPb = eff !== Infinity && (prevPb === null || eff < prevPb);
-      playChime(isNewPb ? 'pb' : 'solved');
-      if (isNewPb) showToast(`New Personal Best: ${formatSolveTime(solve)}!`, 'success');
+      if (penalty === 'DNF') {
+        showToast('Solve recorded as DNF', 'warn');
+      } else if (isNewPb) {
+        playChime('pb');
+        showToast(`New PB! ${formatSolveTime(solve)}s`, 'success');
+      } else {
+        playChime('solved');
+      }
 
       renderAllStatsAndSolves();
       updateTimerUI();
 
-      const reqId = ++scrambleRequestSeq;
-      generateWCAScramble(is3BLD, bldType).then(res => {
-        if (reqId !== scrambleRequestSeq) return;
+      // Queue next scramble silently while keeping the completed solve time displayed
+      generateWCAScramble(is3BLD, s.bldSubMode || 'full').then(res => {
+        if (timerState.phase !== 'SOLVED') return;
         scrambleState.moves = res.moves;
         scrambleState.source = res.source;
         computeTargetScrambleFacelets();
@@ -8022,7 +7988,7 @@
       });
     }
 
-    function handleCubeMove(move, source = 'virtual') {
+    function handleCubeMove(move, source = 'bluetooth') {
       if (raceState.active) {
         handleRaceCubeMove(move, source);
         return;
@@ -12558,24 +12524,28 @@
         return;
       }
 
-      if (eggState.open || document.querySelector('.modal-backdrop.open')) return;
+      if (eggState.open) return;
 
-      if (practiceState.active) {
+      if (raceState.active) {
+        const hasDialogOverRace = document.getElementById('modal-dialog')?.classList.contains('open');
+        if (hasDialogOverRace) return;
         if (e.key === 'r' || e.key === 'R') {
-          recenter3DCube();
-        } else if (e.key === 'n' || e.key === 'N') {
-          if (practiceState.phase !== 'SOLVING' && practiceState.phase !== 'INSPECTING') {
-            if (practiceState.tab === 'cross') loadNewCrossPracticeScramble();
-            else selectRandomPracticeCase();
-          }
+          cube3d.setPairOrientation('white', 'green', false);
+          cube3d.recenter();
+        } else if ((e.key === 'n' || e.key === 'N') && raceState.phase !== 'RACING') {
+          loadNewRaceScramble(raceState.length);
+        } else if (e.code === 'Space' && raceState.phase === 'DONE') {
+          e.preventDefault();
+          if (!e.repeat) loadNewRaceScramble(raceState.length);
         }
         return;
       }
 
+      if (document.querySelector('.modal-backdrop.open')) return;
+
       if (e.code === 'Space') {
         if (replayState.active) {
           e.preventDefault();
-          if (e.repeat) return;
           toggleReplayPlay();
           return;
         }
@@ -14753,10 +14723,13 @@
       index: 0,
       halfPending: null,
       wrongStack: [],
+      mistakes: 0,
       startTime: 0,
       elapsedMs: 0,
       rafId: null,
       lastNewEntryId: null,
+      lastDeltaMs: null,
+      lastWasTop1: false,
       loading: false,
       engine: new CubeEngine()
     };
@@ -14768,22 +14741,51 @@
       }
     }
 
+    function autoFitRaceHud() {
+      if (!raceState.active) return;
+      const modal = document.querySelector('.race-modal');
+      const hud = document.getElementById('race-hud-card');
+      const ws = document.getElementById('race-workspace');
+      if (!modal || !hud || !ws) return;
+
+      const u = getActiveUser();
+      const lay = u.scrambleRace?.layout || {};
+      const isNarrow = window.innerWidth <= 820;
+
+      if (!lay.customHud) {
+        modal.style.removeProperty('--race-hud-h');
+        const wsH = ws.clientHeight || window.innerHeight * 0.72;
+        const maxHudH = Math.max(190, Math.floor(wsH * (isNarrow ? 0.56 : 0.58)));
+
+        // Start from comfortable default font size and gently step down only if 40 moves still overflow
+        const baseScrFs = isNarrow ? 14 : (raceState.length >= 40 ? 18 : 20);
+        const baseTimerFs = isNarrow ? 28 : 42;
+        modal.style.setProperty('--race-timer-fs', `${baseTimerFs}px`);
+        modal.style.setProperty('--race-scramble-fs', `${baseScrFs}px`);
+
+        let fs = baseScrFs;
+        while (fs > 12 && hud.scrollHeight > maxHudH) {
+          fs -= 1;
+          modal.style.setProperty('--race-scramble-fs', `${fs}px`);
+        }
+        requestAnimationFrame(() => cube3d._resize());
+      }
+    }
+
     function applyRaceLayout() {
       const u = getActiveUser();
-      if (!u.scrambleRace) u.scrambleRace = { top10: { 20: [], 30: [], 40: [] }, layout: { hudHeight: 250, sideWidth: 310 } };
-      const lay = u.scrambleRace.layout || { hudHeight: 250, sideWidth: 310 };
+      if (!u.scrambleRace) u.scrambleRace = { top10: { 20: [], 30: [], 40: [] }, layout: { hudHeight: 250, sideWidth: 310, customHud: false } };
+      const lay = u.scrambleRace.layout || { hudHeight: 250, sideWidth: 310, customHud: false };
       const isNarrow = window.innerWidth <= 820;
       const modal = document.querySelector('.race-modal');
       if (modal) {
-        if (isNarrow && !lay.customMobileHud) {
+        if (!lay.customHud) {
           modal.style.removeProperty('--race-hud-h');
-          modal.style.removeProperty('--race-timer-fs');
-          modal.style.removeProperty('--race-scramble-fs');
         } else {
-          const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 150 : 185, Math.max(260, Math.floor(window.innerHeight * 0.58)));
+          const hudH = clampNum(Number(lay.hudHeight) || (isNarrow ? 215 : 250), isNarrow ? 150 : 185, Math.max(260, Math.floor(window.innerHeight * 0.62)));
           modal.style.setProperty('--race-hud-h', `${hudH}px`);
           const timerFs = Math.round(clampNum(hudH * (isNarrow ? 0.135 : 0.175), 24, 72));
-          const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.062 : 0.078), 13, 30));
+          const scrFs = Math.round(clampNum(hudH * (isNarrow ? 0.062 : 0.074), 13, 28));
           modal.style.setProperty('--race-timer-fs', `${timerFs}px`);
           modal.style.setProperty('--race-scramble-fs', `${scrFs}px`);
         }
@@ -14791,7 +14793,8 @@
         modal.style.setProperty('--race-side-w', `${sideW}px`);
       }
       if (raceState.active) {
-        requestAnimationFrame(() => cube3d._resize());
+        if (!lay.customHud) requestAnimationFrame(autoFitRaceHud);
+        else requestAnimationFrame(() => cube3d._resize());
       }
     }
 
@@ -14843,14 +14846,14 @@
         () => document.getElementById('race-hud-card')?.offsetHeight || 250,
         (start, delta) => {
           const lay = layOf();
-          lay.hudHeight = clampNum(Math.round(start + delta), 150, Math.max(260, Math.floor(window.innerHeight * 0.58)));
-          if (window.innerWidth <= 820) lay.customMobileHud = true;
+          lay.hudHeight = clampNum(Math.round(start + delta), 150, Math.max(260, Math.floor(window.innerHeight * 0.62)));
+          lay.customHud = true;
           applyRaceLayout();
         },
         () => {
           const lay = layOf();
           lay.hudHeight = 250;
-          lay.customMobileHud = false;
+          lay.customHud = false;
         }
       );
 
@@ -14866,6 +14869,7 @@
     }
 
     function pushRaceWrongMove(move) {
+      raceState.mistakes++;
       const inv = invertMove(move);
       const face = inv[0];
       const qt = moveQuarterTurns(inv);
@@ -14919,11 +14923,13 @@
 
       const list = u.scrambleRace.top10[len];
       const prevTop1 = list[0];
+      raceState.lastDeltaMs = prevTop1 ? (elapsed - prevTop1.timeMs) : null;
       const entry = {
         id: uid('race'),
         timeMs: elapsed,
         moves: raceState.moves.length,
         tps: Math.round(tps * 100) / 100,
+        mistakes: raceState.mistakes,
         scramble: raceState.moves.join(' '),
         date: Date.now()
       };
@@ -14935,6 +14941,7 @@
       const rank = u.scrambleRace.top10[len].findIndex(x => x.id === entry.id) + 1;
       raceState.lastNewEntryId = rank > 0 ? entry.id : null;
       const isTop1 = rank === 1 && (!prevTop1 || prevTop1.id !== entry.id);
+      raceState.lastWasTop1 = isTop1;
       playChime(isTop1 ? 'pb' : 'solved');
       if (rank > 0) {
         showToast(`Scramble Race (${len}m) #${rank} Top 10! ${formatTime(elapsed)}s · ${tps.toFixed(2)} TPS`, 'success');
@@ -14965,28 +14972,24 @@
         } else {
           pushRaceWrongMove(move);
         }
-        updateRaceUI();
-        return;
-      }
-
-      const expected = raceState.moves[raceState.index];
-      if (!expected) return;
-
-      if (raceState.halfPending) {
-        if (move === raceState.halfPending) {
-          raceState.halfPending = null;
+      } else {
+        const expected = raceState.moves[raceState.index];
+        if (raceState.halfPending) {
+          if (move === raceState.halfPending) {
+            raceState.halfPending = null;
+            raceState.index++;
+          } else if (move === invertMove(raceState.halfPending)) {
+            raceState.halfPending = null;
+          } else {
+            pushRaceWrongMove(move);
+          }
+        } else if (move === expected) {
           raceState.index++;
-        } else if (move === invertMove(raceState.halfPending)) {
-          raceState.halfPending = null;
+        } else if (expected && expected.endsWith('2') && move[0] === expected[0] && !move.endsWith('2')) {
+          raceState.halfPending = move;
         } else {
           pushRaceWrongMove(move);
         }
-      } else if (move === expected) {
-        raceState.index++;
-      } else if (expected.endsWith('2') && move[0] === expected[0] && !move.endsWith('2')) {
-        raceState.halfPending = move;
-      } else {
-        pushRaceWrongMove(move);
       }
 
       if (raceState.index >= raceState.moves.length && raceState.wrongStack.length === 0) {
@@ -15004,32 +15007,46 @@
         return;
       }
       const tok = raceState.halfPending || raceState.moves[raceState.index];
-      if (tok) handleRaceCubeMove(tok.endsWith('2') ? tok[0] : tok, 'virtual');
+      if (tok) {
+        handleRaceCubeMove(tok.endsWith('2') ? tok[0] : tok, 'virtual');
+      }
     }
 
-    async function loadNewRaceScramble(len = raceState.length) {
+    async function loadNewRaceScramble(len = raceState.length, presetMoves = null) {
       stopRaceTimerLoop();
       raceState.length = len;
-      raceState.loading = true;
+      raceState.loading = !presetMoves;
       raceState.phase = 'READY';
       raceState.index = 0;
       raceState.halfPending = null;
       raceState.wrongStack = [];
+      raceState.mistakes = 0;
       raceState.elapsedMs = 0;
       raceState.lastNewEntryId = null;
+      raceState.lastDeltaMs = null;
+      raceState.lastWasTop1 = false;
+
+      // Reset manual HUD lock when changing race length so 40-move scrambles auto-fit cleanly without clipping
+      const u = getActiveUser();
+      if (u.scrambleRace?.layout) {
+        u.scrambleRace.layout.customHud = false;
+      }
+      applyRaceLayout();
 
       document.querySelectorAll('#race-length-seg button').forEach(b => {
         b.classList.toggle('active', Number(b.dataset.raceLen) === len);
       });
 
-      const statusEl = document.getElementById('race-status');
-      if (statusEl) {
-        statusEl.textContent = `GENERATING ${len}-MOVE SOLVED LOOP...`;
-        statusEl.className = 'timer-status inspecting';
+      if (!presetMoves) {
+        const statusEl = document.getElementById('race-status');
+        if (statusEl) {
+          statusEl.textContent = `GENERATING ${len}-MOVE SOLVED LOOP...`;
+          statusEl.className = 'timer-status inspecting';
+        }
       }
       renderRaceTop10();
 
-      const seq = await KociembaSolver.generateSolvedLoop(len);
+      const seq = presetMoves ? presetMoves.slice() : await KociembaSolver.generateSolvedLoop(len);
       if (!raceState.active || raceState.length !== len) return;
 
       raceState.moves = seq;
@@ -15039,12 +15056,16 @@
       cube3d.setPairOrientation('white', 'green', false);
       cube3d.clearAnimationsAndSync(raceState.engine.toString(), new THREE.Quaternion());
       updateRaceUI();
+      requestAnimationFrame(autoFitRaceHud);
     }
 
     function updateRaceUI() {
+      const hudCard = document.getElementById('race-hud-card');
       const statusEl = document.getElementById('race-status');
       const timerEl = document.getElementById('race-timer-display');
       const metricsEl = document.getElementById('race-metrics');
+      const deltaBadge = document.getElementById('race-delta-badge');
+      const cleanBadge = document.getElementById('race-clean-badge');
       const pbBadge = document.getElementById('race-pb-badge');
       const seqLabel = document.getElementById('race-seq-label');
       const progBadge = document.getElementById('race-progress-badge');
@@ -15060,6 +15081,46 @@
       }
       if (seqLabel) seqLabel.textContent = `${raceState.length}-Move Solved Loop`;
       if (progBadge) progBadge.textContent = `${raceState.index} / ${total}`;
+
+      if (hudCard) {
+        hudCard.classList.toggle('finish-glow', raceState.phase === 'DONE' && !raceState.lastWasTop1);
+        hudCard.classList.toggle('pb-glow', raceState.phase === 'DONE' && raceState.lastWasTop1);
+      }
+
+      if (deltaBadge) {
+        if (raceState.phase === 'DONE') {
+          if (raceState.lastWasTop1) {
+            const diffTxt = raceState.lastDeltaMs !== null ? ` (-${formatTime(Math.abs(raceState.lastDeltaMs))}s)` : '';
+            deltaBadge.textContent = `NEW #1 PB${diffTxt}`;
+            deltaBadge.className = 'badge badge-amber';
+            deltaBadge.style.display = 'inline-flex';
+          } else if (raceState.lastDeltaMs !== null) {
+            const sign = raceState.lastDeltaMs >= 0 ? '+' : '-';
+            deltaBadge.textContent = `${sign}${formatTime(Math.abs(raceState.lastDeltaMs))}s vs PB`;
+            deltaBadge.className = 'badge';
+            deltaBadge.style.display = 'inline-flex';
+          } else {
+            deltaBadge.style.display = 'none';
+          }
+        } else {
+          deltaBadge.style.display = 'none';
+        }
+      }
+
+      if (cleanBadge) {
+        if (raceState.phase === 'DONE') {
+          if (raceState.mistakes === 0) {
+            cleanBadge.textContent = 'Clean';
+            cleanBadge.className = 'badge badge-green';
+          } else {
+            cleanBadge.textContent = `${raceState.mistakes} err`;
+            cleanBadge.className = 'badge badge-red';
+          }
+          cleanBadge.style.display = 'inline-flex';
+        } else {
+          cleanBadge.style.display = 'none';
+        }
+      }
 
       const pct = Math.min(100, (raceState.index / Math.max(1, total)) * 100);
       if (fillEl) {
@@ -15082,19 +15143,23 @@
         if (timerEl) timerEl.className = 'race-timer-val racing';
       } else if (raceState.phase === 'DONE') {
         const tps = (total / Math.max(0.01, raceState.elapsedMs / 1000)).toFixed(2);
-        if (statusEl) { statusEl.textContent = `FINISH! CUBE SOLVED · ${tps} TPS`; statusEl.className = 'timer-status ready'; }
+        if (statusEl) { statusEl.textContent = `FINISH! CUBE SOLVED · PRESS SPACE OR NEW RACE`; statusEl.className = 'timer-status ready'; }
         if (timerEl) { timerEl.textContent = formatTime(raceState.elapsedMs); timerEl.className = 'race-timer-val done'; }
         if (metricsEl) metricsEl.textContent = `${total} / ${total} · ${tps} TPS`;
       }
 
       if (!movesEl) return;
       movesEl.innerHTML = '';
+      let activeTokEl = null;
       if (raceState.wrongStack.length > 0) {
         for (let i = raceState.wrongStack.length - 1; i >= 0; i--) {
           const span = document.createElement('span');
           span.className = 'move-tok undo';
           span.textContent = raceState.wrongStack[i];
-          if (i === raceState.wrongStack.length - 1) span.onclick = simulateNextRaceMove;
+          if (i === raceState.wrongStack.length - 1) {
+            span.onclick = simulateNextRaceMove;
+            activeTokEl = span;
+          }
           movesEl.appendChild(span);
         }
       }
@@ -15105,11 +15170,16 @@
         else if (idx === raceState.index && raceState.wrongStack.length === 0) {
           cls += raceState.halfPending ? ' half' : ' current';
           span.onclick = simulateNextRaceMove;
+          activeTokEl = span;
         }
         span.className = cls;
         span.textContent = m;
         movesEl.appendChild(span);
       });
+
+      if (activeTokEl && hudCard && hudCard.scrollHeight > hudCard.clientHeight + 2) {
+        activeTokEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
 
     function renderRaceTop10() {
@@ -15125,19 +15195,33 @@
         return;
       }
 
-      listEl.innerHTML = items.map((entry, idx) => {
+      listEl.innerHTML = '';
+      items.forEach((entry, idx) => {
         const rank = idx + 1;
         const rankCls = rank === 1 ? 'rank-pill rank-1' : rank === 2 ? 'rank-pill rank-2' : rank === 3 ? 'rank-pill rank-3' : 'rank-pill';
         const isNew = entry.id === raceState.lastNewEntryId;
-        return `
-          <div class="race-top10-row ${isNew ? 'is-new' : ''}" title="${escapeHtml(entry.scramble || '')}">
-            <span class="${rankCls}">#${rank}</span>
-            <span style="font-weight:700; color:var(--text);">${formatTime(entry.timeMs)}s</span>
-            <span class="race-tps-pill">${Number(entry.tps || 0).toFixed(2)} TPS</span>
-            <span style="color:var(--text-dim); font-size:10.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
-          </div>
+        const row = document.createElement('div');
+        row.className = `race-top10-row ${isNew ? 'is-new' : ''}`;
+        row.title = `Click to re-race this scramble: ${entry.scramble || ''}`;
+        row.innerHTML = `
+          <span class="${rankCls}">#${rank}</span>
+          <span style="font-weight:700; color:var(--text);">${formatTime(entry.timeMs)}s</span>
+          <span class="race-tps-pill">${Number(entry.tps || 0).toFixed(2)} TPS</span>
+          <span style="color:var(--text-dim); font-size:10.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${new Date(entry.date).toLocaleDateString()}</span>
         `;
-      }).join('');
+        row.onclick = () => {
+          const toks = String(entry.scramble || '').trim().split(/\s+/).filter(Boolean);
+          if (toks.length === raceState.length) {
+            loadNewRaceScramble(raceState.length, toks);
+            document.getElementById('race-workspace').dataset.raceTab = 'race';
+            document.querySelectorAll('#race-mobile-tabs button').forEach(b => {
+              b.classList.toggle('active', b.dataset.raceTabTarget === 'race');
+            });
+            showToast(`Loaded #${rank} scramble — beat ${formatTime(entry.timeMs)}s!`, 'info');
+          }
+        };
+        listEl.appendChild(row);
+      });
     }
 
     function openScrambleRace() {
@@ -15190,7 +15274,10 @@
       raceState.index = 0;
       raceState.halfPending = null;
       raceState.wrongStack = [];
+      raceState.mistakes = 0;
       raceState.elapsedMs = 0;
+      raceState.lastDeltaMs = null;
+      raceState.lastWasTop1 = false;
       raceState.engine.reset();
       cube3d.clearAnimationsAndSync(raceState.engine.toString(), new THREE.Quaternion());
       updateRaceUI();
